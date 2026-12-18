@@ -1,0 +1,7 @@
+# Step 1 (GPU machines): install the CUDA 13.2 build of PyTorch from its own index ONLY.
+# Installing torch alone avoids --extra-index-url dependency confusion (see pip docs).
+# Step 2: `pip install -r requirements.txt` keeps this build, because under PEP 440 the
+# pin `torch==2.16.0` in requirements.txt matches the local version `2.16.0+cu132`.
+# CPU-only machines can skip this file entirely.
+--index-url https://download.pytorch.org/whl/cu132
+torch==2.16.0

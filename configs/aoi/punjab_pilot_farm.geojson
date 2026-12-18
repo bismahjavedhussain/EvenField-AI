@@ -1,0 +1,70 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Jaranwala pilot wheat farm",
+        "district": "Faisalabad",
+        "tehsil": "Jaranwala",
+        "province": "Punjab",
+        "country": "Pakistan",
+        "canal_command": "Lower Chenab Canal (LCC)",
+        "crop": "wheat (Rabi 2025-26)",
+        "crop_evidence": "Sentinel-2 phenology: bare at sowing (2025-12-05), dense canopy (2026-03-05); NDVI gain > 0.45 on 91% of the block",
+        "layout": "two adjacent 25-acre murabba squares of the Lyallpur canal-colony survey grid, rotated 35 deg; non-wheat parcel excluded",
+        "irrigation_source": "canal (warabandi) + private tube well",
+        "boundary_source": "digitised from Sentinel-2 L2A 10 m imagery (EvenField AI, 2026-12-19)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.467558,
+              31.22522
+            ],
+            [
+              73.470409,
+              31.226989
+            ],
+            [
+              73.474096,
+              31.222601
+            ],
+            [
+              73.471245,
+              31.220832
+            ],
+            [
+              73.467558,
+              31.22522
+            ]
+          ],
+          [
+            [
+              73.47086,
+              31.22393
+            ],
+            [
+              73.469519,
+              31.223097
+            ],
+            [
+              73.470352,
+              31.222106
+            ],
+            [
+              73.471693,
+              31.222938
+            ],
+            [
+              73.47086,
+              31.22393
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

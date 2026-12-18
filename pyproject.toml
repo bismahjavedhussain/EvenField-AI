@@ -1,0 +1,90 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evenfield-ai"
+version = "0.1.0"
+description = "EvenField AI - physics-informed sub-field hydrological intelligence for arid and semi-arid agriculture (Sentinel-2 + Sentinel-1 + weather reanalysis)."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "EvenField AI" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+dependencies = [
+    "numpy>=2.3",
+    "scipy>=1.14",
+    "pandas>=2.2",
+    "xarray>=2025.1",
+    "dask[array]>=2025.1",
+    "rasterio>=1.4",
+    "pyproj>=3.7",
+    "shapely>=2.1",
+    "geopandas>=1.0",
+    "pyogrio>=0.10",
+    "odc-stac>=0.5",
+    "odc-geo>=0.5",
+    "pystac>=1.10",
+    "pystac-client>=0.8",
+    "planetary-computer>=1.0",
+    "scikit-learn>=1.6",
+    "matplotlib>=3.10",
+    "h5netcdf>=1.4",
+    "h5py>=3.12",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "httpx>=0.28",
+    "tenacity>=9.0",
+    "rich>=13.9",
+    "requests>=2.32",
+    "certifi>=2024.8.30",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.32"]
+ml = ["torch>=2.14"]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[project.urls]
+Documentation = "https://github.com/evenfield-ai/evenfield"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+evenfield = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not network'"
+markers = [
+    "network: tests that call live remote services (Microsoft Planetary Computer, Open-Meteo)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:pystac.*",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["evenfield"]
+
+[tool.ruff.lint.pycodestyle]
+# The formatter wraps code at 120 columns; long literal strings (citations, XML fixtures) may run to 160.
+max-line-length = 160
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]  # inline XML fixtures mirror real Sentinel-1 annotation lines
