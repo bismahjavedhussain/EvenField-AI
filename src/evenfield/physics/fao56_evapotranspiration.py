@@ -492,18 +492,30 @@ def dual_kc_water_balance(
     param_arrays: dict[str, np.ndarray] | None = None,
     ponded: np.ndarray | None = None,
     season_id: np.ndarray | None = None,
+    irrigation_mm: np.ndarray | None = None,
+    de_initial: np.ndarray | float | None = None,
+    zr_initial: np.ndarray | float | None = None,
+    taw_scale: np.ndarray | float = 1.0,
 ) -> WaterBalance:
     """Daily FAO-56 dual crop coefficient root-zone balance for N elements (arrays shaped (D, N)).
 
     Crop parameters come either from one ``crop`` or from ``param_arrays`` (per day and element, e.g.
     from :func:`crop_parameter_arrays`), so crop rotations (Rabi wheat then Kharif rice) run in one
-    continuous balance with depletion carried across season boundaries.
+    continuous balance with depletion carried across season boundaries. ``et0`` and ``precip`` may be
+    (D,) for one site or (D, N) per element, for example one weather sample per element.
 
     Scenarios:
     * ``rain-only``: no irrigation, giving the demand trajectory and stress if unirrigated.
     * ``detected``: ``irrigation_events`` (bool (D, N)) apply ``event_depth_mm`` (basin irrigation,
       fw = 1); water beyond the root-zone deficit becomes deep percolation (waste).
     * ``managed``: FAO-56 reference schedule, refilling to field capacity when depletion reaches RAW.
+    * ``planned``: ``irrigation_mm`` ((D, N) or broadcastable) is the net depth that infiltrates each day,
+      as a scheduler plans it (FAO-56 Eq. 85 I). Water beyond the deficit becomes deep percolation.
+
+    Starting mid-season (v2 rollouts): ``dr_initial``, ``de_initial`` (surface-layer depletion, default
+    REW) and ``zr_initial`` (root depth in m) give the state at the start of the first day. When
+    ``zr_initial`` is set, day 0 continues the season already in progress instead of starting a new
+    one. ``taw_scale`` multiplies the soil's TAW per element, for drawing TAW from its prior.
 
     ``ponded`` (bool (D, N)) marks puddled rice under standing water. For rice, FAO-56 defines p
     relative to saturation, so in the irrigated scenarios ponded elements are kept saturated:
@@ -532,10 +544,14 @@ def dual_kc_water_balance(
 
     out = {k: np.zeros((D, N)) for k in ("dr", "ks", "etc", "etp", "e", "t", "dp", "irr", "taw", "raw", "ke", "rezone")}
     dr = np.broadcast_to(np.asarray(dr_initial, float), (N,)).copy()
-    de = np.full(N, soil.rew_mm)
+    de = np.full(N, soil.rew_mm) if de_initial is None else np.broadcast_to(np.asarray(de_initial, float), (N,)).copy()
     dr0 = dr.copy()
     zr_state = np.zeros(N)
     season_prev = np.full(N, -(10**9))
+    if zr_initial is not None:  # continue the season in progress on day 0
+        zr_state = np.broadcast_to(np.asarray(zr_initial, float), (N,)).copy()
+        season_prev = np.broadcast_to(season_id[0] if season_id is not None else np.zeros(N), (N,)).copy()
+    scale = np.broadcast_to(np.asarray(taw_scale, float), (N,))
     for i in range(D):
         kc_min, kcb_ini, kcb_mid = par("kc_min", i), par("kcb_ini", i), par("kcb_mid", i)
         zr_min, zr_max, p_tab = par("zr_min_m", i), par("zr_max_m", i), par("p_table", i)
@@ -547,7 +563,7 @@ def dual_kc_water_balance(
         new_season = sid != season_prev
         zr_state = np.where(new_season, zr_target, np.maximum(zr_state, zr_target))
         season_prev = np.asarray(sid).copy()
-        taw = soil.taw_per_m * zr_state
+        taw = soil.taw_per_m * zr_state * scale
         rezone = np.maximum(dr - taw, 0.0)  # depletion beyond a freshly reset (shallower) root zone
         dr = dr - rezone
         clim = (0.04 * (np.clip(u2[i], 1, 6) - 2.0) - 0.004 * (np.clip(rh_min[i], 20, 80) - 45.0)) * (h / 3.0) ** 0.3
@@ -564,6 +580,8 @@ def dual_kc_water_balance(
             irr = np.where(dr >= raw, dr, 0.0)
         elif scenario == "detected" and irrigation_events is not None:
             irr = np.where(irrigation_events[i], event_depth_mm, 0.0)
+        elif scenario == "planned" and irrigation_mm is not None:
+            irr = np.broadcast_to(np.asarray(irrigation_mm[i], float), (N,)).copy()
         else:
             irr = np.zeros(N)
         ks = np.where(dr > raw, np.clip((taw - dr) / np.maximum((1.0 - p_adj) * taw, 1e-6), 0.0, 1.0), 1.0)
@@ -615,7 +633,13 @@ def dual_kc_water_balance(
         np.nan_to_num(kcb, nan=0.15),
         out["ke"],
         scenario,
-        {"crop": name, "soil": soil.texture, "event_depth_mm": event_depth_mm},
+        {
+            "crop": name,
+            "soil": soil.texture,
+            "event_depth_mm": event_depth_mm,
+            "de_final": de.copy(),  # end-of-run surface-layer depletion and root depth, to chain rollouts
+            "zr_final": zr_state.copy(),
+        },
         dr0,
         out["rezone"],
     )

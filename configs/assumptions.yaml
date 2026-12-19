@@ -304,26 +304,26 @@
   sensitivity: null
 
 - name: sowing_date
-  value: "2025-11-10"
-  rationale: Middle of the recommended 1-20 November sowing window; used only by the calendar policy B1 and checked against the satellite green-up.
-  source: assumption; sowing window from the AARI wheat calendar (docs/PROBLEM_AND_CLAIMS.md)
+  value: "2025-11-28"
+  rationale: Sentinel-2 shows the block bare on 30 Nov and 5 Dec 2025, with NDVI green-up (20 % of amplitude) on 7 Dec and the peak on 16 Feb 2026. Emergence follows sowing by about a week, so sowing is put at 28 Nov, a late-November sowing after the Kharif crop. Used only by the calendar policy B1.
+  source: satellite phenology (outputs/phase1_report.json; configs/aoi/punjab_pilot_farm.geojson crop evidence)
   used_by: [decision.policies]
   sensitivity: null
 
 # ------------------------------------------------------------------ joint uncertainty (v2)
 - name: within_unit_correlation
-  value: 0.8
+  value: 0.54
   range: [0.5, 0.95]
-  rationale: Correlation of initial-depletion errors between patches of one irrigation unit (Gaussian copula); replaced by the estimate from the calibration districts when one is available.
-  source: assumption (v2 brief default); estimate recorded under uq.rho_*
+  rationale: Correlation of initial-depletion errors between patches of one irrigation unit (Gaussian copula). Estimated as the mean correlation of lead-1 PIT normal scores for patch pairs up to 160 m apart in the calibration districts (Vihari, Qambar Shahdadkot), out of sample for the primary model; the brief's 0.8 applies only without an estimate. Sensitivity at 0.5 and 0.95.
+  source: estimate, registry uq.rho_unit (scripts/eval_coupling.py)
   used_by: [uq.joint]
   sensitivity: null
 
 - name: farm_correlation
-  value: 0.0
+  value: 0.38
   range: [0.0, 0.8]
-  rationale: Optional farm-wide factor of the copula (correlation between units); 0 gives the brief's unit-only structure.
-  source: assumption; estimate recorded under uq.rho_*
+  rationale: Farm-wide factor of the copula (correlation between patches of different units), estimated from patch pairs 280-560 m apart in the same calibration data; 0 would give the brief's unit-only structure.
+  source: estimate, registry uq.rho_farm (scripts/eval_coupling.py)
   used_by: [uq.joint]
   sensitivity: null
 

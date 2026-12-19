@@ -69,3 +69,23 @@ Both are covered by the sensitivity analysis.
 - The grid variant has one 8-hour window, 22:00-06:00.
 - The solar variant scales rated discharge by min(1, irradiance / 700 W/m²) above 100 W/m², from the hourly archive shortwave radiation.
 - These windows are assumptions, and the S08 scenario and the sensitivity runs vary them.
+
+**D20. The irrigation identity holds for storable water.** The property tests found a counterexample to the strongest form of "adding irrigation never raises a stress probability":
+- On a root zone already near field capacity, the added water drains (deep percolation) but re-wets the soil surface. FAO-56's dual-Kc balance draws the extra soil evaporation that follows from the root zone, so depletion can briefly end higher than without irrigation. The extra is bounded by the exposed fraction times TEW, a few millimetres, and arises only far from the stress line.
+- For water the root zone can store (at most the deficit, which is the scheduler's r <= D bound), depletion and every stress probability are monotone. The tests check exactly that.
+- A separate test documents the field-capacity case and its bound.
+
+**D21. RAW convention in v2.** v2 reports the FAO-56 stress line with p adjusted for the day's crop ET (Table 22 footnote), taken from each sample's no-plan rollout. That is the threshold at which the simulator's Ks falls below 1. v1 displayed p0 x TAW without the adjustment. On 10 Mar 2026 the adjusted line averages about 93 mm, against v1's 89 mm.
+
+**D22. Copula correlations estimated, not assumed.** The normal-score PIT correlation of the primary model's lead-1 quantiles in the calibration districts (out of sample) falls from 0.67 at 40 m to 0.35 at 800 m. So rho_unit = 0.54 (pairs up to 160 m, inside one unit) and rho_farm = 0.38 (pairs 280-560 m). The brief's 0.8 fallback is not needed, and the sensitivity runs still use 0.5 and 0.95.
+- **Held-out comparison.** With these correlations, the ECC coupling beat both references on Hafizabad and Sanghar on both scores (10,656 chip-anchors; registry `uq.heldout.*`):
+  - energy score: ECC minus independent -3.3 [-5.2, -1.4]; ECC minus comonotone -13.8 [-16.5, -11.3];
+  - variogram score: ECC minus independent -13,843 [-17,900, -10,290]; ECC minus comonotone -9,225 [-12,890, -5,326].
+- **Speed.** The variogram score over all component pairs runs on the GPU (3 ms per outcome), so the pre-committed "all pairs" definition was kept.
+
+**D23. Irrigation units: property-driven, then balanced and compact.**
+- **Features.** Connectivity-constrained Ward clustering uses TAW in physical units (a 10 mm difference counts as one; TAW varies only 158-162 mm across the killas), the two correlated salinity indices weighted as one feature, the radar wetting uniformity and the v1 zone shares.
+- **Balancing.** Raw Ward units were too unequal to schedule (3 to 24 acres at k = 4). A local search then moves boundary killas until every unit is within 25 % of the mean area. It prefers killas more attached to the receiving unit, and a smoothing pass removes protrusions.
+- **Result.** At k = 4: 11.9, 12.9, 10.8 and 8.7 acres, all contiguous and compact, numbered head to tail from the inlet.
+
+**D24. B1 sowing date from the satellite record.** The calendar policy needs a sowing date. Sentinel-2 shows the block bare on 30 Nov and 5 Dec 2025, green-up on 7 Dec and the NDVI peak on 16 Feb 2026, so sowing is put at 28 Nov 2025, replacing the mid-window default of 10 Nov.

@@ -1,6 +1,6 @@
 # v2 build progress
 started: 2026-12-19 17:50 PKT
-current_wp: WP2
+current_wp: WP5
 v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777e788344d1107dd1f87135)    backup_path: D:\EvenField-backups\v1-2026-12-19\
 
 ## Tasks
@@ -21,8 +21,18 @@ v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777
   - 156 `v1.*` entries, written by `verify_phase3.py --reuse` and `verify_phase4.py` (both pass);
   - `configs/assumptions.yaml` with 50 validated entries, sourced or labelled as assumptions (yield, price, Ky, calendar and killa size cited).
   - The claims checker (stretch) is still open.
-- [ ] WP3 joint samples, events.py, property tests, held-out comparison
-- [ ] WP4 killa grid and irrigation units
+- [x] WP3 joint samples, events.py, property tests, held-out comparison:
+  - **Code.** `uq/weather_samples.py` (analog plus Schaake shuffle, calibrated on held-out districts), `uq/joint.py` (copula, physics, ECC), `uq/events.py` and `uq/names.py`, with 8 property tests.
+  - **Simulator.** `decision/simulator.py` reproduces the reanalysis to a mean of 0.008 mm on the farm.
+  - **Comparison.** ECC beats the independent and comonotone couplings on both the energy and variogram scores (`uq.heldout.*`).
+  - **Copula.** rho_unit 0.54 and rho_farm 0.38 were estimated out of sample.
+  - **Pilot.** Unit and field probabilities for the pilot come from one sample set, and they are recorded under `pilot.prob.*` in WP5.
+- [x] WP4 killa grid and irrigation units:
+  - **Grid.** 48 killas covering 44.39 acres; the uncut killa is 0.993 acre.
+  - **Units.** Contiguous, balanced and compact units for k = 1 to 4 in `configs/aoi/pilot_units_k*.geojson`, plus `pilot_killas.geojson`.
+  - **Weights.** Patch-to-killa weights in `data/v2/pilot/`.
+  - **Figure.** `docs/assets/v2_units.png`.
+  - **Stretch.** Choosing k by decision value is still open.
 - [ ] WP5 scheduler, policies B0 to B5 and oracle, pilot-week variants
 - [ ] WP6 season replay, scenarios, sensitivity
 - [ ] WP7 snapshot v2, API, advisories and cards
