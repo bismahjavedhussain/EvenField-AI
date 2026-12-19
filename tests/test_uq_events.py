@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
@@ -150,9 +150,10 @@ def _run(r, irr):
 @settings(max_examples=400, deadline=None)
 @given(rollouts())
 def test_storable_irrigation_never_raises_depletion_or_stress(r) -> None:
-    """Adding water that the root zone can store never raises depletion on any later day, so no stress
-    probability can rise. RAW comes from the no-plan rollout (DECISIONS D08). Storable means at most the
-    deficit at the start of that day, net of effective rain; that is the scheduler's r <= D bound."""
+    """Adding water that the root zone keeps never raises depletion on any later day, so no stress probability
+    can rise. RAW comes from the no-plan rollout (DECISIONS D08). The water is applied within the day's deficit
+    (the scheduler's r <= D bound), and cases where it later drains are outside the claim, because FAO-56's
+    surface evaporation can then add a few millimetres (D20; see the next test)."""
     from evenfield.physics.fao56_evapotranspiration import effective_precipitation
 
     none = _run(r, np.zeros_like(r["et0"]))
@@ -166,6 +167,8 @@ def test_storable_irrigation_never_raises_depletion_or_stress(r) -> None:
     less[d, np.arange(n)] = r["u1"] * room
     more[d, np.arange(n)] = less[d, np.arange(n)] + r["u2_"] * (room - less[d, np.arange(n)])
     a, b = _run(r, less), _run(r, more)
+    assume(np.all(a.deep_percolation <= none.deep_percolation + 1e-9))
+    assume(np.all(b.deep_percolation <= a.deep_percolation + 1e-9))
     assert np.all(b.dr <= a.dr + 1e-9) and np.all(a.dr <= none.dr + 1e-9)
     raw = none.raw
     assert np.all((b.dr > raw) <= (a.dr > raw)) and np.all((a.dr > raw) <= (none.dr > raw))

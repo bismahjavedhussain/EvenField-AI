@@ -204,6 +204,40 @@ class OpenMeteoProvider:
         return out
 
     # ------------------------------------------------------------------ internals
+    def hourly_archive(
+        self, lat: float, lon: float, start: date, end: date, variables: Sequence[str] = ("shortwave_radiation",)
+    ) -> pd.DataFrame:
+        """Hourly archive series in local time (Open-Meteo resolves the timezone), cached once settled.
+
+        v2 uses it for solar-pump capacity: hourly shortwave radiation in W/m^2, the mean of the preceding hour.
+        """
+        params: dict[str, str | float] = {
+            "latitude": round(lat, 4),
+            "longitude": round(lon, 4),
+            "start_date": pd.Timestamp(start).date().isoformat(),
+            "end_date": pd.Timestamp(end).date().isoformat(),
+            "hourly": ",".join(variables),
+            "timezone": "auto",
+        }
+        url = self.settings.open_meteo_archive_url
+        key = hashlib.sha1(json.dumps([url, params], sort_keys=True).encode()).hexdigest()[:20]
+        cache_file = self.cache_dir / f"hourly_{key}.json"
+        if cache_file.exists():
+            payload = json.loads(cache_file.read_text(encoding="utf-8"))
+        else:
+            if self.settings.open_meteo_api_key is not None:
+                params = params | {"apikey": self.settings.open_meteo_api_key.get_secret_value()}
+            payload = self._get(url, params)
+            if pd.Timestamp(end).date() <= datetime.now().date() - timedelta(days=10):
+                cache_file.write_text(json.dumps(payload), encoding="utf-8")
+        hourly = payload.get("hourly") or {}
+        if "time" not in hourly:
+            raise RuntimeError(f"Open-Meteo returned no hourly data: {payload.get('reason', payload)}")
+        df = pd.DataFrame({k: v for k, v in hourly.items() if k != "time"}, index=pd.to_datetime(hourly["time"]))
+        df.index.name = "time"
+        df.attrs.update(units=payload.get("hourly_units", {}), timezone=payload.get("timezone"))
+        return df.apply(pd.to_numeric, errors="coerce")
+
     def _fetch(
         self, url: str, lat: float, lon: float, start: date, end: date, variables: Sequence[str]
     ) -> pd.DataFrame:

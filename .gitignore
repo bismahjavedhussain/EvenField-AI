@@ -37,3 +37,4 @@ frontend/.next/
 
 # v2 results registry lock file (transient)
 results/*.lock
+.hypothesis/

@@ -109,6 +109,7 @@ class JointSamples:
     etc: dict[str, np.ndarray] = field(default_factory=dict)  # plan -> (M, H, P) actual ET
     etp: dict[str, np.ndarray] = field(default_factory=dict)  # plan -> (M, H, P) unstressed ET
     deep_percolation: dict[str, np.ndarray] = field(default_factory=dict)
+    dp_day0: dict[str, np.ndarray] = field(default_factory=dict)  # plan -> (M, P) issue-day water beyond the deficit
     coupled: dict[str, np.ndarray] = field(default_factory=dict)  # plan -> (M, H, P) ECC depletion
     info: dict = field(default_factory=dict)
 
@@ -163,7 +164,11 @@ def run_physics(
     plans: dict[str, np.ndarray | None],
     canopy: str = "persist",
 ) -> JointSamples:
-    """Roll every draw out for each plan (``None`` = no irrigation); net depth arrays are (H, P) mm/day."""
+    """Roll every draw out for each plan (``None`` = no irrigation).
+
+    Plans are net depths in mm/day: (H, P) for lead days 1..H, or (H + 1, P) when row 0 is water applied on the
+    issue day. That row lowers the starting depletion; any part beyond the deficit drains.
+    """
     m, n_h, _ = js.weather.shape
     n_patch = inp.n_patch
     zr0 = inp.zr_from_taw(inp.taw_det[js.t0])
@@ -178,9 +183,16 @@ def run_physics(
     }
     order = sorted(plans, key=lambda k: k != "none")  # the no-plan rollout first: it defines RAW
     for name in order:
-        plan = plans[name]
-        irr = np.zeros((n_h, m * n_patch)) if plan is None else tile_patches(np.asarray(plan, dtype=float), m)
-        wb = rollout(inp, js.t0, RolloutInputs(irrigation_net_mm=irr, **base), m, canopy=canopy)
+        plan = None if plans[name] is None else np.asarray(plans[name], dtype=float)
+        inputs = dict(base)
+        dp0 = np.zeros(m * n_patch)
+        if plan is not None and plan.shape[0] == n_h + 1:  # row 0 is water applied on the issue day itself
+            day0 = tile_patches(plan[0], m)
+            dp0 = np.maximum(day0 - base["dr0"], 0.0)  # beyond the deficit: drains
+            inputs["dr0"] = np.maximum(base["dr0"] - day0, 0.0)
+            plan = plan[1:]
+        irr = np.zeros((n_h, m * n_patch)) if plan is None else tile_patches(plan, m)
+        wb = rollout(inp, js.t0, RolloutInputs(irrigation_net_mm=irr, **inputs), m, canopy=canopy)
 
         def shape(a: np.ndarray) -> np.ndarray:
             return np.asarray(a).reshape(n_h, m, n_patch).transpose(1, 0, 2)
@@ -189,6 +201,7 @@ def run_physics(
         js.etc[name] = shape(wb.etc_adj)
         js.etp[name] = shape(wb.etc_pot)
         js.deep_percolation[name] = shape(wb.deep_percolation)
+        js.dp_day0[name] = dp0.reshape(m, n_patch)
         if name == "none":
             js.raw, js.taw = shape(wb.raw), shape(wb.taw)
     return js
