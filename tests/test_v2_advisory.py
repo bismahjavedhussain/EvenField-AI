@@ -102,3 +102,38 @@ def test_card_renders_both_languages() -> None:
     for lang in ("en", "ur"):
         im = Image.open(io.BytesIO(render_card_v2(PLAN, UNITS, {"features": []}, lang)))
         assert im.size == (1080, 1350)
+
+
+def test_merge_actions_joins_back_to_back_runs_of_one_unit_and_source():
+    from evenfield.decision.actions import merge_actions
+
+    def act(unit, source, start, end, hours, vol, killa):
+        return {
+            "unit_id": unit,
+            "killas": [killa],
+            "killa_labels": [killa],
+            "source": source,
+            "start": start,
+            "end": end,
+            "hours": hours,
+            "hours_per_killa": 1.5,
+            "gross_mm": 75.0,
+            "volume_m3": vol,
+            "day": 1,
+        }
+
+    acts = [
+        act("U1", "tube_well", "2026-03-11T22:00+05:00", "2026-03-12T06:00+05:00", 8.0, 815.0, "1/1"),
+        act("U1", "canal", "2026-03-11T22:00+05:00", "2026-03-11T23:00+05:00", 1.0, 203.8, "1/1"),
+        act("U1", "canal", "2026-03-11T23:00+05:00", "2026-03-12T00:00+05:00", 1.0, 203.8, "1/2"),
+        act("U1", "canal", "2026-03-12T00:00+05:00", "2026-03-12T01:00+05:00", 1.0, 203.8, "1/2"),
+        act("U2", "canal", "2026-03-12T01:00+05:00", "2026-03-12T02:00+05:00", 1.0, 203.8, "1/3"),
+    ]
+    out = merge_actions(acts)
+    canal_u1 = [a for a in out if a["unit_id"] == "U1" and a["source"] == "canal"]
+    assert len(out) == 3 and len(canal_u1) == 1
+    c = canal_u1[0]
+    assert (c["start"], c["end"], c["hours"]) == ("2026-03-11T22:00+05:00", "2026-03-12T01:00+05:00", 3.0)
+    assert abs(c["volume_m3"] - 611.4) < 1e-6 and c["killa_labels"] == ["1/1", "1/2"]
+    assert merge_actions(out) == out  # idempotent
+    assert abs(sum(a["volume_m3"] for a in out) - sum(a["volume_m3"] for a in acts)) < 1e-6

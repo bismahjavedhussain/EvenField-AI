@@ -27,7 +27,6 @@ from evenfield.uq.joint import JointSamples
 
 AOI = PROJECT_ROOT / "configs" / "aoi"
 PILOT_DIR = PROJECT_ROOT / "data" / "v2" / "pilot"
-TERMINAL_FRACTION = 0.8  # stored water is credited at 80 % of its replacement cost: refills for their own sake lose
 
 
 @dataclass
@@ -102,7 +101,8 @@ def terminal_cost(supply: Supply, a: Assumptions, t0: str | pd.Timestamp, maturi
     per_m3 = supply.rates.cost_pkr_per_h / max(supply.rates.rated_m3h, 1e-9) + float(a["groundwater_price_pkr_per_m3"])
     replace = per_m3 * (4046.8564224 / 1000.0) / float(a["application_efficiency"])
     days_left = (pd.Timestamp(maturity) - (pd.Timestamp(t0) + pd.Timedelta(days=7))).days
-    return float(TERMINAL_FRACTION * replace * np.clip(days_left / 21.0, 0.0, 1.0))
+    # stored water is credited at a share of its replacement cost (assumption terminal_value_fraction, D26)
+    return float(float(a["terminal_value_fraction"]) * replace * np.clip(days_left / 21.0, 0.0, 1.0))
 
 
 def schedule_problem(

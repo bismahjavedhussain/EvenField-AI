@@ -24,6 +24,7 @@ import pandas as pd
 
 from evenfield.api.schemas import SnapshotV2
 from evenfield.core.config import PROJECT_ROOT
+from evenfield.decision.actions import merge_actions
 from evenfield.engine.advisory import WEEKDAY_EN, WEEKDAY_UR, advisory_ssml_v2, advisory_text_v2
 from evenfield.registry import Assumptions, Registry
 from evenfield.registry.store import git_sha
@@ -195,7 +196,8 @@ def build_plans(
         for policy, store in (("B5", plans), ("B2", usual)):
             p = v["policies"][policy]
             exp = p["expected"]
-            acts = p["actions"]
+            acts_raw = p["actions"]
+            acts = merge_actions(acts_raw)  # one step per run of a unit and source, for the plan card and advisory
             canal = [a for a in acts if a["source"] == "canal"]
             nxt = (
                 (pd.Timestamp(canal[0]["start"][:16]) + pd.Timedelta(days=7)).strftime("%Y-%m-%dT%H:%M+05:00")
@@ -221,7 +223,7 @@ def build_plans(
                 "totals": {m: k(f"pilot.{vn}.{policy}.{m}") for m in PLAN_METRICS if k.has(f"pilot.{vn}.{policy}.{m}")},
                 "served_before_stress": dict(zip(units, exp["served_before_stress"], strict=True)),
                 "unit_gross_mm": dict(zip(units, gross, strict=True)),
-                "water_by_day_m3": [round(sum(a["volume_m3"] for a in acts if a["day"] == d), 1) for d in range(8)],
+                "water_by_day_m3": [round(sum(a["volume_m3"] for a in acts_raw if a["day"] == d), 1) for d in range(8)],
                 "next_canal_turn": nxt,
                 "usual": {
                     "pump_hours": v["policies"]["B2"]["expected"]["pump_hours"],

@@ -123,13 +123,15 @@ class Registry:
             try:
                 fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 break
-            except FileExistsError:
+            except (FileExistsError, PermissionError):
+                # held by another writer; on Windows a lock file that another writer is deleting raises
+                # PermissionError rather than FileExistsError, so both mean "busy, try again"
                 if time.monotonic() - start > timeout_s:
                     try:  # a lock older than the timeout was left by a crashed process
                         if time.time() - lock.stat().st_mtime > timeout_s:
                             lock.unlink(missing_ok=True)
                             continue
-                    except FileNotFoundError:
+                    except OSError:
                         continue
                     raise TimeoutError(f"registry lock {lock} held for more than {timeout_s:.0f} s") from None
                 time.sleep(0.05)

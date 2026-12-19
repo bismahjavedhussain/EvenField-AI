@@ -93,11 +93,31 @@ def patch_net_irrigation(apps: list[Application], supply: Supply, fu: FarmUnits,
     return eta * per_killa @ fu.weights.T
 
 
+def merge_actions(actions: list[dict]) -> list[dict]:
+    """Join actions of one unit and source that follow each other without a gap (end == next start) into one action.
+    Idempotent; used on stored plans made before action_blocks grouped by source."""
+    out: list[dict] = []
+    for a in sorted(actions, key=lambda a: (a["unit_id"], a["source"], a["start"])):
+        last = out[-1] if out else None
+        if last and last["unit_id"] == a["unit_id"] and last["source"] == a["source"] and last["end"] == a["start"]:
+            last["end"] = a["end"]
+            last["hours"] = round(last["hours"] + a["hours"], 2)
+            last["volume_m3"] = round(last["volume_m3"] + a["volume_m3"], 1)
+            for k, lab in zip(a["killas"], a["killa_labels"], strict=True):
+                if k not in last["killas"]:
+                    last["killas"].append(k)
+                    last["killa_labels"].append(lab)
+            continue
+        out.append({**a, "killas": list(a["killas"]), "killa_labels": list(a["killa_labels"])})
+    return sorted(out, key=lambda a: (a["start"], a["unit_id"], a["source"]))
+
+
 def action_blocks(apps: list[Application], supply: Supply, fu: FarmUnits) -> list[dict]:
     """Consecutive hours of one unit and source -> one action with its killas, times and hours per killa."""
     if not apps:
         return []
-    rows = sorted(apps, key=lambda ap: (int(fu.killa_unit[ap.killa]), ap.hour))
+    # grouped by unit and source first: a unit can take pump and canal water in the same hours
+    rows = sorted(apps, key=lambda ap: (int(fu.killa_unit[ap.killa]), ap.source, ap.hour))
     blocks: list[dict] = []
     for ap in rows:
         u = int(fu.killa_unit[ap.killa])

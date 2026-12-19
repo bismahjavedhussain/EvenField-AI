@@ -231,6 +231,14 @@
   used_by: [decision.scheduler, decision.policies]
   sensitivity: null
 
+- name: terminal_value_fraction
+  value: 0.8
+  range: [0.5, 1.0]
+  rationale: Water left in the root zone at the end of the plan week is credited at this share of the cost of pumping it later (tapering to zero over the three weeks before maturity), so water pumped only to bank it costs more than it is worth (docs/v2/DECISIONS.md, D26).
+  source: assumption (v2 scheduler design, D26)
+  used_by: [decision.plan_inputs]
+  sensitivity: null
+
 - name: switch_cost_pkr
   value: 200.0
   range: [0, 1000]

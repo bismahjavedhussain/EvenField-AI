@@ -78,12 +78,15 @@ export default function PlanCard({ snap }: { snap: SnapshotV2 }) {
             </text>
             {p.actions
               .filter((a) => a.unit_id === u.id)
+              .sort((a, b) => Number(a.source === "canal") - Number(b.source === "canal")) // canal drawn on top
               .map((a, k) => {
                 const h0 = hoursSince(a.start, issued);
                 const h1 = hoursSince(a.end, issued);
+                const canal = a.source === "canal";
+                // a unit can take pump and canal water in the same hours: canal water is a slimmer bar on top
                 return (
-                  <rect key={k} x={x(h0)} y={top + i * rowH + 4} width={Math.max(2, x(h1) - x(h0))} height={rowH - 8} rx={3}
-                    fill={a.source === "canal" ? CANAL : WATER} stroke={hoverUnit === u.id ? "#efefef" : "none"} strokeWidth={1}>
+                  <rect key={k} x={x(h0)} y={top + i * rowH + (canal ? 3 : 4)} width={Math.max(2, x(h1) - x(h0))} height={canal ? 7 : rowH - 8} rx={canal ? 2 : 3}
+                    fill={canal ? CANAL : WATER} stroke={canal ? "#141414" : hoverUnit === u.id ? "#efefef" : "none"} strokeWidth={canal ? 0.8 : 1}>
                     <title>{`${u.id} · ${a.source === "canal" ? t("canal", lang) : t("tube_well", lang)} · ${whenLabel(a.start, lang)} → ${whenLabel(a.end, lang)} · ${a.hours_per_killa} ${t("per_killa", lang)} · ${a.gross_mm} mm · ${t("killas", lang)} ${a.killa_labels.join(", ")}`}</title>
                   </rect>
                 );
