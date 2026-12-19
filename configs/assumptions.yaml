@@ -1,0 +1,159 @@
+# EvenField AI v2: assumed inputs. Each entry has a value, a plausible range, a rationale and a source.
+# v2 code reads its defaults from here through evenfield.registry.assumptions; nothing is hard-coded twice.
+# `sensitivity` is filled in by the WP6 season sensitivity runs (how much the season's value metrics move
+# between the low and high ends of the range).
+# Sources marked Cnn refer to rows of docs/PROBLEM_AND_CLAIMS.md, where the links are checked.
+
+# ------------------------------------------------------------------ pump and energy (v1 defaults)
+- name: pump_discharge_lps
+  value: 28.3                 # 1 cusec, the v1 default
+  range: [15, 40]
+  rationale: The common "1 cusec" private tube well in Punjab.
+  source: docs/PROBLEM_AND_CLAIMS.md C41 (World Bank appraisal report; IWMI study)
+  used_by: [decision.scheduler, decision.capacity, engine.prescription_engine]
+  sensitivity: null
+
+- name: pump_engine_hp
+  value: 16
+  range: [12, 20]
+  rationale: Diesel tube-well engines in Punjab are mostly 12-16 hp; the v2 brief fixes a 16 hp engine.
+  source: docs/PROBLEM_AND_CLAIMS.md C41, C43
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: diesel_l_per_h
+  value: 2.1                  # World Bank survey value at 16 hp (v1's 2.0 L/h applied when the engine size was unknown)
+  range: [1.5, 2.5]
+  rationale: Local tube-well engines burn 1.5-2.5 L/h; 1.6 L/h at 12 hp and 2.1 L/h at 16 hp in the World Bank survey.
+  source: docs/PROBLEM_AND_CLAIMS.md C43 (IWMI study; World Bank appraisal report, Annex 10)
+  used_by: [decision.capacity, decision.accounting]
+  sensitivity: null
+
+- name: lift_m
+  value: 12.0
+  range: [10, 20]
+  rationale: The central Punjab water table is mostly 5-15 m deep (Faisalabad 6-15 m); total head includes drawdown.
+  source: docs/PROBLEM_AND_CLAIMS.md C44
+  used_by: [decision.capacity, engine.prescription_engine]
+  sensitivity: null
+
+- name: wire_to_water_efficiency
+  value: 0.35
+  range: [0.25, 0.50]
+  rationale: Measured on 132 Pakistani pumpsets, about 66 % of the Nebraska criteria for electric sets.
+  source: docs/PROBLEM_AND_CLAIMS.md C42 (Reinemann et al. 1993)
+  used_by: [decision.capacity, engine.prescription_engine]
+  sensitivity: null
+
+- name: fuel_to_water_efficiency
+  value: 0.12
+  range: [0.08, 0.16]
+  rationale: The same survey, about 48 % of the Nebraska criteria for diesel sets; used only to estimate discharge from engine power.
+  source: docs/PROBLEM_AND_CLAIMS.md C42 (Reinemann et al. 1993)
+  used_by: [engine.prescription_engine]
+  sensitivity: null
+
+- name: diesel_price_pkr_per_l
+  value: 314.0
+  range: [280, 400]
+  rationale: OGRA high-speed diesel price effective 19 Dec 2026 (repriced daily).
+  source: docs/PROBLEM_AND_CLAIMS.md (OGRA notification)
+  used_by: [decision.capacity, decision.accounting, engine.prescription_engine]
+  sensitivity: null
+
+- name: grid_tariff_pkr_per_kwh
+  value: 28.90
+  range: [25, 45]
+  rationale: NEPRA uniform agricultural tube-well tariff, energy charge (CY2026; excludes adjustments and taxes).
+  source: docs/PROBLEM_AND_CLAIMS.md (NEPRA decision, 11 Feb 2026)
+  used_by: [decision.capacity, decision.accounting, engine.prescription_engine]
+  sensitivity: null
+
+- name: grid_fixed_pkr_per_kw_month
+  value: 400.0
+  range: [400, 400]
+  rationale: Fixed charge in the same NEPRA tariff; not marginal, so excluded from per-irrigation costs and savings.
+  source: docs/PROBLEM_AND_CLAIMS.md (NEPRA decision, 11 Feb 2026)
+  used_by: [engine.prescription_engine]
+  sensitivity: null
+
+- name: diesel_kg_co2_per_l
+  value: 2.68
+  range: [2.60, 2.75]
+  rationale: IPCC 2006 default, 74,100 kg CO2/TJ x 43.0 TJ/Gg x 0.84 kg/L.
+  source: docs/PROBLEM_AND_CLAIMS.md C45 (IPCC 2006 Guidelines, Vol. 2 Ch. 1)
+  used_by: [decision.accounting, engine.prescription_engine]
+  sensitivity: null
+
+- name: grid_kg_co2_per_kwh
+  value: 0.278
+  range: [0.20, 0.45]
+  rationale: Pakistan grid emissions per kWh generated, FY2024-25 base case.
+  source: docs/PROBLEM_AND_CLAIMS.md C45 (NEPRA IGCEP 2025-35)
+  used_by: [decision.accounting, engine.prescription_engine]
+  sensitivity: null
+
+# ------------------------------------------------------------------ irrigation practice (v1 defaults)
+- name: application_efficiency
+  value: 0.60
+  range: [0.45, 0.75]
+  rationale: Field application efficiency of surface (basin, border, furrow) irrigation; storage also cannot exceed the deficit.
+  source: docs/PROBLEM_AND_CLAIMS.md C40 (FAO Irrigation Scheduling manual, Annex I, Table 8)
+  used_by: [decision.scheduler, decision.accounting, engine.prescription_engine]
+  sensitivity: null
+
+- name: max_gross_mm_per_day
+  value: 75.0
+  range: [60, 100]
+  rationale: The recommended depth of one wheat irrigation in Punjab; one basin flood applies at most this depth per day.
+  source: docs/PROBLEM_AND_CLAIMS.md C40 (Ahmad & Choi 2021)
+  used_by: [decision.scheduler, decision.policies, engine.prescription_engine]
+  sensitivity: null
+
+- name: min_net_mm
+  value: 10.0
+  range: [5, 20]
+  rationale: v1 rule; smaller refills are not worth a flood irrigation.
+  source: v1 design (src/evenfield/engine/prescription_engine.py, Policy)
+  used_by: [engine.prescription_engine]
+  sensitivity: null
+
+- name: risk_threshold_cautious
+  value: 0.2
+  range: [0.1, 0.3]
+  rationale: v1 risk setting; irrigate when P(Dr > RAW) reaches this value.
+  source: v1 design; RAW = p TAW from FAO-56 ch. 8 (docs/PROBLEM_AND_CLAIMS.md C39)
+  used_by: [engine.prescription_engine, decision.policies]
+  sensitivity: null
+
+- name: risk_threshold_balanced
+  value: 0.5
+  range: [0.4, 0.6]
+  rationale: v1 risk setting (the median crosses RAW).
+  source: v1 design; FAO-56 ch. 8 (docs/PROBLEM_AND_CLAIMS.md C39)
+  used_by: [engine.prescription_engine, decision.policies]
+  sensitivity: null
+
+- name: risk_threshold_water_saving
+  value: 0.8
+  range: [0.7, 0.9]
+  rationale: v1 risk setting.
+  source: v1 design; FAO-56 ch. 8 (docs/PROBLEM_AND_CLAIMS.md C39)
+  used_by: [engine.prescription_engine, decision.policies]
+  sensitivity: null
+
+- name: waterlog_ssm
+  value: 0.80
+  range: [0.7, 0.9]
+  rationale: v1 guardrail; relative surface soil moisture above which the soil is treated as wet.
+  source: v1 design (src/evenfield/engine/prescription_engine.py, Policy)
+  used_by: [engine.prescription_engine]
+  sensitivity: null
+
+- name: waterlog_dr_fraction
+  value: 0.2
+  range: [0.1, 0.3]
+  rationale: v1 guardrail; no irrigation advice while the root zone is within this fraction of field capacity and the surface is wet.
+  source: v1 design (src/evenfield/engine/prescription_engine.py, Policy)
+  used_by: [engine.prescription_engine]
+  sensitivity: null
