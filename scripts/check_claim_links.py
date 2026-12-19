@@ -26,6 +26,7 @@ from pathlib import Path
 
 URL_PATTERN = re.compile(r"https?://[^\s<>\]\"'`]+")
 DOI_PREFIX = "https://doi.org/"
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0"}
 USER_AGENT = "Mozilla/5.0 (compatible; EvenField-LinkCheck/1.0; +https://doi.org)"
 BOT_BLOCK_CODES = {401, 403, 405, 406, 429, 999}
 TIMEOUT_S = 30
@@ -50,6 +51,8 @@ def extract_urls(markdown: str) -> list[str]:
         # A markdown link closes with ')'; keep balanced parentheses that belong to the URL.
         while url.endswith(")") and url.count("(") < url.count(")"):
             url = url[:-1]
+        if urllib.parse.urlparse(url).hostname in LOCAL_HOSTS:  # local servers in run instructions, not sources
+            continue
         seen.setdefault(url, None)
     return list(seen)
 
@@ -114,7 +117,7 @@ def main(argv: list[str]) -> int:
                 urls.append(url)
     with ThreadPoolExecutor(max_workers=12) as pool:
         results = list(pool.map(check_url, urls))
-    width = max(len(r.status) for r in results)
+    width = max((len(r.status) for r in results), default=2)
     for result in results:
         print(f"{result.status:<{width}}  {result.url}\n{'':<{width}}  {result.detail}")
     counts = {s: sum(r.status == s for r in results) for s in ("OK", "BLOCKED", "WARN", "BROKEN")}

@@ -4,12 +4,13 @@
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
-> **Status:** Phases 1–3 of 5 are complete.
+> **Status:** Phases 1–4 of 5 are complete.
 > - Phase 1: multi-sensor ingestion and the sub-field spatial engine.
 > - Phase 2: a physics-informed, leakage-free dataset of 30 sites in 10 districts, about 266k samples. See its [dataset card](docs/DATASET_CARD.md).
 > - Phase 3: ST-FusionNet, a physics-informed spatiotemporal fusion transformer with conformally calibrated 7-day forecasts. See its [model card](docs/MODEL_CARD.md).
+> - Phase 4: a prescription engine (per-zone timing, depth, litres per acre, tube-well hours and PKR), an async FastAPI service, and WhatsApp advisories in Urdu and English.
 >
-> Phases 4–5 are listed in the [Roadmap](#roadmap).
+> Phase 5 is listed in the [Roadmap](#roadmap).
 
 ![Phase 1 diagnostic](docs/assets/phase1_diagnostic.png)
 
@@ -200,6 +201,67 @@ Physical consistency held in this run as well: the water-balance residual was 0.
 
 Model card: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
+## Phase 4: decision engine, API and farmer advisories
+
+![Phase 4 diagnostic](docs/assets/phase4_diagnostic.png)
+
+<p align="center"><img src="docs/assets/phase4_card_ur.png" width="300" alt="Urdu WhatsApp map card"> <img src="docs/assets/phase4_card_en.png" width="300" alt="English WhatsApp map card"></p>
+
+```bash
+python scripts/verify_phase4.py --prepare-only   # build the pilot field's site cube and tensors (CPU + network)
+python scripts/verify_phase4.py                  # analyse, prescribe, render, smoke-test the API, export the UI snapshot
+uvicorn evenfield.api.main:app --port 8000        # interactive docs at http://localhost:8000/docs
+```
+
+**Prescription engine** ([src/evenfield/engine/prescription_engine.py](src/evenfield/engine/prescription_engine.py)). It turns the conformalised depletion quantiles of the deployed Phase 3 ensemble into four decisions per zone:
+
+- **When:** the first day on which P(Dr > RAW) reaches the farmer's risk setting (cautious 0.2, balanced 0.5, water-saving 0.8).
+- **How much:** the deficit to refill (FAO-56), divided by the 60 % application efficiency of surface irrigation, in 5 mm steps.
+  - One irrigation applies at most the recommended 75 mm.
+  - FAO-56 only requires the net depth to stay at or below the depletion, so a deeper deficit is refilled over later turns, each re-forecast.
+- **How long:** tube-well hours from the pump discharge (1 cusec by default, or derived from engine power and lift). The total is checked against the time left before stress.
+- **What it costs:** energy, PKR and CO₂ by well type:
+  - diesel: fuel use measured in the field, priced at the OGRA rate;
+  - grid: wire-to-water physics, priced at the NEPRA tariff;
+  - solar: zero marginal cost.
+
+  Every figure derives from the rounded depth, hours, litres and kWh the farmer is told, so the advice multiplies out exactly.
+
+Savings are counted against the documented practice: a uniform 75 mm flood of the whole field once any part needs water. Guardrails cover waterlogging, canal turns first, solar depths capped at the deficit, and pumping capacity.
+
+**API** ([src/evenfield/api/main.py](src/evenfield/api/main.py)). An async FastAPI service:
+- strict GeoJSON validation and background analysis jobs;
+- on-the-fly raster-to-vector heatmaps (`rasterio.features.shapes`, clipped and reprojected to WGS84);
+- prescriptions with scenario trajectories;
+- Urdu and English advisories, as text and as SSML audio scripts;
+- PNG map cards and the command-centre snapshot;
+- WhatsApp sending and webhooks.
+
+**WhatsApp** ([src/evenfield/api/whatsapp.py](src/evenfield/api/whatsapp.py)). The Cloud API is called directly:
+- text, reply buttons, uploaded map cards, and templates for use outside the 24-hour window;
+- webhooks are verified with `X-Hub-Signature-256` (constant-time HMAC-SHA256);
+- with no credentials, the client runs in dry-run mode and returns the exact Graph API payloads.
+
+**Pilot result: Jaranwala, issued 10 March 2026.** After the heat-and-drought spell at grain fill, the ensemble puts every zone past the stress threshold by Wednesday 11 March. RAW is about 89 mm of a 161 mm TAW.
+
+| Zone | Area | Stress risk, day 1 | Deficit | Prescription | Diesel well |
+|---|---|---|---|---|---|
+| B | 21.65 ac | 95 % | 102 mm | 75 mm now (45 mm net) | 64.5 h · 129 L · Rs 40,475 |
+| A | 12.82 ac | 95 % | 93 mm | 75 mm now (45 mm net) | 38.2 h · 76 L · Rs 23,958 |
+| C | 9.93 ac | 85 % | 90 mm | 75 mm now (45 mm net) | 29.6 h · 59 L · Rs 18,557 |
+
+- **Depth.** A full refill would take 150–170 mm in a single flood. In scenario mode, the capped irrigation keeps depletion below RAW for the whole forecast week, even at the 95th percentile. On day 7 the median is 68–79 mm and the 95th percentile 76–85 mm.
+- **Order.** The field needs 132 pump hours at 1 cusec, about 5.5 days. The advice therefore starts with zone B and puts the canal turn first.
+- **Savings.** This week's plan matches the usual whole-field flood, so no water or PKR is saved. The value is the timing, the order and the stress avoided.
+- **Cost of the week.** Diesel Rs 82,990 (264 L, 708 kg CO₂); grid Rs 36,373 (1,259 kWh, 350 kg CO₂); solar Rs 0.
+- **Checks.** All 9 pass:
+  - forecast bounds and zone areas;
+  - 15/15 arithmetic identities;
+  - energy accounting by source;
+  - the counterfactual refill;
+  - heatmap coverage and Urdu shaping;
+  - every HTTP endpoint, the WhatsApp dry-run and the command-centre snapshot.
+
 ## Repository layout
 
 ```
@@ -211,18 +273,20 @@ src/evenfield/
                fao56_evapotranspiration, spatial_zoning, biophysical_engine
   models/      tensor_store (GPU tensors, causal history tables), st_fusion_net, conformal (CQR, cross-conformal),
                clay_encoder (Clay v1.5, strict checkpoint load), train_and_ablate (ablations, baselines, bootstrap)
-  viz/         phase1_figure, phase2_figure, phase3_figure
-  engine/ api/    Phase 4
+  engine/      field_forecast (ensemble inference on any field), prescription_engine, advisory (Urdu/English, SSML), cards
+  api/         main (FastAPI), schemas (GeoJSON validation), service, heatmap (raster to vector), snapshot, whatsapp
+  viz/         phase1_figure, phase2_figure, phase3_figure, phase4_figure
 configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)     docs/   evidence register, dataset and model cards, figures
+assets/fonts/  Noto Nastaliq Urdu and Noto Sans (SIL OFL 1.1) for the map cards
 scripts/       verify_phase1, fetch_phase2_sites, prewarm_weather, verify_phase2, extract_clay_embeddings, verify_phase3,
-               compare_holdout_windows, check_claim_links
-tests/         offline suite (114 tests) + @network ingestion test
+               compare_holdout_windows, verify_phase4, check_claim_links
+tests/         offline suite (132 tests) + @network ingestion test
 research/      open research questions    frontend/  command centre (Phase 5)
 ```
 
 ## Configuration
 
-All settings come from `EVENFIELD_*` environment variables or `.env`. They include `EVENFIELD_CACHE_DIR`, `EVENFIELD_OUTPUT_DIR`, `EVENFIELD_MAX_WORKERS` and `EVENFIELD_OPEN_METEO_API_KEY`. With a commercial Open-Meteo key, also point `EVENFIELD_OPEN_METEO_ARCHIVE_URL` / `..._FORECAST_URL` at the `customer-` hosts. Pipeline parameters are typed dataclasses: `FetchConfig` and `EngineConfig`.
+All settings come from `EVENFIELD_*` environment variables or `.env`. They include `EVENFIELD_CACHE_DIR`, `EVENFIELD_OUTPUT_DIR`, `EVENFIELD_MAX_WORKERS` and `EVENFIELD_OPEN_METEO_API_KEY`. WhatsApp goes live when `EVENFIELD_WHATSAPP_TOKEN`, `..._PHONE_NUMBER_ID`, `..._APP_SECRET` and `..._VERIFY_TOKEN` are set; otherwise it stays in dry-run mode. With a commercial Open-Meteo key, also point `EVENFIELD_OPEN_METEO_ARCHIVE_URL` / `..._FORECAST_URL` at the `customer-` hosts. Pipeline parameters are typed dataclasses: `FetchConfig` and `EngineConfig`.
 
 ## Data and licensing
 
@@ -243,6 +307,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 - With the irrigation plan **unknown**, the Phase 3 networks beat the FAO-56 rollout of depletion only modestly (+0.03 to +0.05 skill), while gradient boosting reaches +0.29. Prescriptions therefore use scenario mode, where the plan is known (10.9 mm RMSE).
 - Deployed 90 % intervals cover 0.919 (SSM) and 0.914 (depletion), but canopy-water (NDMI) intervals cover 0.885, and 0.877 in Sanghar. They are treated as indicative.
 - Skill falls with distance from the training districts: SSM skill is 0.39–0.48 at Hafizabad (53–60 km) but 0.22–0.29 at Sanghar (about 600 km). New regions need local calibration data.
+- Prescriptions are model advice, not measured savings. Pump discharge, lift and fuel use default to published norms, and the 75 mm cap per irrigation is a policy that farms can change.
 
 ## Roadmap
 
@@ -251,5 +316,5 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 | 1 ✅ | Multi-sensor ingestion and sub-field spatial engine |
 | 2 ✅ | FAO-56 Penman–Monteith ET₀/VPD, Kc curves for wheat, cotton, basmati rice and maize, daily soil-water balance, and a leakage-free multi-district dataset with spatial block CV |
 | 3 ✅ | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
-| 4 | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
+| 4 ✅ | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
 | 5 | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |
