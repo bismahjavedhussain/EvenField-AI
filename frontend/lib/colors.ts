@@ -74,6 +74,7 @@ export const POLICY_COLORS: Record<string, string> = {
   B0: "#6b6b6b",
   B1: "#8f8f8f",
   B2: "#b3b3b3",
+  F: "#d9a45b",
   B3: "#9887ef",
   B4: "#7fb6e0",
   B5: SAVINGS,

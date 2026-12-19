@@ -31,7 +31,7 @@ Each entry records a choice made during the v2 build, the reason for it, and whe
 - **A minimum gross depth per basin irrigation**, recorded as an assumption with a range. Without it the optimiser may schedule floods of a few millimetres, which a basin cannot apply evenly.
 - **Calendar days.** Plan days are calendar days in local time: d = 0 is issue day (18 h left), d = 1 to 6 are full days, and d = 7 holds the last 6 h. Together they make the brief's 168 hours.
 
-Both are covered by the sensitivity analysis.
+The minimum depth was not among the six sensitivity runs (correction after the WP11 review); it is listed as a limitation.
 
 **D10. Initial-depletion copula.** A shared factor per irrigation unit (the brief) plus an optional farm-wide factor, both estimated from normal-score PIT correlations in the calibration districts. If the estimate is not usable, the farm factor is 0 and the unit correlation 0.8, with 0.5 and 0.95 in the sensitivity runs.
 
@@ -57,9 +57,9 @@ Both are covered by the sensitivity analysis.
 **D16. Crop-value inputs, all cited** (see `configs/assumptions.yaml`):
 - **Yield.** The Faisalabad 2024-25 district average, 38.4 maunds/acre (Punjab Crop Reporting Service). It is the expected yield Ym. It is an average under farmers' practice, so it understates Ym, and the value of avoided stress is understated with it.
 - **Price.** Rs 3,500 per maund, the 2025-26 procurement price (Wheat Policy 2025-26, October 2025). That is the season being replayed.
-- **Ky.** The FAO-33 seasonal value for spring wheat, 1.15 (FAO Paper 66, Table 1). Stage-specific values (0.20 initial, 0.65 development, 0.55 mid-season, 0.25 late) are left for a later refinement and noted in the limitations.
+- **Ky.** The FAO-33 seasonal value for spring wheat, 1.15 (FAO Paper 66, Table 1). FAO-33 also gives stage factors, lowest in the vegetative period and highest at flowering and yield formation. The seasonal value weights every millimetre of deficit alike, so it overstates the cost of winter stress and understates it at heading and grain fill. The stage form is left for a later refinement and noted in the limitations.
 
-**D17. The B1 calendar.** The Punjab Agriculture Department's advice is irrigation at 20-25, 80-90 and 125-130 days after sowing (after cotton, maize or sugarcane), each 75 mm. B1 uses the midpoints: 22, 85 and 127 days. The sowing date (10 Nov 2025, mid-window) is checked against the satellite green-up.
+**D17. The B1 calendar.** The Punjab Agriculture Department's advice is irrigation at 20-25, 80-90 and 125-130 days after sowing (after cotton, maize or sugarcane), each 75 mm. B1 first used the midpoints (22, 85 and 127 days); after the agronomy review it is re-timed by crop stage for the late-November sowing (D35).
 
 **D18. Canal turn and the minimum basin depth.**
 - **Canal turn.** It follows the brief's illustrative weekly three-hour turn (Wednesday 22:00-01:00) at 2 cusecs. Warabandi turn time is proportional to the holding, so real turns can be longer; the range extends to 12 h. The 1-4 cusec outlet range could not be read from the primary IIMI text and is labelled as such.
@@ -106,12 +106,13 @@ Both are covered by the sensitivity analysis.
 **D28. Water applied on the pilot's issue day.** The pilot week follows the brief's 06:00 issue time, so plan day 0 is the rest of 10 Mar. The model's state is the end of that day. Issue-day water lowers that state in the physics rollouts, and any part beyond the deficit drains. For the network re-forecasts, which take a plan only for leads 1-7, it is added to lead 1. The season replay issues at 00:00 after each cutoff, so its plan days coincide with lead days.
 
 **D29. EVPI and VSS.**
-- **EVPI** is B5's surrogate objective (expected loss, energy, switching and terminal value) minus the mean of wait-and-see solutions, one MILP per scenario knowing that scenario.
-- **VSS** is B4's plan evaluated over B5's scenarios (surrogate loss plus energy) minus B5's.
+- **EVPI** is the stochastic problem's value minus the mean of wait-and-see solutions (one MILP per scenario, knowing that scenario), on B5's surrogate objective (expected loss, energy, switching and terminal value).
+- **VSS** is B4's plan evaluated over the same scenarios minus the stochastic problem's value.
+- **The stochastic value is the best surrogate cost among every plan evaluated on those scenarios** (the MILP's plan, the queue candidates and B4's plan). The stochastic MILP can stop at its 60 s limit with a worse incumbent: in the first pilot run its plan was Rs 31,973 worse on its own objective than B4's, which made the reported VSS negative and inflated EVPI (WP11 review). With the best evaluated plan, the reported EVPI is an upper bound and VSS a lower bound.
 - Both are also reported through the full simulator, as the wheat-loss difference between B4 and B5.
 
 **D30. EvenField's plan: the MILP proposes, the simulator chooses.** The section-8 MILP works on a linear surrogate: unit-average depletion, three stress groups per unit with fixed offsets from the unit mean, and the terminal value. Checked against the full simulator, the surrogate's choice was not always the best plan. In the first pilot runs the solve hit its time limit and starved unit U4, and the surrogate's loss differed from the simulator's by up to 0.4 maunds per acre before the stress groups were added. So B5 is a small decision procedure, not a single solve:
-- **Candidates.** The MILP's plan, the MILP without the terminal value (pilot only), and three queue plans on the same pump and canal: a full refill of every unit at 75 mm in order of urgency, a refill of only the units that need water, and "lighter first" (40 mm to every unit, then top-ups to 75 mm). Urgency is the share of samples and days in the week on which a unit's patches are above their stress line without irrigation; a unit needs water when that share is at least 0.25.
+- **Candidates.** The MILP's plan, the MILP without the terminal value (pilot only), and three queue plans on the same pump and canal: a full refill of every unit at 75 mm in order of urgency, a refill of only the units that need water, and "lighter first" (40 mm to every unit, then top-ups to 75 mm). Urgency is, per unit, the mean over its patches of the share of samples whose week-mean depletion without irrigation exceeds the week-mean stress line; a unit needs water when that share is at least 0.25.
 - **Choice.** Each candidate is scored by the full simulator over the optimiser samples. The score is the expected wheat loss at Rs 3,500 per maund, plus energy, groundwater price, switching and the terminal value. The cheapest plan is executed.
 - **Pilot week, diesel.** Expected costs were Rs 252,021 for the full refill (tied with the needed-units plan, which chose every unit), Rs 256,368 for lighter first, Rs 259,529 for the MILP without the terminal value and Rs 273,797 for the MILP. So B5 issued the full refill in urgency order. Against usual practice it uses the same water and energy and lowers the expected loss from 0.424 to 0.416 maunds per acre. Realised under the actual weather (24.6 mm on 12 Mar), both lose 0.195. In the grid variant, with only 8 pump hours a day, the MILP's plan won: 815 m3 less water and Rs 2,202 less energy for 0.002 maunds per acre more expected loss.
 - **Reporting.** The candidate costs and the chosen plan are recorded per variant (`pilot.*`) and per replay day (`season.b5_chosen.*`), so the interface can say which plan was chosen and why.
@@ -120,11 +121,33 @@ Both are covered by the sensitivity analysis.
 
 **D31. Replay cadence and costs.** One replay day of B5 (state, 100-scenario joint samples, candidate MILP and four queue plans, simulator scoring) takes about 10 s, so the main replay and the scenarios re-plan daily from 1 Dec 2025 to 8 Apr 2026 (129 decision days, the brief's preferred cadence). The rule policies and the oracle share one process; B5 and each scenario run in separate processes. The twelve sensitivity runs re-plan every second day with 50 scenarios and are compared against a base run at the same settings (`sens_base`), never against the daily main replay.
 
-**D32. Scenario S04 (no Sentinel-2 in December and January).** The scenario degrades only what the planner sees. A copy of the farm's tensors under `data/v2/scenarios/S04/` has the optical clear-sky mask zeroed from 1 Dec 2025 to 31 Jan 2026, the as-of optical channels recomputed from that mask (values carried forward from the last clear scene), and the model states re-estimated from the modified record. The soil truth, the canopy used by the truth simulator and the weather are unchanged. S08 sets the grid supply (8 hours from 22:00) for the whole season, and S10 multiplies the diesel price by 1.25; both use the base model states.
+**D32. Scenario S04 (no Sentinel-2 in December and January).** The scenario degrades only what the planner sees. A copy of the farm's tensors under `data/v2/scenarios/S04/` has the optical clear-sky mask zeroed from 1 Dec 2025 to 31 Jan 2026, the as-of optical channels recomputed from that mask (values carried forward from the last clear scene), and the model states re-estimated from the modified record. The soil truth, the canopy used by the truth simulator and the weather are unchanged. The planner's error is measured against the reanalysis of the real record, so the extra error from the missing scenes stays in the planner's view. (The first S04 run measured it against the scenario's own degraded reanalysis, which the degraded model tracks, and so cancelled most of the degradation; found in the WP11 review and re-run.) S08 sets the grid supply (8 hours from 22:00) for the whole season, and S10 multiplies the diesel price by 1.25; both use the base model states.
 
 ## WP7
 
 **D33. The interface does no result arithmetic.** Everything the v2 interface shows is a value in the snapshot or its companion files, and every displayed result carries its registry key. Where a chart needed a derived series, the pipeline writes it: the farm-average irrigation depth per day (`irrigation_mm`) in the season series, today's depletion over the stress line per patch (`dr0_over_raw`), and the season value block (`season.value`, from `season.b5_vs_b2.*`). The only computations in the browser are layout, colour scales, date labels and which action overlaps which day.
 
 **D34. Snapshot file names.** `verify_phase4.py` now writes the schema-1 demo snapshot to `frontend/public/demo/snapshot_v1.json`; `scripts/export_snapshot_v2.py` writes the schema-2 `snapshot.json` that the interface loads, with its companion files. The API keeps schema 1 as the default; `?schema=2` builds v2 from the pipeline outputs and answers 409 if they are missing.
+
+## WP11 review
+
+The reviewer and agronomist agents read the finished build at the end of WP11. Their findings led to the following changes, and the pilot week and the whole season were re-run with them.
+
+**D35. Agronomic rules in the replay.** The first replay let EvenField skip the crown-root water. In December and January low crop ET raises FAO-56's adjusted depletion fraction, so the stress line sits near 0.7 TAW, and every saving came from those two months. Extension advice gives the crown-root water with the first urea whatever the water balance says. So, for every policy:
+- **Crown-root water.** Planning policies (B3, B4, B5 and the oracle) give a unit that has had less than the minimum basin depth since emergence a light water (`crown_root_gross_mm`, 50 mm) at 20-25 days after sowing (`crown_root_days_after_sowing`). B1 and B2 water early by construction.
+- **Cutoff.** No policy irrigates in the last 14 days before maturity (`irrigation_cutoff_days_before_maturity`): water then brings no grain benefit and a flood risks lodging. The supply is zero from the cutoff on.
+- **From emergence.** Wheat loss and stress are counted from emergence (`emergence_date`, 7 Dec 2025), not sowing, and the seasonal ETc in the yield response runs from emergence.
+- **B1 by stage.** The calendar is re-timed for the late-November sowing: crown root at 22 days, booting at 78 days (two days before the Sentinel-2 NDVI peak on 16 Feb, taken as heading) and grain formation at 106 days. The published 125-130 days would fall six days before maturity.
+The stage-specific yield response (D16), a cap on the adjusted depletion fraction at crown root and booting, a minimum run length for short runs to the tail unit, and higher storage efficiency for light waterings on levelled basins are left as limitations.
+
+**D36. The farmer's observed practice as a baseline (F).** B2 is a rule: flood every unit when any patch is likely to cross its stress line. It floods five times over the season, while the project's own sources put Punjab wheat at about 2.4 irrigations and this farm's radar shows about 3. F replays the farmer's radar-detected irrigation dates per patch, each a 75 mm gross flood as in B2, with energy as if all of it was pumped by the same well. Radar can miss events, so F's water is a lower bound and its stress an upper bound. EvenField is reported against both B2 and F.
+
+**D37. Sampling seeds.** B2's trigger takes a maximum over about 112 patches of a sample frequency, so one sample can move a whole flood by a day. Over the sensitivity runs, B2's wheat loss changed by much more than EvenField's. The season comparison is therefore also run at three more sampling seeds, with B2 and B5 paired by seed (common random numbers), and B2 at ten more. The paper reports the range.
+
+**D38. Smaller corrections.**
+- The pump-discharge sensitivity keeps diesel at 2.1 L/h, so a smaller pump also burns more diesel per cubic metre. Most of its range is energy, not the order of the units.
+- The "days every unit served" metric counts days on which no unit's average depletion is above its stress line. It is renamed "days with no unit stressed", because B0 scores on it without irrigating.
+- The canal turn is off in the main replay (every main-run policy has zero canal hours). The canal appears only in the pilot variants and two sensitivity runs.
+- The advisory gives hours for a full killa, marks night runs, adds the depth in inches and a stop rule for heavy rain or strong wind, and gives each unit's chance of stress over the week instead of on one day.
+- The simulator check now runs the replay's own daily truth step from its starting state.
 

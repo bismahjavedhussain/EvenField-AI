@@ -312,6 +312,7 @@ export interface SnapshotV2 {
     kpis: KpiV2[];
     totals: Record<string, Record<string, KeyedValue>>;
     value: Record<string, KeyedValue>; // B5 against B2 over the season: water_m3, rupees_per_acre, ...
+    vs_policies: Record<string, Record<string, KeyedValue>>; // B5 against F, B1, B3, B4 and the oracle
     b5_chosen: Record<string, KeyedValue>;
   };
   scenarios: ScenarioV2[];

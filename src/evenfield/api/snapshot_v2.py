@@ -73,6 +73,7 @@ SEASON_VALUE = (
     "stress_days_avoided",
     "rupees_per_acre",
 )
+VS_METRICS = ("rupees_per_acre", "water_m3", "wheat_maunds_per_acre", "energy_pkr", "stress_days_avoided")
 KPI_DEFS = [
     (
         "water_saved",
@@ -93,8 +94,9 @@ KPI_DEFS = [
         "diesel_saved_l",
         {"en": "Diesel saved", "ur": "ڈیزل کی بچت"},
         {
-            "en": "Pump hours saved times 2.1 L/h (16 hp engine), priced at the OGRA rate of Rs 314/L.",
-            "ur": "بچائے گئے ٹیوب ویل گھنٹے ضرب 2.1 لیٹر فی گھنٹہ، اوگرا کے 314 روپے فی لیٹر کے حساب سے۔",
+            "en": "Pump hours saved times {diesel_l_per_h} L/h ({pump_engine_hp} hp engine), priced at the OGRA rate of "
+            "Rs {diesel_price_pkr_per_l:,.0f}/L.",
+            "ur": "بچائے گئے ٹیوب ویل گھنٹے ضرب {diesel_l_per_h} لیٹر فی گھنٹہ، اوگرا کے {diesel_price_pkr_per_l:,.0f} روپے فی لیٹر کے حساب سے۔",
         },
     ),
     (
@@ -104,8 +106,8 @@ KPI_DEFS = [
         "co2_avoided_kg",
         {"en": "CO₂ avoided", "ur": "کاربن کا کم اخراج"},
         {
-            "en": "Diesel saved times 2.68 kg CO₂ per litre (IPCC 2006).",
-            "ur": "بچایا گیا ڈیزل ضرب 2.68 کلو گرام فی لیٹر۔",
+            "en": "Diesel saved times {diesel_kg_co2_per_l} kg CO₂ per litre (IPCC 2006).",
+            "ur": "بچایا گیا ڈیزل ضرب {diesel_kg_co2_per_l} کلو گرام فی لیٹر۔",
         },
     ),
     (
@@ -115,9 +117,11 @@ KPI_DEFS = [
         "wheat_protected_maunds_per_acre",
         {"en": "Wheat protected", "ur": "گندم کا تحفظ"},
         {
-            "en": "Yield loss avoided: FAO-33 Ky 1.15 times the crop's ET deficit over seasonal ET, times 38.4 maunds/acre "
-            "(Faisalabad average), priced at Rs 3,500 per maund.",
-            "ur": "پیداوار کا بچایا گیا نقصان: FAO-33 کے مطابق، فیصل آباد کی اوسط 38.4 من فی ایکڑ اور 3,500 روپے فی من کے حساب سے۔",
+            "en": "Yield loss avoided: FAO-33 Ky {ky_wheat_seasonal} times the crop's ET deficit over seasonal ET (from "
+            "emergence), times {expected_yield_maunds_per_acre} maunds/acre (Faisalabad average), priced at "
+            "Rs {wheat_price_pkr_per_maund:,.0f} per maund.",
+            "ur": "پیداوار کا بچایا گیا نقصان: FAO-33 کے مطابق، فیصل آباد کی اوسط {expected_yield_maunds_per_acre} من "
+            "فی ایکڑ اور {wheat_price_pkr_per_maund:,.0f} روپے فی من کے حساب سے۔",
         },
     ),
     (
@@ -136,7 +140,7 @@ KPI_DEFS = [
         "season.b5_vs_b2.days_all_units_served_b5",
         "season.b5_vs_b2.days_all_units_served_b2",
         "served_share_b5",
-        {"en": "Every unit served in time", "ur": "ہر حصے کو وقت پر پانی"},
+        {"en": "Days with no unit stressed", "ur": "دن جب کسی حصے میں کمی نہیں"},
         {
             "en": "Share of days on which no irrigation unit's average depletion was above its stress line (EvenField; the "
             "second figure is usual practice).",
@@ -205,7 +209,13 @@ def build_plans(
                 else None
             )
             label = policy if vn == "diesel" else f"{vn}.{policy}"
-            stress = {u: probs.get(f"pilot.prob.{label}.unit_average_stressed.{u}.d3") for u in units}
+            # chance that the unit's average crosses its stress line at some point this week, following the plan
+            stress = {
+                u: (1.0 - probs[f"pilot.prob.{label}.days_until_first_stress.{u}"][-1])
+                if f"pilot.prob.{label}.days_until_first_stress.{u}" in probs
+                else None
+                for u in units
+            }
             gross = wb.get(f"{vn}__{policy}", {}).get("gross_mm", [[0.0] * 8 for _ in units])
             store[vn] = {
                 "variant": vn,
@@ -215,8 +225,8 @@ def build_plans(
                 "field_name": field_name,
                 "issued": issued,
                 "status": p["solver"]["status"],
-                "chosen": v.get("b5_candidates_pkr") and min(v["b5_candidates_pkr"], key=v["b5_candidates_pkr"].get)
-                if policy == "B5"
+                "chosen": (v.get("b5_chosen") or min(v["b5_candidates_pkr"], key=v["b5_candidates_pkr"].get))
+                if policy == "B5" and v.get("b5_candidates_pkr")
                 else None,
                 "solver_seconds": p["solver"]["seconds"],
                 "actions": acts,
@@ -350,7 +360,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
 
     # season, scenarios, sensitivity
     totals = json.loads((SEASON / "totals.json").read_text(encoding="utf-8"))
-    policies = ["B0", "B1", "B2", "B3", "B4", "B5", "oracle"]
+    policies = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"]
     s_totals = {p: {m: k(f"season.{p}.{m}") for m in SEASON_METRICS if k.has(f"season.{p}.{m}")} for p in policies}
     benefit = {}
     for name, key, _, _, _, _ in KPI_DEFS:
@@ -367,7 +377,20 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
             benefit[name] = k(key)["value"] / max(abs(k(b2key)["value"]), 1e-9)
     order = sorted(KPI_DEFS, key=lambda d: -benefit[d[0]])
     kpis = []
+    fmtv = {
+        n: a[n]
+        for n in (
+            "diesel_l_per_h",
+            "pump_engine_hp",
+            "diesel_price_pkr_per_l",
+            "diesel_kg_co2_per_l",
+            "ky_wheat_seasonal",
+            "expected_yield_maunds_per_acre",
+            "wheat_price_pkr_per_maund",
+        )
+    }
     for rank, (name, key, sec, cum, label, info) in enumerate(order, start=1):
+        info = {lang: txt.format(**fmtv) for lang, txt in info.items()}
         kpis.append(
             {
                 "name": name,
@@ -389,6 +412,11 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
         "kpis": kpis,
         "totals": s_totals,
         "value": {m: k(f"season.b5_vs_b2.{m}") for m in SEASON_VALUE if k.has(f"season.b5_vs_b2.{m}")},
+        "vs_policies": {
+            p: {m: k(f"season.b5_vs_{p.lower()}.{m}") for m in VS_METRICS if k.has(f"season.b5_vs_{p.lower()}.{m}")}
+            for p in ("F", "B1", "B3", "B4", "oracle")
+            if k.has(f"season.b5_vs_{p.lower()}.rupees_per_acre")
+        },
         "b5_chosen": {x.split(".")[-1]: k(x) for x in k.latest if x.startswith("season.b5_chosen.")},
     }
     scenarios = []
@@ -417,8 +445,8 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
                 "base": k("sensitivity.base.rupees_per_acre"),
                 "low": k(f"sensitivity.{name}.low.rupees_per_acre"),
                 "high": k(f"sensitivity.{name}.high.rupees_per_acre"),
-                "low_value": next(iter(sens["low_value"].values())),
-                "high_value": next(iter(sens["high_value"].values())),
+                "low_value": k(f"sensitivity.{name}.low.setting")["value"],  # the settings the runs used
+                "high_value": k(f"sensitivity.{name}.high.setting")["value"],
                 "unit": "PKR/acre",
             }
         )

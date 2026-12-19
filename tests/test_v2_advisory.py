@@ -77,16 +77,18 @@ UNITS = {
 
 def test_english_plan_text() -> None:
     t = advisory_text_v2(PLAN, "en")
-    assert "U1 · killas 1/1, 1/2: tube well Tue 10, 06:00 → Tue 10, 12:00, about 3 h per killa (75 mm)." in t
+    assert "U1 · killas 1/1, 1/2: tube well Tue 10, 06:00 → Tue 10, 12:00, about 3 h per full killa (75 mm, 3 in)." in t
     assert "Canal turn Wed 11, 22:00 → Thu 12, 01:00: use it first, on U2." in t
     assert "Next canal turn: Wed 18, 22:00." in t
     assert "Usual practice: 135 h, Rs 89,019." in t
-    assert "U1 12%" in t and "Fri 13" in t
+    assert "Chance of crop water stress this week if you follow the plan: U1 12%, U2 40%." in t
+    assert "half an inch of rain" in t  # the stop rule for heavy rain or wind
 
 
 def test_urdu_plan_text_and_ssml() -> None:
     t = advisory_text_v2(PLAN, "ur")
-    assert "فی کلہ تقریباً 3 گھنٹے" in t and "نہری باری" in t and "اگلی نہری باری" in t
+    assert "پورے کلے کو تقریباً 3 گھنٹے (3 انچ)" in t and "نہری باری" in t and "اگلی نہری باری" in t
+    assert "آدھ انچ" in t
     for lang in ("ur", "en"):
         root = ET.fromstring(advisory_ssml_v2(PLAN, lang))
         assert root.tag.endswith("speak") and root.attrib["{http://www.w3.org/XML/1998/namespace}lang"].endswith("-PK")
@@ -137,3 +139,11 @@ def test_merge_actions_joins_back_to_back_runs_of_one_unit_and_source():
     assert abs(c["volume_m3"] - 611.4) < 1e-6 and c["killa_labels"] == ["1/1", "1/2"]
     assert merge_actions(out) == out  # idempotent
     assert abs(sum(a["volume_m3"] for a in out) - sum(a["volume_m3"] for a in acts)) < 1e-6
+
+
+def test_night_runs_are_marked() -> None:
+    night = {**PLAN["actions"][0], "start": "2026-03-10T22:00+05:00", "end": "2026-03-11T04:00+05:00", "hours": 6.0}
+    assert "(night)" in advisory_text_v2({**PLAN, "actions": [night]}, "en")
+    assert "(رات)" in advisory_text_v2({**PLAN, "actions": [night]}, "ur")
+    long_run = {**night, "start": "2026-03-10T18:00+05:00", "end": "2026-03-12T09:00+05:00", "hours": 39.0}
+    assert "(day and night)" in advisory_text_v2({**PLAN, "actions": [long_run]}, "en")

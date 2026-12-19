@@ -7,8 +7,9 @@ Templates (docs/v2/*_template.md) hold placeholders:
 * ``{{a:name}}`` or ``{{a:name|fmt}}``: a default from configs/assumptions.yaml; ``{{a:name|range}}`` its range;
 * ``{{table:name}}``: a generated table (assumptions, policies, pilot_variants, scenarios, sensitivity, keys).
 
-Formats: int, f0-f3, pct (a fraction as %), pct1, pkr, signed_f1, signed_f2, signed_int, and abs_ versions of int,
-f1, f2, f3 and pkr (for "x less" phrasing). An unresolved key stops the run with a list of what is missing.
+Formats: int, f0-f3, pct (a fraction as %), pct1, pkr, signed_f1, signed_f2, signed_int, abs_ versions of int,
+f1, f2, f3 and pkr (for "x less" phrasing), and lessmore (the word "less" for a positive saving, "more" otherwise).
+An unresolved key stops the run with a list of what is missing.
 
 Outputs: docs/TECHNICAL_PAPER_V2.md, the v2 section of README.md and the v2 addendum of docs/MODEL_CARD.md
 (between ``<!-- v2:start -->`` and ``<!-- v2:end -->``), and docs/v2/REPORT.md. ``--check`` renders in memory and
@@ -34,11 +35,12 @@ from evenfield.registry import Assumptions, Registry  # noqa: E402
 V2 = ROOT / "docs" / "v2"
 START, END = "<!-- v2:start -->", "<!-- v2:end -->"
 PLACEHOLDER = re.compile(r"\{\{\s*(?:(a|ci|table):)?([A-Za-z0-9_.\-]+)\s*(?:\|\s*([a-z_0-9]+)\s*)?\}\}")
-POLICIES = ["B0", "B1", "B2", "B3", "B4", "B5", "oracle"]
+POLICIES = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"]
 POLICY_NAMES = {
     "B0": "B0 no irrigation",
     "B1": "B1 calendar",
     "B2": "B2 usual practice",
+    "F": "F observed practice (radar-detected dates)",
     "B3": "B3 v1 rule",
     "B4": "B4 deterministic plan",
     "B5": "**B5 EvenField**",
@@ -61,6 +63,14 @@ SCENARIOS = {
 
 
 def fmt_value(v, f: str | None) -> str:
+    if f == "lessmore":  # a saving (positive) reads "less", a negative saving "more"
+        return "less" if v > 0 else "more"
+    if f == "cheaperdearer":  # the other policy against EvenField: a positive value favours EvenField
+        return "dearer" if v > 0 else "cheaper"
+    if f == "lowerhigher":  # a difference "x minus y": negative means x is lower
+        return "lower" if v < 0 else "higher"
+    if f == "underover":  # an estimate minus the reference: negative means an underestimate
+        return "under" if v < 0 else "over"
     if f in (None, "raw") or isinstance(v, str):
         if isinstance(v, float):
             return f"{v:,.4g}" if abs(v) < 1e4 else f"{v:,.0f}"
@@ -141,7 +151,7 @@ class Renderer:
         if name == "policies":
             rows = [
                 "| Policy | Water (m³) | Pump hours | Energy (Rs) | Wheat at risk (maunds/acre) | Field stress-days "
-                "| Days every unit served | Deep percolation (mm) |",
+                "| Days with no unit stressed | Deep percolation (mm) |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|",
             ]
             for p in POLICIES:
@@ -159,7 +169,7 @@ class Renderer:
                 "| Realised wheat loss (maunds/acre) |",
                 "|---|---:|---:|---:|---:|---:|",
             ]
-            for p in POLICIES:
+            for p in [q for q in POLICIES if q != "F"]:  # the observed practice has no pilot-week run
                 k = f"pilot.diesel.{p}."
                 rows.append(
                     f"| {POLICY_NAMES[p]} | {self._v(k + 'wheat_loss_maunds_per_acre', 'f3')} "
@@ -186,7 +196,7 @@ class Renderer:
         if name == "scenarios":
             rows = [
                 "| Scenario | Value (Rs/acre) | Water saved (m³) | Wheat protected (maunds/acre) "
-                "| Every unit served: EvenField / usual practice |",
+                "| Days with no unit stressed: EvenField / usual practice |",
                 "|---|---:|---:|---:|---:|",
                 f"| Main replay (diesel) | {self._v('season.b5_vs_b2.rupees_per_acre', 'int')} "
                 f"| {self._v('season.b5_vs_b2.water_m3', 'int')} | {self._v('season.b5_vs_b2.wheat_maunds_per_acre', 'f3')} "
@@ -206,11 +216,11 @@ class Renderer:
                 "| Assumption | Low end | High end | Value at low (Rs/acre) | Value at high (Rs/acre) |",
                 "|---|---:|---:|---:|---:|",
             ]
-            for a, label in SENSITIVITY.items():
-                it = self.a.items_[a]
-                lo, hi = (it.range or [None, None])[:2]
+            for a, label in SENSITIVITY.items():  # the settings the runs actually used, from the registry
                 rows.append(
-                    f"| {label} | {lo:g} | {hi:g} | {self._v(f'sensitivity.{a}.low.rupees_per_acre', 'int')} "
+                    f"| {label} | {self._v(f'sensitivity.{a}.low.setting', 'raw')} "
+                    f"| {self._v(f'sensitivity.{a}.high.setting', 'raw')} "
+                    f"| {self._v(f'sensitivity.{a}.low.rupees_per_acre', 'int')} "
                     f"| {self._v(f'sensitivity.{a}.high.rupees_per_acre', 'int')} |"
                 )
             return "\n".join(rows)

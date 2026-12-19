@@ -264,6 +264,7 @@ class SeasonV2(BaseModel):
     kpis: list[KpiV2]
     totals: dict[str, dict[str, KeyedValue]]
     value: dict[str, KeyedValue]
+    vs_policies: dict[str, dict[str, KeyedValue]]  # EvenField against F, B1, B3, B4 and the oracle
     b5_chosen: dict[str, KeyedValue]
 
 

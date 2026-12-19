@@ -139,7 +139,7 @@ def main() -> int:
             f"Rabi 2025-26 replay: EvenField (B5) against usual practice (B2), {k}",
         )
     # EvenField against every other policy, on the same value definition
-    for p in ("B1", "B3", "B4", "oracle"):
+    for p in ("F", "B1", "B3", "B4", "oracle"):
         vp = value_vs_b2(totals[p], totals["B5"], acres, price)
         for k in ("rupees_per_acre", "water_m3", "wheat_maunds_per_acre", "energy_pkr", "stress_days_avoided"):
             rec(
@@ -200,6 +200,63 @@ def main() -> int:
         encoding="utf-8",
     )
 
+    # sampling seeds: usual practice at ten more seeds, EvenField at three more, paired by seed with usual practice
+    seed_b2 = {}
+    for k in range(1, 11):
+        try:
+            seed_b2[k] = load(f"seed{k}_B2")["policies"]["B2"]["totals"]
+        except FileNotFoundError:
+            continue
+    if seed_b2:
+        b2_all = [totals["B2"], *seed_b2.values()]
+        for m in ("wheat_loss_maunds_per_acre", "water_m3", "stress_days"):
+            vals = [x[m] for x in b2_all]
+            rec(
+                f"season.seeds.B2.{m}.min",
+                min(vals),
+                TOTAL_KEYS[m],
+                f"usual practice over {len(vals)} sampling seeds: lowest {m}",
+            )
+            rec(
+                f"season.seeds.B2.{m}.max",
+                max(vals),
+                TOTAL_KEYS[m],
+                f"usual practice over {len(vals)} sampling seeds: highest {m}",
+            )
+        rec(
+            "season.seeds.n_b2",
+            len(b2_all),
+            "",
+            "usual-practice season replays at different sampling seeds (main run included)",
+        )
+    paired = [val]
+    for k in range(1, 4):
+        try:
+            b5k = load(f"seed{k}_B5")["policies"]["B5"]["totals"]
+        except FileNotFoundError:
+            continue
+        if k not in seed_b2:
+            continue
+        vk = value_vs_b2(seed_b2[k], b5k, acres, price)
+        paired.append(vk)
+        for m in ("rupees_per_acre", "water_m3", "wheat_maunds_per_acre", "stress_days_avoided"):
+            rec(
+                f"season.seed{k}.b5_vs_b2.{m}", vk[m], VALUE_KEYS[m], f"seed {k}: EvenField against usual practice, {m}"
+            )
+    if len(paired) > 1:
+        for m in ("rupees_per_acre", "water_m3", "wheat_maunds_per_acre", "stress_days_avoided"):
+            vals = [x[m] for x in paired]
+            rec(
+                f"season.seeds.b5_vs_b2.{m}.min", min(vals), VALUE_KEYS[m], f"over {len(vals)} paired seeds: lowest {m}"
+            )
+            rec(
+                f"season.seeds.b5_vs_b2.{m}.max",
+                max(vals),
+                VALUE_KEYS[m],
+                f"over {len(vals)} paired seeds: highest {m}",
+            )
+        rec("season.seeds.n_paired", len(paired), "", "paired EvenField and usual-practice replays (main run included)")
+
     # scenarios against their baselines
     scen_out = {}
     base_b5 = totals["B5"]
@@ -252,6 +309,15 @@ def main() -> int:
                 v = value_vs_b2(r["policies"]["B2"]["totals"], r["policies"]["B5"]["totals"], acres, price)
                 row[side] = {k: v[k] for k in ("wheat_maunds_per_acre", "rupees_per_acre", "water_m3")}
                 row[f"{side}_value"] = {k: x for k, x in ends[side].items() if not k.startswith("_")}
+                note = (
+                    " (the turn is switched on for this run; the base run has none)" if ends[side].get("_canal") else ""
+                )
+                rec(
+                    f"sensitivity.{name}.{side}.setting",
+                    ends[side][name],
+                    "",
+                    f"sensitivity, the value of {name} in its {side}-end run{note}",
+                )
                 for k in ("wheat_maunds_per_acre", "rupees_per_acre", "water_m3"):
                     rec(
                         f"sensitivity.{name}.{side}.{k}",

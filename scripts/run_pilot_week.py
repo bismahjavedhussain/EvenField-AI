@@ -129,7 +129,7 @@ def saved_facts(results: dict) -> list[dict]:
             items.append(
                 {
                     "key": f"pilot.b5_chosen.{vn}",
-                    "value": min(costs, key=costs.get),
+                    "value": v.get("b5_chosen") or min(costs, key=costs.get),
                     "unit": "",
                     "description": f"{vn}: the candidate B5 issued (lowest expected cost)",
                     "interval": None,
@@ -158,7 +158,7 @@ def main() -> int:
     farm = load_farm()
     ds = day_state_from_analysis(farm, T0)
     fu = farm_units(farm, int(a["irrigation_units_k"]))
-    etcs = season_etc(farm, str(a["sowing_date"]), MATURITY)
+    etcs = season_etc(farm, str(a["emergence_date"]), MATURITY)
     rec("pilot.season_etc_mm", round(etcs, 1), "mm", "seasonal unstressed crop ET of the farm, sowing to maturity")
     sampler = WeatherSampler(build_library())
     de0 = surface_state(farm.inp, ds.t0_idx)
@@ -278,6 +278,7 @@ def main() -> int:
         rec(f"pilot.{vn}.B5.status", b5info["milp_status"], "", "MILP status")
         rec(f"pilot.{vn}.B5.chosen", b5info["chosen"], "", "candidate plan chosen by the full simulator")
         vres["b5_candidates_pkr"] = {k: round(v, 0) for k, v in b5info["candidate_costs_pkr"].items()}
+        vres["b5_chosen"] = b5info["chosen"]
 
         # re-forecast each patch under B2 and B5 (net infiltrated depth; issue-day water folded into lead 1)
         for name in ("B2", "B5"):
@@ -313,11 +314,34 @@ def main() -> int:
                 ws.append(float(pol.evaluate_surrogate(ps, sol.g, sol.x)[0]))
             milp = b5info["candidates"]["milp"]
             prob_all = pol.schedule_problem(js, s_opt, fu, sup, a, etcs, maturity=MATURITY)
-            rp = float(pol.evaluate_surrogate(prob_all, milp.g, milp.x).mean())
-            eev = float(pol.evaluate_surrogate(prob_all, sched["B4"].g, sched["B4"].x).mean())
+            # the stochastic MILP may stop at its time limit, so the recourse value is the best surrogate cost among
+            # every plan evaluated on the same scenarios (its candidates and B4's plan): an upper bound on the optimum
+            evaluated = {**{f"B5 candidate {k}": v for k, v in b5info["candidates"].items()}, "B4": sched["B4"]}
+            costs = {k: float(pol.evaluate_surrogate(prob_all, v.g, v.x).mean()) for k, v in evaluated.items()}
+            best = min(costs, key=costs.get)
+            rp = costs[best]
+            eev = costs["B4"]
             ws_mean = float(np.mean(ws))
-            rec("pilot.evpi_pkr", round(rp - ws_mean, 0), "PKR", "expected value of perfect information")
-            rec("pilot.vss_pkr", round(eev - rp, 0), "PKR", "value of the stochastic solution (B4 plan minus MILP)")
+            rec(
+                "pilot.evpi_pkr",
+                round(rp - ws_mean, 0),
+                "PKR",
+                "expected value of perfect information, upper bound: best evaluated plan minus the wait-and-see mean",
+            )
+            rec(
+                "pilot.vss_pkr",
+                round(eev - rp, 0),
+                "PKR",
+                "value of the stochastic solution, lower bound: B4's plan minus the best evaluated plan (surrogate)",
+            )
+            rec("pilot.rp_best_plan", best, "", "the evaluated plan with the lowest surrogate cost over the scenarios")
+            rec(
+                "pilot.milp_excess_pkr",
+                round(costs["B5 candidate milp"] - rp, 0),
+                "PKR",
+                "how far the stochastic MILP's own plan is above the best evaluated plan on its objective",
+            )
+            rec("pilot.milp_status", milp.status, "", "solver status of the stochastic MILP in the pilot week (diesel)")
             rec(
                 "pilot.vss_wheat_maunds_per_acre",
                 round(
@@ -335,7 +359,7 @@ def main() -> int:
                 "maund/acre",
                 "MILP surrogate minus full-simulator expected loss for the stochastic MILP plan",
             )
-            results["meta"] |= {"evpi_pkr": rp - ws_mean, "rp": rp, "ws": ws_mean, "eev": eev}
+            results["meta"] |= {"evpi_pkr": rp - ws_mean, "rp": rp, "ws": ws_mean, "eev": eev, "rp_costs": costs}
             # the farmer's question: lighter irrigation first, or full refills one unit at a time
             unit_risk = np.asarray(patch_out["B0"]["summary"].unit_average_stressed).max(0)
             urgency = list(np.argsort(-unit_risk))

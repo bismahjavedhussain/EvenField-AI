@@ -7,7 +7,7 @@ from __future__ import annotations
 from common import ASSETS, GRID, INK, INK2, POLICY_COLORS, POLICY_NAMES, SURFACE, _style, registry
 from matplotlib import pyplot as plt
 
-ORDER = ["B0", "B1", "B2", "B3", "B4", "B5", "oracle"]
+ORDER = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"]
 METRICS = [
     ("water_m3", "water applied (m³)", "{:,.0f}"),
     ("energy_cost_pkr", "energy cost (Rs)", "{:,.0f}"),

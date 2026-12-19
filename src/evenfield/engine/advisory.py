@@ -142,19 +142,35 @@ def killa_span(labels: list[str], lang: str) -> str:
     return f"{sep.join(labels[:3])} … {labels[-1]} ({len(labels)})"
 
 
+def _when_note(act: dict, lang: str) -> str:
+    """' (night)' for a run of up to 12 h that falls mostly between 18:00 and 06:00, ' (day and night)' for a longer
+    run, which pumps through the night; empty otherwise."""
+    if act["hours"] > 12:
+        return " (دن رات)" if lang == "ur" else " (day and night)"
+    h0, h1 = int(act["start"][11:13]), int(act["end"][11:13])
+    if h0 >= 18 or h0 < 6 or h1 <= 6:
+        return " (رات)" if lang == "ur" else " (night)"
+    return ""
+
+
+def _inches(mm: float) -> str:
+    return f"{mm / 25.4:.1f}".rstrip("0").rstrip(".")
+
+
 def action_line(i: int, act: dict, lang: str) -> str:
     killas = killa_span(act["killa_labels"], lang)
     start, end = when_label(act["start"], lang), when_label(act["end"], lang)
+    note = _when_note(act, lang)
     if lang == "ur":
         src = "نہری باری" if act["source"] == "canal" else "ٹیوب ویل"
         return (
-            f"{i}. حصہ {act['unit_id']} · کلے {killas}: {src} {start} سے {end} تک، "
-            f"فی کلہ تقریباً {act['hours_per_killa']:g} گھنٹے ({act['gross_mm']:.0f} ملی میٹر)۔"
+            f"{i}. حصہ {act['unit_id']} · کلے {killas}: {src} {start} سے {end} تک{note}، "
+            f"پورے کلے کو تقریباً {act['hours_per_killa']:g} گھنٹے ({_inches(act['gross_mm'])} انچ)۔"
         )
     src = "canal turn" if act["source"] == "canal" else "tube well"
     return (
-        f"{i}. {act['unit_id']} · killas {killas}: {src} {start} → {end}, "
-        f"about {act['hours_per_killa']:g} h per killa ({act['gross_mm']:.0f} mm)."
+        f"{i}. {act['unit_id']} · killas {killas}: {src} {start} → {end}{note}, "
+        f"about {act['hours_per_killa']:g} h per full killa ({act['gross_mm']:.0f} mm, {_inches(act['gross_mm'])} in)."
     )
 
 
@@ -197,7 +213,7 @@ def advisory_text_v2(plan: dict, lang: str = "en", max_actions: int = 8) -> str:
     t = {k: (v.get("value") if isinstance(v, dict) else v) for k, v in plan.get("totals", {}).items()}
     usual = plan.get("usual", {})
     if t.get("pump_hours", 0):
-        fuel = f", تقریباً {t['fuel_l']:g} لیٹر ڈیزل" if lang == "ur" and t.get("fuel_l") else ""
+        fuel = f"، تقریباً {t['fuel_l']:g} لیٹر ڈیزل" if lang == "ur" and t.get("fuel_l") else ""
         fuel_en = f", about {t['fuel_l']:g} L diesel" if lang == "en" and t.get("fuel_l") else ""
         if lang == "ur":
             lines.append(f"اس ہفتے: ٹیوب ویل {t['pump_hours']:g} گھنٹے{fuel}، {_thousands(t['energy_cost_pkr'])} روپے۔")
@@ -209,12 +225,17 @@ def advisory_text_v2(plan: dict, lang: str = "en", max_actions: int = 8) -> str:
                 lines.append(f"Usual practice: {usual['pump_hours']:g} h, Rs {_thousands(usual['energy_cost_pkr'])}.")
     risk = plan.get("stress_by_unit")
     if risk:
-        day = plan.get("stress_day_label", {}).get(lang, "")
         parts = [f"{u} {_pct(p, lang)}" for u, p in risk.items()]
         lines.append(
-            f"منصوبے پر عمل کریں تو {day} کو پانی کی کمی کا امکان: {'، '.join(parts)}۔"
+            f"منصوبے پر عمل کریں تو اس ہفتے پانی کی کمی کا امکان: {'، '.join(parts)}۔"
             if lang == "ur"
-            else f"Chance of crop water stress on {day} if you follow the plan: {', '.join(parts)}."
+            else f"Chance of crop water stress this week if you follow the plan: {', '.join(parts)}."
+        )
+    if acts:
+        lines.append(
+            "اگر آدھ انچ سے زیادہ بارش ہو یا تیز ہوا چلے تو پانی روک دیں اور اگلے حصے پر جائیں۔"
+            if lang == "ur"
+            else "If more than half an inch of rain falls or a strong wind blows, stop and move to the next unit."
         )
     if energy == "solar" and acts:
         lines.append(

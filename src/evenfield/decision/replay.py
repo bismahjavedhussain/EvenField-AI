@@ -39,6 +39,8 @@ from evenfield.registry.assumptions import Assumptions
 from evenfield.uq import joint
 
 POLICIES = ("B0", "B1", "B2", "B3", "B4", "B5", "oracle")
+OBSERVED = "F"  # the farmer's own irrigation, as detected by radar: each detected event a 75 mm gross flood
+CROWN_ROOT_POLICIES = ("B3", "B4", "B5", "oracle")  # planning policies that must give the crown-root water (D35)
 
 
 @dataclass
@@ -63,8 +65,10 @@ class PolicyState:
     de: np.ndarray
     zr: np.ndarray
     carry: dict = field(default_factory=dict)
-    queue: list = field(default_factory=list)  # persistent flood queue (B1, B2): [(unit, gross mm)]
+    queue: list = field(default_factory=list)  # persistent flood queue (B1, B2, crown-root water): [(unit, gross mm)]
     b1_done: set = field(default_factory=set)
+    unit_gross: np.ndarray | None = None  # gross mm each unit has had since emergence
+    crown_done: bool = False
     days: list = field(default_factory=list)
     patches: list = field(default_factory=list)
 
@@ -111,8 +115,11 @@ def perceived_samples(
     sampler,
     cfg: joint.SampleConfig,
 ) -> tuple[joint.JointSamples, np.ndarray]:
-    """Joint samples centred on the policy's perceived state: its truth plus the real model's error today."""
-    err = ds.dr0 - planner_inp.dr_det[t]
+    """Joint samples centred on the policy's perceived state: its truth plus the real model's error today.
+
+    The error is measured against the reanalysis of the real record (``farm.inp``), so in a scenario that degrades
+    the planner's record (S04) the model's extra error stays in the planner's view (D32)."""
+    err = ds.dr0 - farm.inp.dr_det[t]
     taw = planner_inp.taw_det[t]
     centre = np.clip(st.dr + err, 0.0, 0.999 * taw)
     js = joint.draw(
@@ -138,6 +145,35 @@ def execute(
     st.carry = carry
     net = act.patch_net_irrigation(apps, supply, fu, float(a["application_efficiency"]))
     return net, apps
+
+
+def cutoff_supply(supply: Supply, cutoff: pd.Timestamp) -> Supply:
+    """No water from the irrigation cutoff on (two weeks before maturity, D35): zero capacity in those hours."""
+    late = pd.DatetimeIndex(supply.hours) >= cutoff
+    if not late.any():
+        return supply
+    pump, canal = np.asarray(supply.pump_m3h).copy(), np.asarray(supply.canal_m3h).copy()
+    pump[late], canal[late] = 0.0, 0.0
+    return replace(supply, pump_m3h=pump, canal_m3h=canal)
+
+
+def observed_day(inp: FieldInputs, t: int, n_days: int, fu: FarmUnits, a: Assumptions, patch_area: np.ndarray, rate):
+    """The farmer's radar-detected irrigation on days t+1..t+n_days, each event a 75 mm gross flood as in usual
+    practice (net = gross x efficiency): (days, P) net mm, water m3, pump hours if all of it was pumped, unit mm."""
+    gross_mm = float(a["max_gross_mm_per_day"])
+    ev = np.asarray(inp.events[t + 1 : t + 1 + n_days], dtype=bool)
+    if ev.shape[0] < n_days:
+        ev = np.vstack([ev, np.zeros((n_days - ev.shape[0], ev.shape[1]), dtype=bool)])
+    gross = ev * gross_mm
+    net = gross * float(a["application_efficiency"])
+    vol = float((gross.sum(0) * patch_area).sum() / 1000.0)
+    unit_mm = np.array(
+        [
+            (gross.sum(0) * patch_area)[fu.unit_of_patch == u].sum() / patch_area[fu.unit_of_patch == u].sum()
+            for u in range(fu.n_units)
+        ]
+    )
+    return net, vol, vol / max(float(rate.rated_m3h), 1e-9), unit_mm
 
 
 def queue_schedule(st: PolicyState, supply: Supply, fu: FarmUnits) -> Schedule:
@@ -178,7 +214,19 @@ def run_replay(
     s0 = inp.day_index(days[0])
     de_start = surface_state(inp, s0)
     zr_start = inp.zr_from_taw(inp.taw_det[s0])
-    states = {p: PolicyState(p, inp.dr_det[s0].copy(), de_start.copy(), zr_start.copy()) for p in cfg.policies}
+    states = {
+        p: PolicyState(p, inp.dr_det[s0].copy(), de_start.copy(), zr_start.copy(), unit_gross=np.zeros(fu.n_units))
+        for p in cfg.policies
+    }
+    # agronomic rules (D35): loss and stress count from emergence; a crown-root water for the planning policies;
+    # no irrigation in the last two weeks before maturity
+    sowing = pd.Timestamp(str(a["sowing_date"]))
+    emergence = pd.Timestamp(str(a["emergence_date"]))
+    cr_start, cr_end = (int(x) for x in a["crown_root_days_after_sowing"])
+    crown_mm = float(a["crown_root_gross_mm"])
+    g_min = float(a["min_gross_mm_per_irrigation"])
+    cutoff = pd.Timestamp(cfg.maturity) - pd.Timedelta(days=int(a["irrigation_cutoff_days_before_maturity"]))
+    rates_obs = energy_rates(cfg.energy, a)
     scfg = joint.SampleConfig(
         n_samples=cfg.n_scen,
         rho_unit=float(a["within_unit_correlation"]),
@@ -195,17 +243,25 @@ def run_replay(
         t = inp.day_index(day)
         ds = day_states[str(day.date())]
         start = day + pd.Timedelta(days=1)  # 00:00 after the cutoff: plan day d is lead d + 1
-        supply = build_supply(cfg.energy, start, a, canal=cfg.canal, shortwave=shortwave)
+        supply = cutoff_supply(build_supply(cfg.energy, start, a, canal=cfg.canal, shortwave=shortwave), cutoff)
         n_exec = min(cfg.cadence, len(inp.days) - 1 - t)
         scfg.seed = cfg.seed + di  # common random numbers across policies on the same day
         for p in cfg.policies:
             st = states[p]
             js = cache_js = None
             centre = st.dr
-            if p in ("B2", "B3", "B4", "B5"):
+            if p in CROWN_ROOT_POLICIES and not st.crown_done and cr_start <= (start - sowing).days <= cr_end:
+                st.crown_done = True  # units not yet watered since emergence get the crown-root water first
+                st.queue = [(u, crown_mm) for u in pol.head_to_tail(fu) if st.unit_gross[u] < g_min]
+            forced = p in CROWN_ROOT_POLICIES and bool(st.queue)
+            if p in ("B2", "B3", "B4", "B5") and not forced:
                 js, centre = perceived_samples(farm, planner_inp, t, ds, st, fu, sampler, scfg)
                 cache_js = js
-            if p == "B0":
+            if forced:
+                sched = queue_schedule(st, supply, fu)
+                if p == "B5":
+                    chosen[str(day.date())] = "crown_root"
+            elif p in (OBSERVED, "B0"):  # the observed water is applied after the plan (observed_day)
                 sched = pol.empty_schedule(supply, fu.n_units)
             elif p == "B1":
                 if not st.queue:
@@ -263,24 +319,31 @@ def run_replay(
                 )
                 jo = joint.run_physics(inp, jo, st.de, {"none": None}, canopy="actual")
                 sched, _ = pol.solve_policy(jo, np.array([0]), fu, supply, a, etc_season, maturity=cfg.maturity)
-            net, apps = execute(sched, supply, fu, st, a, 24 * n_exec)
-            if p in ("B1", "B2") and st.queue:
-                advance_queue(st, apps, fu)
-            water = float(sum(ap.volume_m3 for ap in apps))
-            pumped = float(sum(ap.volume_m3 for ap in apps if ap.source == "tube_well"))
-            pump_h = float(sched.x[:, : 24 * n_exec].sum())
-            canal_h = float((sched.y[:, : 24 * n_exec] > 0).sum())
-            unit_mm = np.zeros(fu.n_units)
-            for ap in apps:
-                u = int(fu.killa_unit[ap.killa])
-                unit_mm[u] += 1000.0 * ap.volume_m3 / fu.unit_area_m2[u]
+            if p == OBSERVED:
+                net, water, pump_h, unit_mm = observed_day(inp, t, n_exec, fu, a, patch_area, rates_obs)
+                pumped, canal_h = water, 0.0
+            else:
+                net, apps = execute(sched, supply, fu, st, a, 24 * n_exec)
+                if (p in ("B1", "B2") or forced) and st.queue:
+                    advance_queue(st, apps, fu)
+                water = float(sum(ap.volume_m3 for ap in apps))
+                pumped = float(sum(ap.volume_m3 for ap in apps if ap.source == "tube_well"))
+                pump_h = float(sched.x[:, : 24 * n_exec].sum())
+                canal_h = float((sched.y[:, : 24 * n_exec] > 0).sum())
+                unit_mm = np.zeros(fu.n_units)
+                for ap in apps:
+                    u = int(fu.killa_unit[ap.killa])
+                    unit_mm[u] += 1000.0 * ap.volume_m3 / fu.unit_area_m2[u]
+            if start >= emergence:
+                st.unit_gross = st.unit_gross + unit_mm
             band = None
             if cache_js is not None:
                 fm = cache_js.physics["none"][:, 0].mean(1)  # field-mean depletion at lead 1, per sample
                 band = [float(np.percentile(fm, 5)), float(np.percentile(fm, 95))]
             for k in range(n_exec):
                 out = truth_step(inp, t + 1 + k, st, net[k])
-                deficit = out["etp"] - out["etc"]
+                crop = (day + pd.Timedelta(days=1 + k)) >= emergence  # no crop to stress before emergence
+                deficit = (out["etp"] - out["etc"]) * crop
                 unit_dr = np.array([st.dr[fu.unit_of_patch == u].mean() for u in range(fu.n_units)])
                 unit_raw = np.array([out["raw"][fu.unit_of_patch == u].mean() for u in range(fu.n_units)])
                 rec = {
@@ -288,8 +351,8 @@ def run_replay(
                     "dr_mean": float((st.dr * patch_area).sum() / patch_area.sum()),
                     "raw_mean": float((out["raw"] * patch_area).sum() / patch_area.sum()),
                     "taw_mean": float((out["taw"] * patch_area).sum() / patch_area.sum()),
-                    "share_stressed": float((patch_area * (st.dr > out["raw"])).sum() / patch_area.sum()),
-                    "units_stressed": [bool(x) for x in unit_dr > unit_raw],
+                    "share_stressed": float((patch_area * (st.dr > out["raw"])).sum() / patch_area.sum()) * crop,
+                    "units_stressed": [bool(x) and crop for x in unit_dr > unit_raw],
                     "loss_maunds_per_acre": float(
                         ky * ym * (deficit * patch_area).sum() / patch_area.sum() / etc_season
                     ),

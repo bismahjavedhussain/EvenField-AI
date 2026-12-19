@@ -15,7 +15,7 @@ const GREY = "#b3b3b3";
 const RAW_COLOR = "#ffc23f";
 const RAIN = "#7fb6e0";
 const ET0 = "#c9a97a";
-const ORDER = ["B0", "B1", "B2", "B3", "B4", "B5", "oracle"];
+const ORDER = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"];
 
 // span: "full" across the section, "two" columns, or one column
 function Panel({ children, span = "one" }: { children: React.ReactNode; span?: "full" | "two" | "one" }) {
@@ -248,11 +248,11 @@ export default function AnalyticsSection({
             title={t("chart_policies", lang)}
             info={
               ur
-                ? "ہر طریقہ اسی ٹیوب ویل پر پورے موسم میں۔ 'کامل علم' اصل موسم اور مٹی کی اصل حالت پہلے سے جانتا ہے: یہ ایک حد ہے، قابل حصول منصوبہ نہیں۔"
-                : "Every policy replayed through the whole season on the same diesel well. The oracle knows the actual weather and the true soil state in advance, so it is a bound, not an achievable plan. The data table adds the pilot week (expected over 400 joint samples)."
+                ? "ہر طریقہ اسی ٹیوب ویل پر پورے موسم میں۔ F کسان کے ریڈار سے پہچانے گئے آبپاشی کے دن ہیں، ہر بار 75 ملی میٹر۔ 'کامل علم' اصل موسم اور مٹی کی اصل حالت پہلے سے جانتا ہے: یہ ایک حد ہے، قابل حصول منصوبہ نہیں۔"
+                : "Every policy replayed through the whole season on the same diesel well. F is the farmer's own irrigation as detected by radar, each event a 75 mm flood (radar can miss events, so its water is a lower bound). The oracle knows the actual weather and the true soil state in advance, so it is a bound, not an achievable plan. The data table adds the pilot week (expected over 400 joint samples)."
             }
             table={{
-              columns: ["policy", "water (m³)", "energy (Rs)", "wheat at risk (md/ac)", "stress-days", "days every unit served", "pilot week: wheat at risk (md/ac)", "pilot week: water (m³)"],
+              columns: ["policy", "water (m³)", "energy (Rs)", "wheat at risk (md/ac)", "stress-days", "days with no unit stressed", "pilot week: wheat at risk (md/ac)", "pilot week: water (m³)"],
               rows: ORDER.map((p) => [
                 pl(p),
                 tot[p]?.water_m3?.value ?? "",
@@ -288,10 +288,10 @@ export default function AnalyticsSection({
             info={
               ur
                 ? "ہر منظرنامے میں پورا موسم دوبارہ چلایا گیا، ایون فیلڈ بمقابلہ اسی منظرنامے میں عام طریقہ: فائدہ (بچایا گیا خرچ اور گندم) روپے فی ایکڑ، اور بچایا گیا پانی۔ S04 میں صرف منصوبہ ساز کی معلومات کم کی گئیں۔"
-                : "The whole season replayed in each scenario, EvenField against usual practice in the same scenario: value (energy saved plus wheat protected) in rupees per acre, water saved, and the share of days on which every unit was served in time. S04 removes the December–January Sentinel-2 scenes from the planner only; the soil truth is unchanged."
+                : "The whole season replayed in each scenario, EvenField against usual practice in the same scenario: value (energy saved plus wheat protected) in rupees per acre, water saved, and the share of days on which no unit's average depletion was above its stress line. S04 removes the December–January Sentinel-2 scenes from the planner only; the soil truth is unchanged."
             }
             table={{
-              columns: ["scenario", "value (Rs/acre)", "water saved (m³)", "wheat protected (md/ac)", "days every unit served, EvenField", "days every unit served, usual practice"],
+              columns: ["scenario", "value (Rs/acre)", "water saved (m³)", "wheat protected (md/ac)", "days with no unit stressed, EvenField", "days with no unit stressed, usual practice"],
               rows: scen.map((s) => [s.label, s.m.rupees_per_acre?.value ?? "", s.m.water_m3?.value ?? "", s.m.wheat_maunds_per_acre?.value ?? "", s.m.served_b5?.value ?? "", s.m.served_b2?.value ?? ""]),
             }}
           >
@@ -305,7 +305,7 @@ export default function AnalyticsSection({
                   <thead>
                     <tr className="text-ink2">
                       <th className="py-0.5 text-left font-normal">{ur ? "منظرنامہ" : "scenario"}</th>
-                      <th className={`py-0.5 text-right font-normal ${ur ? "urdu" : ""}`} colSpan={2}>{ur ? "دن جب ہر حصے کو وقت پر پانی ملا" : "days every unit served: EvenField / usual"}</th>
+                      <th className={`py-0.5 text-right font-normal ${ur ? "urdu" : ""}`} colSpan={2}>{ur ? "دن جب کسی حصے میں کمی نہیں تھی" : "days with no unit stressed: EvenField / usual"}</th>
                     </tr>
                   </thead>
                   <tbody>

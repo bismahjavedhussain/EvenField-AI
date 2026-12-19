@@ -144,7 +144,8 @@ def action_blocks(apps: list[Application], supply: Supply, fu: FarmUnits) -> lis
         rate = supply.canal_m3h if b["source"] == "canal" else supply.pump_m3h
         hours = float((rate[b["_h0"] : b["_h1"] + 1] > 0).sum())
         mean_rate = float(rate[b["_h0"] : b["_h1"] + 1][rate[b["_h0"] : b["_h1"] + 1] > 0].mean()) if hours else 0.0
-        per_killa = b["gross_mm"] * np.mean([fu.killa_area_m2[k] for k in b["_k"]]) / 1000.0 / max(mean_rate, 1e-9)
+        # hours to put the depth on one full killa (part-killas at the boundary take less)
+        per_killa = b["gross_mm"] * float(np.max(fu.killa_area_m2)) / 1000.0 / max(mean_rate, 1e-9)
         start = supply.hours[b["_h0"]]
         end = supply.hours[b["_h1"]] + pd.Timedelta(hours=1)
         out.append(

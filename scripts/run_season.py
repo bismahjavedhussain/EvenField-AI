@@ -127,7 +127,7 @@ def job(spec: dict) -> dict:
     a = Assumptions().with_overrides(**overrides)
     farm = load_farm()
     fu = farm_units(farm, int(a["irrigation_units_k"]))
-    etcs = season_etc(farm, str(a["sowing_date"]), spec["maturity"])
+    etcs = season_etc(farm, str(a["emergence_date"]), spec["maturity"])
     states = load_states(Path(spec["states"]), farm)
     planner_inp = None
     if spec.get("planner") == "S04":
@@ -148,6 +148,7 @@ def job(spec: dict) -> dict:
         n_scen=spec["n_scen"],
         maturity=spec["maturity"],
         record_patches=tuple(spec.get("record_patches", ())),
+        seed=int(spec.get("seed", 2026)),
     )
     res = rp.run_replay(
         farm,
@@ -218,7 +219,7 @@ def main() -> int:
         {
             **common,
             "label": "main_rules",
-            "policies": ["B0", "B1", "B2", "B3"],
+            "policies": ["B0", "B1", "B2", "B3", "F"],
             "cadence": 1,
             "n_scen": n_main,
             "record_patches": ["B2"],
@@ -244,6 +245,30 @@ def main() -> int:
         },
         {**common, "label": "sens_base", "policies": ["B2", "B5"], "cadence": 2, "n_scen": n_sens},
     ]
+    # sampling seeds: usual practice alone (cheap) at ten seeds, EvenField at three, paired by seed (common random
+    # numbers), to put a range on the season comparison
+    for k in range(1, 11):
+        jobs.append(
+            {
+                **common,
+                "label": f"seed{k}_B2",
+                "policies": ["B2"],
+                "cadence": 1,
+                "n_scen": n_main,
+                "seed": 2026 + 1000 * k,
+            }
+        )
+    for k in range(1, 4):
+        jobs.append(
+            {
+                **common,
+                "label": f"seed{k}_B5",
+                "policies": ["B5"],
+                "cadence": 1,
+                "n_scen": n_main,
+                "seed": 2026 + 1000 * k,
+            }
+        )
     for name, ends in SENSITIVITY.items():
         for side, ov in ends.items():
             jobs.append(

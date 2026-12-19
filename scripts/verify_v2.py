@@ -66,18 +66,22 @@ def step_units() -> str:
 
 
 def step_simulator() -> str:
+    """The replay's own path: its starting state and its daily truth step, driven by the farmer's detected irrigation
+    at the reanalysis depth, must reproduce the reanalysis day by day over the season."""
     from evenfield.decision.farm import load_farm
-    from evenfield.decision.simulator import replay_detected
+    from evenfield.decision.replay import PolicyState, truth_step
+    from evenfield.decision.simulator import surface_state
 
     farm = load_farm()
     inp = farm.inp
     start = inp.day_index("2025-12-01")
     end = inp.day_index("2026-04-08") + 1
-    wb = replay_detected(inp, start, end, spin_up=60)
-    sim = np.asarray(wb.dr)
-    ref = inp.dr_det[start:end]
-    n = min(len(sim), len(ref))
-    diff = np.abs(sim[:n] - ref[:n])
+    st = PolicyState("check", inp.dr_det[start].copy(), surface_state(inp, start), inp.zr_from_taw(inp.taw_det[start]))
+    sim = []
+    for t in range(start + 1, end):
+        truth_step(inp, t, st, np.where(np.asarray(inp.events[t], bool), 75.0, 0.0))  # reanalysis event depth (net)
+        sim.append(st.dr.copy())
+    diff = np.abs(np.asarray(sim) - inp.dr_det[start + 1 : end])
     mean, mx = float(diff.mean()), float(diff.max())
     Registry().record_many(
         [
@@ -85,8 +89,8 @@ def step_simulator() -> str:
                 "key": "replay.check.mean_abs_mm",
                 "value": round(mean, 4),
                 "unit": "mm",
-                "description": "simulator driven by detected irrigation against the FAO-56 reanalysis, season window, "
-                "mean absolute difference over farm patches and days",
+                "description": "the replay's daily truth step driven by detected irrigation against the FAO-56 "
+                "reanalysis, season window, mean absolute difference over farm patches and days",
                 "interval": None,
             },
             {
