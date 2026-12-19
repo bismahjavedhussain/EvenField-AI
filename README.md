@@ -304,15 +304,15 @@ v2 turns the forecast into a plan a farmer can follow and measures what it is wo
 - **Joint probabilities.** Weather, soil state and soil properties are sampled together and coupled to the calibrated forecasts by ensemble copula coupling, so every named probability agrees with every other. In the two never-seen districts it beats independent and comonotone coupling on both proper scores.
 - **Killas and irrigation units.** The farm's 48 killas (one-acre canal-colony plots) form four contiguous units of 11.9, 12.9, 10.8 and 8.7 acres.
 - **An hour-by-hour plan.** A MILP (HiGHS) schedules one tube well and the weekly canal turn for diesel, grid and solar wells, and the full FAO-56 simulator picks the plan to issue. The farmer gets killas, hours per killa and clock times, in Urdu or English.
-- **A season replay.** Rabi 2025-26 is replayed for every policy, with three scenarios and six sensitivity runs. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
+- **A season replay.** Rabi 2025-26 is replayed for every policy, against both a usual-practice rule and the farmer's own radar-detected irrigation, with three scenarios, six sensitivity runs and repeated sampling seeds. Agronomic rules (a crown-root water, no water in the last two weeks) apply to every planning policy. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
 
 **Season result** (pilot farm, diesel well, against usual practice):
 
-| Water saved | Diesel saved | CO₂ avoided | Every unit served in time | Wheat at risk | Net value |
+| Water saved | Diesel saved | CO₂ avoided | Days with no unit stressed | Wheat protected | Net value |
 |---|---|---|---|---|---|
-| 14,976 m³ (21.8 %) | 309 L (Rs 96,932) | 827 kg | 100 % of days (usual practice 96 %) | 0.046 maunds/acre more | Rs 2,027 per acre |
+| 13,652 m³ (19.9 %) | 281 L (Rs 88,360) | 754 kg | 100 % (usual practice 99 %) | −0.020 maunds/acre | Rs 1,926 per acre |
 
-The value stays positive in every scenario (Rs 1,226 to Rs 4,988 per acre) and at both ends of every assumption's range. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
+Across paired sampling seeds the net value ranges from Rs 1,926 to Rs 2,046 per acre. Against the farmer's observed practice (radar-detected dates), EvenField uses 13,357 m³ more water and protects 4.17 maunds/acre, an upper bound because radar can miss events. Every scenario and both ends of the six assumptions varied are in the paper. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
 
 **Run it**
 

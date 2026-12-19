@@ -10,7 +10,7 @@ v1 forecast sub-field crop-water stress and prescribed a depth per zone. v2 turn
 - **An hour-by-hour plan.** A mixed-integer programme schedules one tube well and the weekly canal turn over 168 hours, in killas, hours per killa and clock times, for diesel, grid and solar wells. The full simulator then chooses between the MILP's plan and simpler queue plans.
 - **A whole-season replay.** Rabi 2025-26 is replayed day by day ({{season.n_days|int}} decision days) for every policy, from usual practice to an oracle that knows the weather, with three scenarios and a sensitivity analysis.
 
-On the pilot farm, over the season and on a diesel well, EvenField used {{season.b5_vs_b2.water_m3|int}} m³ ({{season.b5_vs_b2.water_pct|f1}} %) less water than usual practice. It saved {{season.b5_vs_b2.diesel_l|int}} L of diesel ({{season.b5_vs_b2.energy_pkr|pkr}}) and {{season.b5_vs_b2.co2_kg|int}} kg of CO₂. It served every unit before its stress line on {{season.b5_vs_b2.days_all_units_served_b5|pct}} of days, against {{season.b5_vs_b2.days_all_units_served_b2|pct}}. It ran the soil closer to the stress line, at a cost of {{season.b5_vs_b2.wheat_maunds_per_acre|abs_f3}} maunds per acre of wheat ({{season.b5_vs_b2.wheat_pkr_per_acre|abs_pkr}} per acre). The net value was {{season.b5_vs_b2.rupees_per_acre|pkr}} per acre. The value stayed positive in every scenario and at both ends of every assumption's range. In the pilot week itself, the plan EvenField chose used the same water as usual practice: its value that week was the order of the units, not savings.
+On the pilot farm, over the season and on a diesel well, EvenField used {{season.b5_vs_b2.water_m3|int}} m³ ({{season.b5_vs_b2.water_pct|f1}} %) less water than usual practice, a rule that floods every unit when any part of the field nears its stress line. It saved {{season.b5_vs_b2.diesel_l|int}} L of diesel ({{season.b5_vs_b2.energy_pkr|pkr}}) and {{season.b5_vs_b2.co2_kg|int}} kg of CO₂, and no unit's average depletion was above its stress line on any day ({{season.b5_vs_b2.days_all_units_served_b5|pct}} of days, against {{season.b5_vs_b2.days_all_units_served_b2|pct}}). The wheat difference is within sampling noise: across four paired sampling seeds it ranges from {{season.seeds.b5_vs_b2.wheat_maunds_per_acre.min|f3}} to {{season.seeds.b5_vs_b2.wheat_maunds_per_acre.max|f3}} maunds per acre, and the net value from {{season.seeds.b5_vs_b2.rupees_per_acre.min|pkr}} to {{season.seeds.b5_vs_b2.rupees_per_acre.max|pkr}} per acre. The farmer's own radar-detected irrigation used less water but, in the simulation, left the crop stressed. Against it EvenField used {{season.b5_vs_f.water_m3|abs_int}} m³ more water and protected {{season.b5_vs_f.wheat_maunds_per_acre|f2}} maunds per acre, an upper bound because radar can miss waterings. Against usual practice the value stayed positive in every scenario and at both ends of the six assumptions varied. In the pilot week, the plan EvenField chose used the same water as usual practice: its value that week was the order of the units.
 
 ## 1. What changed from v1
 
@@ -36,16 +36,21 @@ The binary variables x[u,h] and y[u,h] say whether the pump or the canal serves 
 
 Under FAO-56 the water-stress coefficient falls linearly from 1 at RAW to 0 at TAW. So with FAO-33's seasonal yield response (Ky = {{a:ky_wheat_seasonal|f2}}, Ym = {{a:expected_yield_maunds_per_acre|f1}} maunds per acre), the expected wheat loss is a weighted sum of the depletion above RAW, z ≥ D − RAW. The objective is that expected loss, priced at {{a:wheat_price_pkr_per_maund|pkr}} per maund, plus energy, an optional groundwater price and a switching cost of {{a:switch_cost_pkr|pkr}} per pump start. It is solved with HiGHS through `scipy.optimize.milp`, with a {{a:solver_time_limit_s|int}} s limit and a {{a:mip_rel_gap|pct}} gap.
 
-Three practical additions were needed, each recorded in [DECISIONS.md](v2/DECISIONS.md):
-1. **Stress groups (D30).** A unit is not uniform. Each unit's patches are split into three groups by their initial depletion relative to the unit mean, and the stress term is charged per group. Without them, the unit-average surrogate misjudged losses badly enough to leave a unit unserved.
+Four practical additions were needed, each recorded in [DECISIONS.md](v2/DECISIONS.md):
+1. **Stress groups (D30).** A unit is not uniform. Each unit's patches are split into three groups by their initial depletion relative to the unit mean, and the stress term is charged per group. Without them, the unit-average surrogate's expected loss differed markedly from the full simulator's.
 2. **Terminal value (D26).** Water left in the root zone at the end of the week is credited at {{a:terminal_value_fraction|pct}} of the cost of pumping it later, tapering to zero over the three weeks before maturity. Without it the first solve under-irrigated, because water stored for next week counted for nothing.
 3. **The simulator chooses (D30).** The MILP's plan competes with three queue plans on the same supply: a full refill in order of urgency, a refill of only the units that need water, and lighter irrigation first. The full simulator scores each candidate over the optimiser samples (expected wheat loss, energy, switching and terminal value), and the cheapest is issued. The minimum basin depth of {{a:min_gross_mm_per_irrigation|f0}} mm applies per killa in the action layer, which pours each unit's water head to tail (D25).
+4. **Agronomic rules (D35), added after the agronomy review.**
+   - **Crown-root water.** Every planning policy gives a unit that has not been watered since emergence a light water of {{a:crown_root_gross_mm|f0}} mm at 20–25 days after sowing, the extension service's crown-root water given with the first urea. The FAO-56 stress line alone would skip it: at low winter ET the adjusted depletion fraction puts RAW near 0.7 TAW.
+   - **Cutoff.** No policy irrigates in the last {{a:irrigation_cutoff_days_before_maturity|int}} days before maturity.
+   - **From emergence.** Wheat loss and stress are counted from emergence.
 
 ## 3. Data
 
 - **Pilot farm.** Jaranwala, Faisalabad: wheat, {{units.killas.total_acres|f2}} acres in two canal-colony squares with a hole in the middle. The daily FAO-56 reanalysis per 40 m patch comes from the v1 pipeline, driven by Sentinel-2 canopy, Sentinel-1 radar, SoilGrids soil and the actual and as-issued ECMWF weather (Open-Meteo).
 - **Pilot week.** Issued Tuesday 10 March 2026 at 06:00, the v1 pilot date. {{pilot.weather.actual_rain_mm.d2|f1}} mm of rain fell on 12 March, against an issued forecast of {{pilot.weather.forecast_rain_mm.d2|f1}} mm; the joint samples gave a {{pilot.weather.p_rain_1mm.d2|pct}} chance of at least 1 mm that day.
-- **Season.** Rabi 2025-26, decisions from 1 December 2025 to 8 April 2026. Sowing was dated 28 November 2025 from the Sentinel-2 green-up (D24).
+- **Season.** Rabi 2025-26, decisions from 1 December 2025 to 8 April 2026. Sowing was dated 28 November 2025 and emergence 7 December from the Sentinel-2 green-up (D24, D35).
+- **Observed irrigation.** The farmer's own irrigation dates, detected per patch from Sentinel-1 soil-moisture jumps by the v1 pipeline: about three events per patch over the season, the largest on 18 December (the crown-root water) and 24 March.
 - **Calibration and evaluation of the joint samples.** Training districts for the weather-error library, calibration districts for the copula correlations, and the two test districts never used in v1 training (Hafizabad, Sanghar) for the held-out comparison.
 - **State estimates.** The replay uses the holdout-in-time network, trained before October 2025, so nothing from the replayed season leaks into the planner (D06). The pilot week uses the deployed four-model ensemble, as in v1.
 
@@ -81,8 +86,9 @@ At k = 4 the units are {{units.k4.U1.acres|f2}}, {{units.k4.U2.acres|f2}}, {{uni
 | Policy | Rule |
 |---|---|
 | B0 | no irrigation |
-| B1 | the Punjab Agriculture Department calendar: 75 mm at 22, 85 and 127 days after sowing |
-| B2 | usual practice: when some patch's chance of depletion above RAW reaches 0.5, flood every unit with 75 mm head to tail |
+| B1 | the Punjab Agriculture Department calendar re-timed by crop stage for this sowing: 75 mm at 22, 78 and 106 days after sowing (crown root, booting, grain formation) |
+| B2 | usual practice as a rule: when some patch's chance of depletion above RAW reaches 0.5, flood every unit with 75 mm head to tail |
+| F | the farmer's observed practice: a 75 mm flood on each patch on each radar-detected irrigation date (D36) |
 | B3 | the v1 rule (`prescribe_field`) on unit forecasts |
 | B4 | the MILP on the forecast mean (one scenario) |
 | B5 | EvenField: the stochastic MILP and the simulator's choice (section 2) |
@@ -97,6 +103,8 @@ Every plan is re-scored by the full simulator over the display samples, never by
 - field stress-days, the share of the field above its stress line summed over days;
 - whether each unit was served before its stress day.
 
+Losses and stress-days are counted from emergence, so a policy is not charged for the bare soil before the crop is up.
+
 ### 4.5 The season replay
 
 If every policy restarted each day from the satellite-estimated state, a policy that irrigated yesterday would look un-irrigated again today, because the satellites see what the farmer actually did. The replay is therefore an observation-anchored counterfactual (D05):
@@ -110,6 +118,8 @@ Main runs re-plan daily with {{a:scenarios_optimiser|int}} scenarios. The scenar
 - **S10:** diesel 25 % dearer.
 
 The sensitivity runs re-plan every second day with 50 scenarios, against a base run at the same settings (D31).
+
+B2's trigger takes a maximum over about 112 patches of a sample frequency, so one sample can move a whole flood by a day. The comparison is therefore repeated at three more sampling seeds, with B2 and EvenField paired by seed, and B2 at ten more seeds (D37). The canal turn is off in the main replay; it enters only the pilot-week variants and two sensitivity runs.
 
 ## 5. Results
 
@@ -135,7 +145,7 @@ On 10 March 2026 the forecast put most of the farm at or past its stress line be
 - **Choice.** B5 issued a full refill in order of urgency (U1, U2, U4, U3) rather than head to tail. Its candidates' expected costs for the farm-week were: full refill {{pilot.b5_candidates.diesel.full_refill|pkr}}, refill of the units that need water {{pilot.b5_candidates.diesel.needed_units|pkr}} (every unit needed it), lighter first {{pilot.b5_candidates.diesel.lighter_first|pkr}}, the MILP without terminal value {{pilot.b5_candidates.diesel.milp_no_terminal|pkr}}, and the MILP {{pilot.b5_candidates.diesel.milp|pkr}}.
 - **Expected.** The same water as usual practice, expected loss {{pilot.diesel.B5.wheat_loss_maunds_per_acre|f3}} against {{pilot.diesel.B2.wheat_loss_maunds_per_acre|f3}} maunds per acre, and {{pilot.b5_vs_b2.stress_days_avoided|f2}} fewer field stress-days.
 - **Realised.** Under the actual weather ({{pilot.weather.actual_rain_mm.d2|f1}} mm on 12 March), both lose {{pilot.diesel.B5.realised.wheat_loss_maunds_per_acre|f3}} maunds per acre.
-- **Lighter or full.** A full refill one unit at a time beat lighter irrigation first ({{pilot.full_refill.wheat_loss_maunds_per_acre|f3}} against {{pilot.lighter_first.wheat_loss_maunds_per_acre|f3}} maunds per acre for about the same water).
+- **Lighter or full.** In a forced comparison on the same supply, with the units ordered by their chance of stress, a full refill one unit at a time beat lighter irrigation first ({{pilot.full_refill.wheat_loss_maunds_per_acre|f3}} against {{pilot.lighter_first.wheat_loss_maunds_per_acre|f3}} maunds per acre for about the same water). This is a separate comparison, not the plan B5 issued.
 
 The supply variants were each re-planned, with usual practice run on the same well:
 
@@ -144,9 +154,10 @@ The supply variants were each re-planned, with usual practice run on the same we
 On the grid well (8 hours a day from 22:00) the MILP's plan won. It used {{pilot.grid.B5.water_applied_m3|int}} against {{pilot.grid.B2.water_applied_m3|int}} m³ and {{pilot.grid.B5.energy_cost_pkr|pkr}} against {{pilot.grid.B2.energy_cost_pkr|pkr}}, for {{pilot.grid.B5.wheat_loss_maunds_per_acre|f3}} against {{pilot.grid.B2.wheat_loss_maunds_per_acre|f3}} maunds per acre. With 8 pumping hours a day the well delivers well under half of a full flood ({{pilot.diesel.B2.water_applied_m3|int}} m³) in the week, whatever the plan.
 
 **Decision value.**
-- **EVPI.** {{pilot.evpi_pkr|pkr}} for the farm-week: knowing the week's weather and soil in advance would be worth that much on B5's objective.
-- **VSS.** On the MILP's surrogate objective, VSS is {{pilot.vss_pkr|pkr}}, negative because the issued plan was chosen by the simulator, not by the surrogate. Measured by the simulator, the deterministic and stochastic plans differ by {{pilot.vss_wheat_maunds_per_acre|f3}} maunds per acre.
-- **Surrogate accuracy.** The surrogate's expected loss differs from the simulator's by {{pilot.surrogate_gap_maunds_per_acre|f3}} maunds per acre.
+- **EVPI, an upper bound.** {{pilot.evpi_pkr|pkr}} for the farm-week: the best plan evaluated on the optimiser's scenarios ({{pilot.rp_best_plan}}) minus the mean of the wait-and-see solutions, one per scenario knowing that scenario.
+- **VSS, a lower bound.** {{pilot.vss_pkr|pkr}}: B4's deterministic plan against that best plan, on the same scenarios and objective.
+- **Why bounds.** The stochastic MILP's solve ended with the status "{{pilot.milp_status}}", its plan {{pilot.milp_excess_pkr|pkr}} above the best evaluated plan on its own objective. That is one reason EvenField lets the full simulator choose among candidate plans (D29, D30).
+- **In the simulator.** B4's expected loss is {{pilot.vss_wheat_maunds_per_acre|abs_f3}} maunds per acre {{pilot.vss_wheat_maunds_per_acre|lowerhigher}} than B5's. The surrogate {{pilot.surrogate_gap_maunds_per_acre|underover}}states the MILP plan's expected loss by {{pilot.surrogate_gap_maunds_per_acre|abs_f3}} maunds per acre.
 
 ![Pilot-week plans](assets/v2_fig_pilot_plan.png)
 
@@ -154,21 +165,24 @@ On the grid well (8 hours a day from 22:00) the MILP's plan won. It used {{pilot
 
 {{table:policies}}
 
-- **Against usual practice.** EvenField used {{season.b5_vs_b2.water_m3|int}} m³ ({{season.b5_vs_b2.water_pct|f1}} %) less water, {{season.b5_vs_b2.diesel_l|int}} L less diesel ({{season.b5_vs_b2.energy_pkr|pkr}}) and emitted {{season.b5_vs_b2.co2_kg|int}} kg less CO₂.
-- **Where the water went.** Usual practice refills every unit to field capacity, so later rain drains: {{season.B2.deep_percolation_mm|f1}} mm of deep percolation over the season, against {{season.B5.deep_percolation_mm|f1}} mm for EvenField.
-- **The trade-off.** EvenField keeps the soil closer to the stress line. Its wheat at risk is {{season.b5_vs_b2.wheat_maunds_per_acre|abs_f3}} maunds per acre higher and it has {{season.b5_vs_b2.stress_days_avoided|abs_f1}} more field stress-days, though no unit's average crossed its stress line on any day ({{season.b5_vs_b2.days_all_units_served_b5|pct}} against {{season.b5_vs_b2.days_all_units_served_b2|pct}}).
-- **Net value.** {{season.b5_vs_b2.rupees_per_acre|pkr}} per acre (energy saved plus wheat value), and the MILP's plan was issued on {{season.b5_chosen.milp|pct}} of days.
+- **Against usual practice.** EvenField used {{season.b5_vs_b2.water_m3|int}} m³ ({{season.b5_vs_b2.water_pct|f1}} %) less water and {{season.b5_vs_b2.diesel_l|int}} L less diesel ({{season.b5_vs_b2.energy_pkr|pkr}}), and emitted {{season.b5_vs_b2.co2_kg|int}} kg less CO₂.
+- **Where the water went.** Usual practice's drainage happens on its own flood days in December and January, when a 75 mm flood exceeds the small winter deficit: {{season.B2.deep_percolation_mm|f1}} mm of deep percolation over the season, against {{season.B5.deep_percolation_mm|f1}} mm for EvenField.
+- **When the saving is made.** Mostly in December and January. In those months usual practice floods repeatedly, while EvenField gives the crown-root water and then waits for the stress line. EvenField waters more than usual practice in February. The winter stress line sits deep because FAO-56 raises the depletion fraction at low crop ET (section 8).
+- **Wheat.** EvenField keeps the soil closer to the stress line, with {{season.b5_vs_b2.stress_days_avoided|abs_f1}} more field stress-days than usual practice, though no unit's average crossed its stress line on any day. The wheat difference in the main run ({{season.b5_vs_b2.wheat_maunds_per_acre|f3}} maunds per acre) is within sampling noise: {{season.seeds.b5_vs_b2.wheat_maunds_per_acre.min|f3}} to {{season.seeds.b5_vs_b2.wheat_maunds_per_acre.max|f3}} across four paired seeds. Usual practice alone ranges from {{season.seeds.B2.wheat_loss_maunds_per_acre.min|f3}} to {{season.seeds.B2.wheat_loss_maunds_per_acre.max|f3}} maunds per acre over {{season.seeds.n_b2|int}} seeds, because its trigger can move a flood by a day.
+- **Net value.** {{season.b5_vs_b2.rupees_per_acre|pkr}} per acre in the main run (energy saved plus wheat value) and {{season.seeds.b5_vs_b2.rupees_per_acre.min|pkr}} to {{season.seeds.b5_vs_b2.rupees_per_acre.max|pkr}} across the paired seeds. The MILP's plan was issued on {{season.b5_chosen.milp|pct}} of days and the crown-root water on {{season.b5_chosen.crown_root|pct}}.
+- **Against the farmer's observed practice (F).** On the farmer's radar-detected dates, each a 75 mm flood, F used {{season.F.water_m3|int}} m³, less than any planning policy. In the simulation it left the field above its stress line for {{season.F.stress_days|f1}} field-days and cost {{season.F.wheat_loss_maunds_per_acre|f2}} maunds per acre. Either radar missed waterings (one Sentinel-1 pass every six days) or the farmer applied more per watering. So F's water is a lower bound, and EvenField's margin over it ({{season.b5_vs_f.rupees_per_acre|pkr}} per acre, with {{season.b5_vs_f.water_m3|abs_int}} m³ {{season.b5_vs_f.water_m3|lessmore}} water) an upper bound.
 
 Against the other policies, on the same value definition (positive favours EvenField):
 
 | Against | Value (Rs/acre) | Water saved (m³) | Wheat protected (maunds/acre) |
 |---|---:|---:|---:|
+| F observed practice (upper bound) | {{season.b5_vs_f.rupees_per_acre|int}} | {{season.b5_vs_f.water_m3|int}} | {{season.b5_vs_f.wheat_maunds_per_acre|f3}} |
 | B1 calendar | {{season.b5_vs_b1.rupees_per_acre|int}} | {{season.b5_vs_b1.water_m3|int}} | {{season.b5_vs_b1.wheat_maunds_per_acre|f3}} |
 | B3 v1 rule | {{season.b5_vs_b3.rupees_per_acre|int}} | {{season.b5_vs_b3.water_m3|int}} | {{season.b5_vs_b3.wheat_maunds_per_acre|f3}} |
 | B4 deterministic | {{season.b5_vs_b4.rupees_per_acre|int}} | {{season.b5_vs_b4.water_m3|int}} | {{season.b5_vs_b4.wheat_maunds_per_acre|f3}} |
 | oracle | {{season.b5_vs_oracle.rupees_per_acre|int}} | {{season.b5_vs_oracle.water_m3|int}} | {{season.b5_vs_oracle.wheat_maunds_per_acre|f3}} |
 
-The deterministic plan (B4) is {{season.b5_vs_b4.rupees_per_acre|abs_pkr}} per acre cheaper than EvenField in total cost: EvenField protects {{season.b5_vs_b4.wheat_maunds_per_acre|f3}} maunds per acre more wheat and has {{season.b5_vs_b4.stress_days_avoided|f1}} fewer field stress-days, while B4 spends less on diesel. Over this season, then, planning against 100 scenarios rather than the mean forecast did not raise the value; its benefit shows in wheat and stress-days. The oracle's margin ({{season.b5_vs_oracle.rupees_per_acre|abs_pkr}} per acre) is what perfect knowledge of the weather and soil would add.
+The deterministic plan (B4) is {{season.b5_vs_b4.rupees_per_acre|abs_pkr}} per acre {{season.b5_vs_b4.rupees_per_acre|cheaperdearer}} than EvenField in total cost. EvenField protects {{season.b5_vs_b4.wheat_maunds_per_acre|f3}} maunds per acre more wheat and has {{season.b5_vs_b4.stress_days_avoided|f1}} fewer field stress-days, but uses {{season.b5_vs_b4.water_m3|abs_int}} m³ {{season.b5_vs_b4.water_m3|lessmore}} water. The two differ in two ways, though: B4 plans on the mean forecast and issues the MILP's plan as is, while EvenField plans against 100 scenarios and then lets the simulator choose among candidate plans. So this comparison does not isolate the value of planning against scenarios. The oracle's margin ({{season.b5_vs_oracle.rupees_per_acre|abs_pkr}} per acre) is what perfect knowledge of the weather and soil would add.
 
 ![Season replay](assets/v2_fig_season.png)
 
@@ -178,15 +192,18 @@ The deterministic plan (B4) is {{season.b5_vs_b4.rupees_per_acre|abs_pkr}} per a
 
 {{table:scenarios}}
 
-- **S04, no winter Sentinel-2.** Without the December–January scenes the planner is less certain, so EvenField irrigates more ({{scenario.S04.b5_water_change_m3|int}} m³ more than in the main replay). Usual practice, which triggers on the same uncertain state, floods far more. EvenField's value rises to {{scenario.S04.b5_vs_b2.rupees_per_acre|pkr}} per acre.
-- **S08, 8-hour grid supply.** Neither policy can keep every unit above its stress line every day. EvenField protects {{scenario.S08.b5_vs_b2.wheat_maunds_per_acre|f3}} maunds per acre more wheat than usual practice by choosing which units to serve.
+- **S04, no winter Sentinel-2.** Without the December–January scenes the planner's view of the soil is worse, so EvenField irrigates more ({{scenario.S04.b5_water_change_m3|int}} m³ more than in the main replay). Usual practice, which triggers on the same degraded view, floods far more, and EvenField's value rises to {{scenario.S04.b5_vs_b2.rupees_per_acre|pkr}} per acre.
+- **S08, 8-hour grid supply.** Neither policy can keep every unit's depletion below its stress line every day. EvenField protects {{scenario.S08.b5_vs_b2.wheat_maunds_per_acre|f3}} maunds per acre more wheat than usual practice by choosing which units to serve.
 - **S10, dearer diesel.** Each litre saved is worth more, and the value rises to {{scenario.S10.b5_vs_b2.rupees_per_acre|pkr}} per acre.
 
 ### 5.5 Sensitivity
 
 {{table:sensitivity}}
 
-The base run at the same settings gives {{sensitivity.base.rupees_per_acre|pkr}} per acre. The value stays positive at both ends of every range. It is most sensitive to the canal turn (more free canal water widens the gap, because usual practice floods anyway) and to the pump discharge (a smaller pump makes the order of the units matter more).
+The base run at the same settings gives {{sensitivity.base.rupees_per_acre|pkr}} per acre. The value stays positive at both ends of every range. It is most sensitive to the canal turn and to the storage efficiency, then to the pump discharge:
+- **Canal turn.** The base run has no canal turn; the two canal runs add a weekly turn of the length shown. More free canal water widens the gap, because usual practice floods anyway.
+- **Storage efficiency.** At a higher efficiency each of usual practice's fixed 75 mm floods exceeds the deficit more often, so more of it drains and the gap widens; at a lower efficiency every policy has to water more.
+- **Pump discharge.** Diesel use is held at {{a:diesel_l_per_h|f1}} L/h for every discharge, so a smaller pump also burns more diesel per cubic metre. Most of this range is therefore energy cost, not the order of the units (D38).
 
 ![Sensitivity and scenarios](assets/v2_fig_sensitivity.png)
 
@@ -226,10 +243,16 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 ## 8. Limitations and next steps
 
 - **One farm, one season.** The replay is a counterfactual on one farm and one Rabi season, in which rain came late. Other farms and seasons are needed before claiming a general saving. Synthetic farms in held-out chips are the next step.
-- **Simulated truth.** The truth is the FAO-56 simulator driven by satellite canopy, validated against the reanalysis, not field measurements. Yield response uses FAO-33's seasonal Ky, which ignores stage-specific sensitivity at flowering and grain fill.
-- **The wheat cost of saving water is real but small.** It comes from running closer to the stress line. A cautious risk setting (CVaR) or a higher wheat price would trade some of the saving back.
-- **Stochastic against deterministic.** Over this season the stochastic plan's value over the deterministic plan was small. Its advantage should be tested where forecast errors matter more (monsoon Kharif, sandy soils).
-- **Supply.** The canal turn is an assumed weekly three-hour turn and the grid window a fixed 8 hours. Real warabandi schedules and load-shedding calendars would replace both.
+- **Simulated truth.** The truth is the FAO-56 simulator driven by satellite canopy, validated against the reanalysis, not field measurements.
+- **Yield response.** FAO-33's seasonal Ky weights every millimetre of deficit alike. The stage factors are lowest in the vegetative period and highest at flowering and yield formation, so the seasonal form overstates the cost of winter stress and understates it at heading and grain fill. A stage-weighted loss is the next refinement.
+- **The winter stress line.** FAO-56 raises the depletion fraction when crop ET is low, which puts RAW near 0.7 TAW in December and January. The crown-root rule (D35) covers the most important consequence; capping p at crown root and booting would make every policy water earlier.
+- **Field practice.**
+  - The {{a:min_gross_mm_per_irrigation|f0}} mm minimum basin depth needs laser-levelled killas split into kiaras; unlevelled killas take 60–75 mm or more.
+  - Short runs to the tail unit (one to five hours) barely wet the field channel, so a minimum run length would make plans easier to follow.
+  - Storage efficiency is a fixed {{a:application_efficiency|f2}}, although light waterings below the deficit on levelled basins store more.
+- **Supply.** The canal turn is an assumed weekly {{a:canal_turn_hours|f0}}-hour turn, off in the main replay; a warabandi share for 44 acres would be nearer 9–15 hours a week, with a winter closure. The grid window is a fixed 8 hours. Real schedules would replace both.
+- **Observed practice.** F uses radar-detected irrigation dates; radar can miss events, so F's water is a lower bound and its stress an upper bound.
+- **Stochastic against deterministic.** The value of planning against scenarios over the mean forecast was small over this season and is confounded with the simulator's choice among candidate plans. A test where forecast errors matter more (monsoon Kharif, sandy soils) would separate them.
 - **Choosing k.** The number of irrigation units was fixed at four, not chosen by decision value.
 
 ## Appendix: registry keys in this paper

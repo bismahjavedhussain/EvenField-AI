@@ -1,6 +1,6 @@
 # v2 build progress
 started: 2026-12-19 17:50 PKT
-current_wp: WP11
+current_wp: done (v2 complete)
 v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777e788344d1107dd1f87135)    backup_path: D:\EvenField-backups\v1-2026-12-19\
 
 ## Tasks
@@ -62,7 +62,18 @@ v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777
   - Figures from scripts in `docs/v2/figures/`: season replay, policy comparison, sensitivity and scenarios, pilot-week Gantt, held-out coupling (`docs/assets/v2_fig_*.png`).
   - Facts the paper cites are now recorded by code: B5's candidate costs and the pilot rain by day (`run_pilot_week.py`, also `--record-saved`), B5 against every policy (`season_outputs.py`), and the simulator check against the reanalysis (`verify_v2.py`, `replay.check.*`).
   - The terminal-value fraction moved into the assumptions file (51 entries); actions of one unit and source are joined across sources (the canal turn is one step in the advisory); the registry lock retries on Windows `PermissionError` (a concurrency test had lost appends under load).
-- [ ] WP11 verify_v2.py, full gate, report, push, draft pull request
+- [x] WP11 verify_v2.py, full gate, report, push, draft pull request
+  - `scripts/verify_v2.py` checks eight things end to end: the units regenerate byte for byte; the replay's daily truth step reproduces the reanalysis (`replay.check.*`); the snapshot and companion files rebuild and match the demo copy; every pilot action sits within its hourly supply; the season outputs match the registry; the v2 tests pass; the rendered documents are current; and the interface builds. It is part of `run_gate.py --full`.
+  - **Review.** The reviewer and agronomist agents read the build. Their findings led to D35-D38 and a full re-run of the pilot week and the season (32 jobs, 47 minutes):
+    - EVPI and VSS are now bounds over the best evaluated plan (EVPI was inflated by a time-limited MILP);
+    - S04 measures the planner's error against the real record;
+    - every planning policy gives the crown-root water, no policy waters in the last 14 days, and losses count from emergence;
+    - B1 is re-timed by crop stage;
+    - the farmer's radar-detected practice (F) is a second baseline;
+    - the comparison is repeated over paired sampling seeds;
+    - the advisory gives full-killa hours, night and day-and-night runs, inches and a rain stop rule.
+  - **Results after the re-run (diesel, against usual practice).** 13,652 m³ (19.9 %) less water and Rs 88,360 less energy, no unit stressed on any day, a wheat difference within sampling noise (-0.030 to 0.006 maunds/acre over four paired seeds), and a net Rs 1,926-2,046 per acre. Against the farmer's observed practice, EvenField uses 13,357 m³ more water and protects 4.17 maunds per acre (an upper bound).
+  - `docs/v2/REPORT.md` is rendered from the registry, like the paper.
 
 ## Gate timings (WP0 baseline)
 
@@ -86,4 +97,12 @@ These come from `scripts/run_gate.py --full` on 19 Dec 2026, with logs in `outpu
 - **Replay cadence.** One pilot analysis day costs about 64 s, but that includes building the cards, running the API and loading the models. A replay day only needs one batched model state and the MILP solves, so the cadence is set from the measured cost per replay day in WP5 and WP6.
 
 ## Blocked
+Nothing blocked.
+
 ## Cut from scope
+Stretch items, dropped in the brief's order:
+- the claims checker (WP2);
+- choosing k by decision value (WP4);
+- scenarios S03 and S09 and synthetic farms in held-out chips (WP6).
+
+The reviewer and agronomist reviews were run once, at the end of WP11, rather than also at WP5 and WP9.

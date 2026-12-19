@@ -172,7 +172,7 @@ Both paired differences favour ECC with bootstrap intervals that exclude zero. T
 
 **State estimates for the season replay.** The replay of Rabi 2025-26 estimates each decision day's state with the holdout-in-time network (trained before October 2025), so nothing from the replayed season leaks into the planner. The deployed four-model ensemble is used only for the pilot week, as in v1.
 
-**What the decisions are sensitive to.** The network's errors enter the plans as the planner's view of the soil. When the December–January Sentinel-2 scenes were withheld from the planner (scenario S04), EvenField irrigated 9,271 m³ more over the season than with full data. Its value against usual practice rose to Rs 4,988 per acre, because usual practice, triggered by the same uncertain state, flooded even more.
+**What the decisions are sensitive to.** The network's errors enter the plans as the planner's view of the soil. When the December–January Sentinel-2 scenes were withheld from the planner (scenario S04), EvenField irrigated 4,177 m³ more over the season than with full data. Its value against usual practice rose to Rs 4,544 per acre, because usual practice, triggered by the same uncertain state, flooded even more.
 
 **Caveats for v2 use.**
 - The truth in the replay is the FAO-56 simulator. Driven by the farmer's detected irrigation, it reproduces the reanalysis to a mean of 0.003 mm, but it is not a field measurement.
