@@ -11,7 +11,7 @@
   rationale: The common "1 cusec" private tube well in Punjab.
   source: docs/PROBLEM_AND_CLAIMS.md C41 (World Bank appraisal report; IWMI study)
   used_by: [decision.scheduler, decision.capacity, engine.prescription_engine]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 4995.0, "high": 2611.0, "wheat_maunds_per_acre": [0.0911, -0.054], "water_saved_m3": [16956.0, 27072.0], "registry_prefix": "sensitivity.pump_discharge_lps"}
 
 - name: pump_engine_hp
   value: 16
@@ -100,7 +100,7 @@
   rationale: Field application efficiency of surface (basin, border, furrow) irrigation; storage also cannot exceed the deficit.
   source: docs/PROBLEM_AND_CLAIMS.md C40 (FAO Irrigation Scheduling manual, Annex I, Table 8)
   used_by: [decision.scheduler, decision.accounting, engine.prescription_engine]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 2013.0, "high": 3866.0, "wheat_maunds_per_acre": [-0.0544, 0.0834], "water_saved_m3": [15078.2, 24451.2], "registry_prefix": "sensitivity.application_efficiency"}
 
 - name: max_gross_mm_per_day
   value: 75.0
@@ -212,7 +212,7 @@
   rationale: One illustrative three-hour turn per week (v2 brief). Turn time is proportional to the holding, so real turns can be longer; the range covers that.
   source: assumption (v2 brief default); docs/PROBLEM_AND_CLAIMS.md C46 (Bandaragoda 1998)
   used_by: [decision.capacity]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 2647.0, "high": 6619.0, "wheat_maunds_per_acre": [-0.0266, -0.0234], "water_saved_m3": [13855.7, 8354.1], "registry_prefix": "sensitivity.canal_turn_hours"}
 
 - name: canal_discharge_lps
   value: 56.6                 # 2 cusec at the farm gate during the turn
@@ -245,7 +245,7 @@
   rationale: No price on the water itself by default (the water-saving setting adds one); sensitivity runs use 2.5 and 10 Rs/m3.
   source: assumption (v2 brief default)
   used_by: [decision.scheduler]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 2130.0, "high": 2433.0, "wheat_maunds_per_acre": [-0.0509, -0.0706], "water_saved_m3": [15791.4, 18338.4], "registry_prefix": "sensitivity.groundwater_price_pkr_per_m3"}
 
 - name: cvar_alpha
   value: 0.9
@@ -278,7 +278,7 @@
   rationale: Faisalabad district average wheat yield 2024-25 (37.0 and 38.1 in the two years before); the low end is the Punjab average, 33.9.
   source: Punjab Crop Reporting Service, district-wise wheat 2022-25 (https://agripunjab.gov.pk/system/files/Historical%20Data%20Wheat%20(Districtwise)%202022-25_0.pdf)
   used_by: [decision.scheduler, decision.accounting]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 2090.0, "high": 1906.0, "wheat_maunds_per_acre": [-0.0369, -0.0383], "water_saved_m3": [15180.1, 13957.6], "registry_prefix": "sensitivity.expected_yield_maunds_per_acre"}
 
 - name: wheat_price_pkr_per_maund
   value: 3500.0
@@ -317,7 +317,7 @@
   rationale: Correlation of initial-depletion errors between patches of one irrigation unit (Gaussian copula). Estimated as the mean correlation of lead-1 PIT normal scores for patch pairs up to 160 m apart in the calibration districts (Vihari, Qambar Shahdadkot), out of sample for the primary model; the brief's 0.8 applies only without an estimate. Sensitivity at 0.5 and 0.95.
   source: estimate, registry uq.rho_unit (scripts/eval_coupling.py)
   used_by: [uq.joint]
-  sensitivity: null
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1943.0, "low": 2446.0, "high": 2276.0, "wheat_maunds_per_acre": [0.0948, 0.0929], "water_saved_m3": [14467.0, 13346.3], "registry_prefix": "sensitivity.within_unit_correlation"}
 
 - name: farm_correlation
   value: 0.38
