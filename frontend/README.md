@@ -20,7 +20,7 @@ python -m http.server 3000 -d out    # or: npx serve out
 The UI has two modes:
 
 - **Demo mode (default).** It reads `public/demo/snapshot.json`, which `python scripts/verify_phase4.py` exports from a real Phase 4 analysis of the Jaranwala pilot farm.
-- **Live mode.** Set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` and `NEXT_PUBLIC_EVENFIELD_FIELD=<field id>` before building. It then reads `GET /v1/fields/{id}/snapshot` from the FastAPI service (`uvicorn evenfield.api.main:app`).
+- **Live mode.** Set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` and `NEXT_PUBLIC_EVENFIELD_FIELD=<field id>` before building. It then reads `GET /v1/fields/{id}/snapshot` from the FastAPI service (`uvicorn evenfield.api.main:app`). The API allows `http://localhost:3000` by default; serve the UI from another origin and add it to `EVENFIELD_CORS_ORIGINS`.
 
 Both modes use the same document (schema `evenfield.snapshot/1`, [lib/types.ts](lib/types.ts)).
 

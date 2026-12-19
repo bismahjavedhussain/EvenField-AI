@@ -319,7 +319,7 @@ research/      open research questions
 
 ## Configuration
 
-All settings come from `EVENFIELD_*` environment variables or `.env`. They include `EVENFIELD_CACHE_DIR`, `EVENFIELD_OUTPUT_DIR`, `EVENFIELD_MAX_WORKERS` and `EVENFIELD_OPEN_METEO_API_KEY`. WhatsApp goes live when `EVENFIELD_WHATSAPP_TOKEN`, `..._PHONE_NUMBER_ID`, `..._APP_SECRET` and `..._VERIFY_TOKEN` are set; otherwise it stays in dry-run mode. With a commercial Open-Meteo key, also point `EVENFIELD_OPEN_METEO_ARCHIVE_URL` / `..._FORECAST_URL` at the `customer-` hosts. Pipeline parameters are typed dataclasses: `FetchConfig` and `EngineConfig`.
+All settings come from `EVENFIELD_*` environment variables or `.env`. They include `EVENFIELD_CACHE_DIR`, `EVENFIELD_OUTPUT_DIR`, `EVENFIELD_MAX_WORKERS` and `EVENFIELD_OPEN_METEO_API_KEY`. WhatsApp goes live when `EVENFIELD_WHATSAPP_TOKEN`, `..._PHONE_NUMBER_ID`, `..._APP_SECRET` and `..._VERIFY_TOKEN` are set; otherwise it stays in dry-run mode. `EVENFIELD_CORS_ORIGINS` (comma-separated, default `http://localhost:3000,http://127.0.0.1:3000`) lists the browser origins allowed to call the API, such as the command centre in live mode. With a commercial Open-Meteo key, also point `EVENFIELD_OPEN_METEO_ARCHIVE_URL` / `..._FORECAST_URL` at the `customer-` hosts. Pipeline parameters are typed dataclasses: `FetchConfig` and `EngineConfig`.
 
 ## Data and licensing
 

@@ -1,6 +1,7 @@
 """EvenField AI HTTP API (FastAPI).
 
 Run:  uvicorn evenfield.api.main:app --port 8000      (interactive docs at /docs)
+Browser origins allowed to call it (the command centre in live mode): EVENFIELD_CORS_ORIGINS, comma-separated.
 
 Endpoints (JSON unless noted):
 
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
 from PIL import features
 from pydantic import BaseModel, ConfigDict, Field
@@ -46,7 +48,7 @@ from evenfield.api.whatsapp import (
     verify_signature,
     verify_subscription,
 )
-from evenfield.core.config import PROJECT_ROOT
+from evenfield.core.config import PROJECT_ROOT, get_settings
 from evenfield.core.logging import get_logger
 from evenfield.engine.advisory import advisory_text
 from evenfield.engine.cards import render_card
@@ -110,6 +112,11 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
         description="Sub-field irrigation intelligence for the Indus plains: forecasts, prescriptions, advisories.",
         lifespan=lifespan,
     )
+    # the command centre in live mode runs on its own origin (e.g. http://localhost:3000) and reads the snapshot
+    # and imagery from here, so the browser needs CORS headers; origins come from EVENFIELD_CORS_ORIGINS
+    origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
     def svc(request: Request) -> FieldService:
         return request.app.state.service
@@ -236,11 +243,11 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
         field_id: str,
         body: PrescriptionRequest,
         request: Request,
-        lang: Literal["en", "ur"] = "ur",
+        lang: Literal["en", "ur"] | None = None,
         format: Literal["text", "ssml"] = "text",
     ) -> Response:
-        try:
-            out = await asyncio.to_thread(svc(request).advisory, field_id, body, lang, format)
+        try:  # ?lang= overrides the body's language
+            out = await asyncio.to_thread(svc(request).advisory, field_id, body, lang or body.language, format)
         except (KeyError, FileNotFoundError) as exc:
             raise not_found(exc) from exc
         media = "application/ssml+xml" if format == "ssml" else "text/plain; charset=utf-8"
@@ -248,10 +255,10 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
 
     @app.post("/v1/fields/{field_id}/card.png")
     async def card(
-        field_id: str, body: PrescriptionRequest, request: Request, lang: Literal["en", "ur"] = "ur"
+        field_id: str, body: PrescriptionRequest, request: Request, lang: Literal["en", "ur"] | None = None
     ) -> Response:
-        try:
-            png = await asyncio.to_thread(svc(request).card, field_id, body, lang)
+        try:  # ?lang= overrides the body's language
+            png = await asyncio.to_thread(svc(request).card, field_id, body, lang or body.language)
         except (KeyError, FileNotFoundError) as exc:
             raise not_found(exc) from exc
         return Response(content=png, media_type="image/png")

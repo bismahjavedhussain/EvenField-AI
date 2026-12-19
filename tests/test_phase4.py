@@ -362,6 +362,12 @@ def client(tmp_path):
 
 def test_api_end_to_end(client):
     assert client.get("/health").json()["model_loaded"] is True
+    # the command centre in live mode calls from its own origin: CORS must allow it, and only it
+    ok = client.get("/health", headers={"Origin": "http://localhost:3000"})
+    assert ok.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert (
+        "access-control-allow-origin" not in client.get("/health", headers={"Origin": "https://evil.example"}).headers
+    )
     r = client.post(
         "/v1/fields", json={"name": "Jaranwala pilot", "boundary": PILOT, "crop": "wheat", "district": "Faisalabad"}
     )
@@ -393,6 +399,8 @@ def test_api_end_to_end(client):
         assert "prescription" in rx["scenarios"]["zones"][rx["plan"]["zones"][0]["zone_id"]]
 
     txt = client.post(f"/v1/fields/{fid}/advisory", params={"lang": "ur"}, json={})
+    en_body = client.post(f"/v1/fields/{fid}/advisory", json={"language": "en"})  # body language, no ?lang
+    assert en_body.status_code == 200 and en_body.text.startswith("EvenField irrigation advice")
     assert txt.status_code == 200 and "حصہ" in txt.text
     ssml = client.post(f"/v1/fields/{fid}/advisory", params={"lang": "en", "format": "ssml"}, json={})
     assert ssml.headers["content-type"].startswith("application/ssml+xml")

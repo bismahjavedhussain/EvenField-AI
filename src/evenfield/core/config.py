@@ -43,6 +43,9 @@ class EvenFieldSettings(BaseSettings):
     # ``customer-`` hosts (e.g. https://customer-archive-api.open-meteo.com/v1/archive).
     open_meteo_api_key: SecretStr | None = None
 
+    # Browser origins allowed to call the API (comma-separated), e.g. the command centre in live mode.
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
     max_workers: int = Field(default=8, ge=1, le=64)
     http_timeout_s: float = Field(default=60.0, gt=0)
     http_retries: int = Field(default=5, ge=0, le=20)

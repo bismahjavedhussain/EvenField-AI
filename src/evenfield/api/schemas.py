@@ -127,7 +127,9 @@ class PrescriptionRequest(BaseModel):
     max_gross_mm: float = Field(
         default=75.0, ge=10.0, le=200.0, description="largest depth one flood irrigation applies (Punjab: 75 mm)"
     )
-    language: Literal["en", "ur"] = "en"
+    language: Literal["en", "ur"] = Field(
+        default="ur", description="advisory and card language when the ?lang query parameter is not given"
+    )
 
 
 class WhatsAppSendRequest(BaseModel):
