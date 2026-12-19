@@ -1,6 +1,6 @@
 # v2 build progress
 started: 2026-12-19 17:50 PKT
-current_wp: WP10
+current_wp: WP11
 v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777e788344d1107dd1f87135)    backup_path: D:\EvenField-backups\v1-2026-12-19\
 
 ## Tasks
@@ -57,7 +57,11 @@ v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777
   - The lazily loaded analytics section with six charts, each with an info note, a data table and (where useful) PNG download; charts draw at their measured width.
   - Urdu for every new string; layouts checked at 1366 x 768, 1680 x 1050 and 1920 x 1080; reduced motion respected; no result arithmetic in the browser (D33).
   - Screenshots `docs/assets/v2_default.png`, `v2_compare.png`, `v2_season.png`, `v2_analytics.png`, `v2_urdu.png` and the full page `v2_full.png` (headless Edge, software WebGL).
-- [ ] WP10 technical paper v2, README, model card
+- [x] WP10 technical paper v2, README, model card
+  - `docs/TECHNICAL_PAPER_V2.md`, the README v2 section and the `docs/MODEL_CARD.md` addendum are rendered by `scripts/render_docs.py` from templates in `docs/v2/`: every result is a registry placeholder (205 keys in the paper, listed in its appendix), every default comes from `configs/assumptions.yaml`, and an unresolved key stops the render. `--check` catches a stale document.
+  - Figures from scripts in `docs/v2/figures/`: season replay, policy comparison, sensitivity and scenarios, pilot-week Gantt, held-out coupling (`docs/assets/v2_fig_*.png`).
+  - Facts the paper cites are now recorded by code: B5's candidate costs and the pilot rain by day (`run_pilot_week.py`, also `--record-saved`), B5 against every policy (`season_outputs.py`), and the simulator check against the reanalysis (`verify_v2.py`, `replay.check.*`).
+  - The terminal-value fraction moved into the assumptions file (51 entries); actions of one unit and source are joined across sources (the canal turn is one step in the advisory); the registry lock retries on Windows `PermissionError` (a concurrency test had lost appends under load).
 - [ ] WP11 verify_v2.py, full gate, report, push, draft pull request
 
 ## Gate timings (WP0 baseline)
