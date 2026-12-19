@@ -1,6 +1,6 @@
 # v2 build progress
 started: 2026-12-19 17:50 PKT
-current_wp: done (v2 complete)
+current_wp: done (v2 complete; draft pull request #1, v2 -> main: https://github.com/bismahjavedhussain/EvenField-AI/pull/1)
 v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777e788344d1107dd1f87135)    backup_path: D:\EvenField-backups\v1-2026-12-19\
 
 ## Tasks
