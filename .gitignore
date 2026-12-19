@@ -18,7 +18,7 @@ venv/
 .env.*
 
 # Data and generated artefacts
-data/cache/
+data/
 outputs/
 *.nc
 *.tif

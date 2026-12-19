@@ -4,7 +4,11 @@
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
-> **Status:** Phase 1 of 5 is complete: multi-sensor ingestion plus the sub-field spatial engine. Phases 2–5 are listed in the [Roadmap](#roadmap).
+> **Status:** Phases 1–2 of 5 are complete.
+> - Phase 1: multi-sensor ingestion and the sub-field spatial engine.
+> - Phase 2: a physics-informed, leakage-free dataset of 30 sites in 10 districts, about 266k samples. See its [dataset card](docs/DATASET_CARD.md).
+>
+> Phases 3–5 are listed in the [Roadmap](#roadmap).
 
 ![Phase 1 diagnostic](docs/assets/phase1_diagnostic.png)
 
@@ -97,18 +101,44 @@ FieldAOI ──► MultiSensorFetcher ──► MultiSensorStack ──► Bioph
 | `phase1_report.json` | Full provenance: scene IDs, baselines, tracks, incidence angles, model selection, QA, timings |
 | `phase1_timeseries_*.csv` | Field-level optical and SAR time series (inputs for the Phase 2 dataset builder) |
 
+## Phase 2: physics-informed, leakage-free dataset
+
+![Phase 2 diagnostic](docs/assets/phase2_diagnostic.png)
+
+```bash
+python scripts/fetch_phase2_sites.py --workers 3   # ~2.5 years of S2 + S1 for 30 sites (resumable, cached)
+python scripts/prewarm_weather.py                  # Open-Meteo archive + archived ECMWF forecasts (rate-limit aware)
+python scripts/verify_phase2.py                    # build 30 site cubes + manifest, then run 11 checks and the figure
+```
+
+| Component | What it does | Verified result |
+|---|---|---|
+| Sites | 30 chips of 1.28 km sampled automatically from ESA WorldCover (≥ 85% cropland) in 10 districts across Punjab and Sindh | 30/30 built; 2.0 GB of NetCDF cubes |
+| Time design | Calibration year (Oct 2023–Sep 2024) used *only* for SAR normalisation; dataset window Oct 2024–Apr 2026 (single-platform S1A) | — |
+| FAO-56 | Penman–Monteith ET₀ and VPD, Tables 11/12/17/19/22 for Pakistani wheat, cotton, rice and maize, dual-Kc root-zone balance, ponded rice | Example 18 reproduced (3.880 mm/d); ET₀ vs Open-Meteo r = 0.992, bias −0.06, RMSE 0.30 mm/d over 18,660 site-days; mass balance closes exactly |
+| Satellite Kcb | Density-coefficient method (Allen & Pereira 2009) with fc = 1.26·NDVI − 0.18 | Median r = 0.989 against the published wheat Kcb–NDVI regression. The observed canopy peaks 3–4 weeks after the FAO Table 11 calendar |
+| Crop typing | Phenology rules + S1 transplanting flood + Xiao optical flood signal | Punjab Rabi median wheat share 83%. District patterns are coherent: Okara maize, Sanghar cotton, rice tract rice |
+| Irrigation | Patch-level Bazzi-rule events feeding a "detected" irrigation scenario | FAIS-01 wheat: pre-sowing (Nov), crown-root irrigation (late Dec) and grain fill (Mar–Apr) recovered from radar alone |
+| Forecasts | Archived ECMWF IFS runs at leads 1–7 (Open-Meteo Previous Runs API) | 100% coverage; ET₀ RMSE rises from 0.39 mm/d (lead 1) to 1.14 mm/d (lead 7) |
+| Splits | Hafizabad + Sanghar held out as test; 4 geographically coherent CV folds; Rabi 2025-26 available as a temporal holdout | Min train–test distance 53 km vs a 16 km e-folding length of SSM anomalies with the regional signal removed |
+| Leakage | As-of NDVI, calibration-year SAR references and texture, forecasts issued ≤ t0 | 40/40 random samples pass the causality audit |
+| Samples | Daily anchors × 16 chips | 16,650 site-anchors ≈ 266,400 samples; median 98% have an S1 target within 7 days |
+
 ## Repository layout
 
 ```
 src/evenfield/
   core/        config (EVENFIELD_* env), geometry (FieldAOI), GDAL env, logging
-  ingestion/   multisensor_fetcher, s1_grd_calibration (annotations + GRD fallback), weather (provider interface)
-  physics/     spectral_indices, sar_physics, phenology, spatial_zoning, biophysical_engine
-  viz/         phase1_figure
+  ingestion/   multisensor_fetcher, s1_grd_calibration, weather (archive + archived forecasts), soil (SoilGrids),
+               site_sampler (WorldCover x geoBoundaries), spatial_cv, dataset_config, dataset_builder
+  physics/     spectral_indices, sar_physics, feature_cubes (leakage-aware SAR chain), phenology, crop_typing,
+               fao56_evapotranspiration, spatial_zoning, biophysical_engine
+  viz/         phase1_figure, phase2_figure
   models/ engine/ api/    Phases 3-4
-configs/aoi/   farm polygons            docs/      evidence register, whitepaper (Phase 5)
-scripts/       verify_phase1, check_claim_links         tests/     offline + @network suites
-research/      experiment notes          frontend/  command centre (Phase 5)
+configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)     docs/   evidence register, dataset card, figures
+scripts/       verify_phase1, fetch_phase2_sites, prewarm_weather, verify_phase2, check_claim_links
+tests/         offline suite (90 tests) + @network ingestion test
+research/      open research questions    frontend/  command centre (Phase 5)
 ```
 
 ## Configuration
@@ -128,14 +158,16 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 - SAR soil moisture is a **relative** index (0–1), not volumetric percent. Under dense wheat canopy (NDVI > 0.7) soil visibility falls (τ² ≈ 0.3), and every SAR estimate carries that confidence.
 - Wetting events are **candidates**. Each track revisits every 12 days (the optimum is 2–4 days), and detection weakens under dense canopy.
 - WCM parameters are literature **priors**, fitted on Tunisian and French cereals using σ⁰. Phase 3 makes them learnable.
-- Zones are **in-season**. Multi-season stability is assessed in Phase 2.
+- Phase 2 crop labels are **rule-based** (phenology, S1 flood signature, Xiao optical flood signal) and have not been validated against field surveys.
+- The "detected" water-balance scenario **assumes 75 mm per event**, so deep-percolation estimates depend on that value. Capillary rise is set to zero.
+- Zones are **in-season** and showed **little persistence across seasons** at the pilot farm. Zones from 10 Mar 2025 and 10 Mar 2026 agree at ARI = 0.03, and NDMI-residual pixels correlate at only r = 0.33. Part of the gap is the crop stage on each date (rising canopy vs grain fill). Zoning is therefore recomputed each season; a static variable-rate map would mislead.
 
 ## Roadmap
 
 | Phase | Deliverable |
 |---|---|
-| 1 ✅ | Multi-sensor ingestion and sub-field spatial engine (this release) |
-| 2 | FAO-56 Penman–Monteith ET₀/VPD, Kc curves for wheat, cotton, basmati rice and maize, daily soil-water balance, and a leakage-free multi-district dataset with spatial block CV |
+| 1 ✅ | Multi-sensor ingestion and sub-field spatial engine |
+| 2 ✅ | FAO-56 Penman–Monteith ET₀/VPD, Kc curves for wheat, cotton, basmati rice and maize, daily soil-water balance, and a leakage-free multi-district dataset with spatial block CV |
 | 3 | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
 | 4 | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
 | 5 | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |

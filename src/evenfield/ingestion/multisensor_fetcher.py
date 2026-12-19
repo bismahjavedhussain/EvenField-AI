@@ -257,7 +257,22 @@ def _retryable_load(exc: BaseException) -> bool:
     if _is_access_denied(exc):
         return False
     text = str(exc).lower()
-    return any(s in text for s in ("429", "timed out", "timeout", "connection", "500", "502", "503", "504", "curl"))
+    return any(
+        s in text
+        for s in (
+            "429",
+            "timed out",
+            "timeout",
+            "connection",
+            "500",
+            "502",
+            "503",
+            "504",
+            "curl",
+            "unavailable",
+            "failed to load",
+        )
+    )
 
 
 # =============================================================================== stack container
@@ -446,6 +461,7 @@ class MultiSensorFetcher:
         return [self.fetch(a, target_date, use_cache=use_cache) for a in aois]
 
     # ------------------------------------------------------------------ Sentinel-2
+    @retry(stop=stop_after_attempt(6), wait=wait_exponential(multiplier=3, max=120), reraise=True)
     def search_s2(self, aoi: FieldAOI, start: pd.Timestamp, end: pd.Timestamp) -> list[pystac.Item]:
         search = self.client.search(
             collections=[self.settings.s2_collection],
@@ -462,23 +478,80 @@ class MultiSensorFetcher:
             raise RuntimeError("no Sentinel-2 L2A products found for the field and window")
         return deduped
 
+    LOAD_CHUNK_ITEMS = 40  # bounded per-call duration, so every chunk finishes well inside a fresh SAS token
+
+    @staticmethod
+    def _refresh_tokens_if_short(min_ttl_s: float = 1500.0) -> None:
+        """Drop cached SAS tokens with less than ``min_ttl_s`` left, so the next signing fetches a fresh one."""
+        from planetary_computer import sas
+
+        for key, tok in list(sas.TOKEN_CACHE.items()):
+            if tok.ttl() < min_ttl_s:
+                sas.TOKEN_CACHE.pop(key, None)
+
     @retry(
         retry=retry_if_exception(_retryable_load),
-        stop=stop_after_attempt(4),
-        wait=wait_exponential(multiplier=2, max=60),
+        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=2, max=90),
         reraise=True,
     )
+    def _odc_load_chunk(
+        self, items: list[pystac.Item], bands: tuple[str, ...], geobox: GeoBox, **kw: Any
+    ) -> xr.Dataset:
+        self._refresh_tokens_if_short()
+        try:
+            return odc.stac.load(
+                items,
+                bands=list(bands),
+                geobox=geobox,
+                chunks=None,
+                pool=self.settings.max_workers,
+                patch_url=planetary_computer.sign,
+                fail_on_error=True,
+                **kw,
+            )
+        except Exception as exc:
+            if _is_access_denied(exc) and not getattr(self, "_resigned", False):
+                # Token expired mid-load: clear the cache and re-sign once before treating it as access denial.
+                from planetary_computer import sas
+
+                sas.TOKEN_CACHE.clear()
+                self._resigned = True
+                try:
+                    return odc.stac.load(
+                        items,
+                        bands=list(bands),
+                        geobox=geobox,
+                        chunks=None,
+                        pool=self.settings.max_workers,
+                        patch_url=planetary_computer.sign,
+                        fail_on_error=True,
+                        **kw,
+                    )
+                finally:
+                    self._resigned = False
+            raise
+
     def _odc_load(self, items: list[pystac.Item], bands: tuple[str, ...], geobox: GeoBox, **kw: Any) -> xr.Dataset:
-        return odc.stac.load(
-            items,
-            bands=list(bands),
-            geobox=geobox,
-            chunks=None,
-            pool=self.settings.max_workers,
-            patch_url=planetary_computer.sign,
-            fail_on_error=True,
-            **kw,
-        )
+        """Load in time-ordered chunks (each freshly signed) and concatenate along time."""
+        items = sorted(items, key=lambda i: i.datetime)
+        if len(items) <= self.LOAD_CHUNK_ITEMS:
+            return self._odc_load_chunk(items, bands, geobox, **kw)
+        lon = float(np.mean([shape(i.geometry).centroid.x for i in items[:5]]))
+        groups: dict[pd.Timestamp, list[pystac.Item]] = {}
+        for it in items:  # never split one solar-day group across chunks
+            groups.setdefault(solar_day(pd.Timestamp(it.datetime), lon), []).append(it)
+        chunks, cur = [], []
+        for _day, grp in sorted(groups.items()):
+            if cur and len(cur) + len(grp) > self.LOAD_CHUNK_ITEMS:
+                chunks.append(cur)
+                cur = []
+            cur.extend(grp)
+        if cur:
+            chunks.append(cur)
+        parts = [self._odc_load_chunk(c, bands, geobox, **kw) for c in chunks]
+        parts = [pt.drop_vars("spatial_ref") if "spatial_ref" in pt.coords else pt for pt in parts]
+        return xr.concat(parts, dim="time").sortby("time")
 
     def load_s2(self, items: list[pystac.Item], geobox: GeoBox, aoi: FieldAOI, field_mask: np.ndarray) -> xr.Dataset:
         cfg = self.config
@@ -573,6 +646,7 @@ class MultiSensorFetcher:
         return ds
 
     # ------------------------------------------------------------------ Sentinel-1
+    @retry(stop=stop_after_attempt(6), wait=wait_exponential(multiplier=3, max=120), reraise=True)
     def search_s1(self, aoi: FieldAOI, start: pd.Timestamp, end: pd.Timestamp, collection: str) -> list[pystac.Item]:
         search = self.client.search(
             collections=[collection],

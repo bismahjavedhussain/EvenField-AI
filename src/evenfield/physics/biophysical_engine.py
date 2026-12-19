@@ -35,6 +35,7 @@ from evenfield.core.logging import get_logger
 from evenfield.ingestion.multisensor_fetcher import S2_REFLECTANCE_BANDS, MultiSensorStack
 from evenfield.ingestion.weather import OpenMeteoProvider, WeatherProvider
 from evenfield.physics import spatial_zoning as zoning
+from evenfield.physics.feature_cubes import ndmi_residual, sar_feature_cubes
 from evenfield.physics.phenology import Phenology, extract_phenology, whittaker_smooth
 from evenfield.physics.sar_physics import (
     WaterCloudParams,
@@ -44,16 +45,10 @@ from evenfield.physics.sar_physics import (
     detect_wetting_events,
     du_lq_analogue,
     dual_pol_rvi,
-    estimate_enl,
-    estimate_incidence_slope,
     gamma0_to_sigma0,
-    lee_filter,
     nan_uniform_filter,
-    normalize_incidence,
-    quegan_yu_filter,
     relative_wetting_map,
     to_db,
-    water_cloud_inversion,
 )
 from evenfield.physics.spectral_indices import INDEX_SPECS, compute_all
 
@@ -269,20 +264,6 @@ def _nanmedian(a: np.ndarray) -> float:
     return float(np.median(a)) if a.size else float("nan")
 
 
-def _per_pixel_interp(t_obs: np.ndarray, cube: np.ndarray, t_query: np.ndarray) -> np.ndarray:
-    """Linear interpolation in time, per pixel, over each pixel's valid observations (nearest beyond ends)."""
-    out = np.full((len(t_query), *cube.shape[1:]), np.nan, dtype=np.float32)
-    flat = cube.reshape(cube.shape[0], -1)
-    res = out.reshape(len(t_query), -1)
-    for j in range(flat.shape[1]):
-        ok = np.isfinite(flat[:, j])
-        if ok.sum() >= 2:
-            res[:, j] = np.interp(t_query, t_obs[ok], flat[ok, j])
-        elif ok.sum() == 1:
-            res[:, j] = flat[ok, j][0]
-    return out
-
-
 def _per_pixel_slope(t_days: np.ndarray, cube: np.ndarray, min_obs: int = 3) -> np.ndarray:
     """OLS slope per pixel along time (units per day), ignoring NaNs."""
     y = cube.astype(np.float64)
@@ -300,16 +281,7 @@ def _per_pixel_slope(t_days: np.ndarray, cube: np.ndarray, min_obs: int = 3) -> 
     return slope.astype(np.float32)
 
 
-def _ndmi_residual(ndmi: np.ndarray, msavi: np.ndarray, mask: np.ndarray, min_px: int = 50) -> np.ndarray:
-    """Residual of NDMI after an OLS fit on MSAVI2 across field pixels (canopy water beyond biomass)."""
-    sel = mask & np.isfinite(ndmi) & np.isfinite(msavi)
-    out = np.full(ndmi.shape, np.nan, dtype=np.float32)
-    if sel.sum() < min_px:
-        return out
-    b, a = np.polyfit(msavi[sel].astype(np.float64), ndmi[sel].astype(np.float64), 1)
-    ok = np.isfinite(ndmi) & np.isfinite(msavi)
-    out[ok] = (ndmi[ok] - (a + b * msavi[ok])).astype(np.float32)
-    return out
+_ndmi_residual = ndmi_residual  # shared implementation (feature_cubes)
 
 
 class BiophysicalEngine:
@@ -544,71 +516,12 @@ class BiophysicalEngine:
         rain: pd.Series,
     ) -> dict[str, Any]:
         cfg = self.config
-        tracks = sar["track"].values.astype(int)
-        theta = sar["incidence_deg"].values.astype(float)
-        vv = sar["vv"].values.astype(np.float32)
-        vh = sar["vh"].values.astype(np.float32)
-        n_t = len(times_s)
-        t_obs = ((times_o - T) / pd.Timedelta(days=1)).to_numpy()
-        t_q = ((times_s - T) / pd.Timedelta(days=1)).to_numpy()
-        ndvi_s = _per_pixel_interp(t_obs, ndvi_cube, t_q)
-        # np.interp holds the nearest observation beyond the optical record's ends, keeping WCM defined.
-        vv_f = np.full_like(vv, np.nan)
-        vh_f = np.full_like(vh, np.nan)
-        soil_db = np.full_like(vv, np.nan)
-        tau2 = np.full_like(vv, np.nan)
-        in_dom = np.zeros(vv.shape, dtype=bool)
-        track_info: dict[str, Any] = {}
-        track_mean_db: dict[int, np.ndarray] = {}
-        for trk in np.unique(tracks):
-            sel = np.where(tracks == trk)[0]
-            q_vv = quegan_yu_filter(vv[sel], cfg.quegan_window)
-            q_vh = quegan_yu_filter(vh[sel], cfg.quegan_window)
-            enl_samples = [
-                estimate_enl(q_vv[i], mask=interior | context) for i in range(0, len(sel), max(1, len(sel) // 8))
-            ]
-            enl = float(np.nanmedian(enl_samples)) if np.isfinite(enl_samples).any() else 4.4
-            enl = float(np.clip(enl, 4.4, 4.4 * len(sel)))
-            for j, i in enumerate(sel):
-                vv_f[i] = lee_filter(q_vv[j], cfg.lee_window, enl)
-                vh_f[i] = lee_filter(q_vh[j], cfg.lee_window, enl)
-            th = float(theta[sel][0])
-            wcm = water_cloud_inversion(gamma0_to_sigma0(vv_f[sel], th), ndvi_s[sel], th, cfg.wcm)
-            soil_db[sel] = to_db(wcm.sigma0_soil)
-            tau2[sel] = wcm.tau2
-            in_dom[sel] = wcm.in_domain
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", RuntimeWarning)
-                track_mean_db[int(trk)] = np.nanmean(soil_db[sel], axis=0)
-            track_info[str(int(trk))] = {
-                "incidence_deg": round(th, 2),
-                "n": len(sel),
-                "enl_after_temporal_filter": round(enl, 1),
-                "wcm_in_domain": bool(cfg.wcm.theta_min_deg <= th <= cfg.wcm.theta_max_deg),
-                "wcm_unrecoverable_fraction": _r(
-                    np.mean(~np.isfinite(soil_db[sel][:, interior]) & np.isfinite(vv[sel][:, interior]))
-                ),
-            }
-        # ---- incidence normalisation and merge
-        uniq = sorted(track_mean_db)
-        if len(uniq) >= 2:
-            slope = estimate_incidence_slope(
-                [track_mean_db[t] for t in uniq], [float(theta[tracks == t][0]) for t in uniq], mask=interior
-            )
-            beta = slope.beta
-            beta_meta = {
-                "field_median_db_per_deg": _r(slope.field_median),
-                "theta_span_deg": round(slope.theta_span_deg, 2),
-                "method": "per-pixel OLS of temporal-mean soil backscatter vs incidence across tracks (smoothed, bounded)",
-            }
-        else:
-            beta = np.zeros(vv.shape[1:], dtype=np.float32)
-            beta_meta = {"field_median_db_per_deg": None, "method": "single track: no normalisation needed"}
-        soil40 = np.stack(
-            [normalize_incidence(soil_db[i], float(theta[i]), beta, cfg.theta_ref_deg) for i in range(n_t)]
-        )
-        cd = change_detection_ssm(soil40, cfg.cd_p_dry, cfg.cd_p_wet, cfg.cd_min_sensitivity_db, cfg.cd_min_obs)
-        ssm = cd.ssm
+        cubes = sar_feature_cubes(sar, times_o, ndvi_cube, interior, context, T, cfg)
+        tracks, theta, n_t = cubes.tracks, cubes.theta, len(times_s)
+        vv_f, vh_f, soil_db, tau2, in_dom = cubes.vv_f, cubes.vh_f, cubes.soil_db, cubes.tau2, cubes.in_domain
+        soil40, cd, ssm, ndvi_s = cubes.soil40, cubes.cd, cubes.ssm, cubes.ndvi_at_sar
+        beta, beta_meta, track_info = cubes.beta, cubes.beta_meta, cubes.track_info
+        uniq = sorted({int(t) for t in tracks})
         # ---- per-track change detection as an internal consistency check
         ssm_track = np.full_like(ssm, np.nan)
         for trk in uniq:

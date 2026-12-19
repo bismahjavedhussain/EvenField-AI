@@ -22,6 +22,7 @@ and parameters below were verified against the cited sources (docs/PROBLEM_AND_C
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import asdict, dataclass, field
 from itertools import pairwise
 
@@ -68,12 +69,14 @@ def local_mean_var(img: np.ndarray, size: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 # --------------------------------------------------------------------------- speckle filtering
-def quegan_yu_filter(stack: np.ndarray, window: int = 7) -> np.ndarray:
+def quegan_yu_filter(stack: np.ndarray, window: int = 7, reference: np.ndarray | None = None) -> np.ndarray:
     """Multi-temporal speckle filter for a single-geometry (single track) intensity stack.
 
     ``stack`` is (T, Y, X) linear intensity with NaN for missing data. Each output image keeps its
     own local mean E[I_i] and borrows texture from the temporal average of normalized intensities.
-    It assumes spatial patterns are stable over time.
+    It assumes spatial patterns are stable over time. With ``reference`` (boolean over T) the texture
+    term is averaged over those dates only (e.g. a calibration year), so no future image enters any
+    output: the causal, leakage-free variant used for training datasets.
     """
     data = np.asarray(stack, dtype=np.float32)
     if data.ndim != 3:
@@ -81,8 +84,10 @@ def quegan_yu_filter(stack: np.ndarray, window: int = 7) -> np.ndarray:
     local = nan_uniform_filter(data, window)
     ratio = np.full(data.shape, np.nan, dtype=np.float32)
     np.divide(data, local, out=ratio, where=np.isfinite(local) & (local > 0))
-    with np.errstate(invalid="ignore"):
-        mean_ratio = np.nanmean(ratio, axis=0)
+    use = ratio if reference is None else ratio[np.asarray(reference, dtype=bool)]
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        mean_ratio = np.nanmean(use, axis=0)
     out = local * mean_ratio[None, :, :]
     out[~np.isfinite(data)] = np.nan
     return out.astype(np.float32)
@@ -243,13 +248,20 @@ def change_detection_ssm(
     p_wet: float = 90.0,
     min_sensitivity_db: float = 1.2,
     min_obs: int = 20,
+    reference: np.ndarray | None = None,
 ) -> ChangeDetection:
-    """Relative SSM = (sigma - dry) / (wet - dry), clipped to [0, 1], per pixel."""
+    """Relative SSM = (sigma - dry) / (wet - dry), clipped to [0, 1], per pixel.
+
+    With ``reference`` (boolean over T) the dry/wet references come from those dates only (a
+    calibration period), so normalisation never uses information from the period being predicted.
+    """
     s = np.asarray(series_db, dtype=np.float32)
-    n_obs = np.isfinite(s).sum(axis=0)
-    with np.errstate(invalid="ignore"):
-        dry = np.nanpercentile(s, p_dry, axis=0).astype(np.float32)
-        wet = np.nanpercentile(s, p_wet, axis=0).astype(np.float32)
+    ref = s if reference is None else s[np.asarray(reference, dtype=bool)]
+    n_obs = np.isfinite(ref).sum(axis=0)
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        dry = np.nanpercentile(ref, p_dry, axis=0).astype(np.float32)
+        wet = np.nanpercentile(ref, p_wet, axis=0).astype(np.float32)
     sens = (wet - dry).astype(np.float32)
     sensitive = np.isfinite(sens) & (sens >= min_sensitivity_db) & (n_obs >= min_obs)
     ssm = np.full(s.shape, np.nan, dtype=np.float32)

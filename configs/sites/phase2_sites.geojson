@@ -1,0 +1,1296 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "FAIS-01",
+    "district": "Faisalabad",
+    "province": "Punjab",
+    "lon": 73.360517,
+    "lat": 31.125257,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.999,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "FAIS-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.3673262,
+       31.1195702
+      ],
+      [
+       73.3671285,
+       31.131115
+      ],
+      [
+       73.3537077,
+       31.1309442
+      ],
+      [
+       73.3539071,
+       31.1193994
+      ],
+      [
+       73.3673262,
+       31.1195702
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "FAIS-02",
+    "district": "Faisalabad",
+    "province": "Punjab",
+    "lon": 73.200792,
+    "lat": 31.053844,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9932,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "FAIS-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2076048,
+       31.0481654
+      ],
+      [
+       73.2073883,
+       31.0597094
+      ],
+      [
+       73.1939787,
+       31.0595223
+      ],
+      [
+       73.1941968,
+       31.0479784
+      ],
+      [
+       73.2076048,
+       31.0481654
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "FAIS-03",
+    "district": "Faisalabad",
+    "province": "Punjab",
+    "lon": 73.573173,
+    "lat": 31.266361,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9863,
+    "builtup_fraction": 0.0029,
+    "water_fraction": 0.0,
+    "name": "FAIS-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.57998,
+       31.2606625
+      ],
+      [
+       73.5798071,
+       31.2722082
+      ],
+      [
+       73.566365,
+       31.2720589
+      ],
+      [
+       73.5665396,
+       31.2605133
+      ],
+      [
+       73.57998,
+       31.2606625
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SARG-01",
+    "district": "Sargodha",
+    "province": "Punjab",
+    "lon": 72.375592,
+    "lat": 31.794342,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9824,
+    "builtup_fraction": 0.001,
+    "water_fraction": 0.0,
+    "name": "SARG-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.3825084,
+       31.7887128
+      ],
+      [
+       72.382183,
+       31.800249
+      ],
+      [
+       72.3686751,
+       31.7999704
+      ],
+      [
+       72.3690021,
+       31.7884343
+      ],
+      [
+       72.3825084,
+       31.7887128
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SARG-02",
+    "district": "Sargodha",
+    "province": "Punjab",
+    "lon": 72.943404,
+    "lat": 32.393555,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9805,
+    "builtup_fraction": 0.0039,
+    "water_fraction": 0.0,
+    "name": "SARG-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.9503348,
+       32.3878955
+      ],
+      [
+       72.950074,
+       32.3994353
+      ],
+      [
+       72.9364721,
+       32.3992133
+      ],
+      [
+       72.9367346,
+       32.3876736
+      ],
+      [
+       72.9503348,
+       32.3878955
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SARG-03",
+    "district": "Sargodha",
+    "province": "Punjab",
+    "lon": 72.898307,
+    "lat": 31.988764,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9805,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SARG-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.9052088,
+       31.9831057
+      ],
+      [
+       72.9049464,
+       31.9946459
+      ],
+      [
+       72.891405,
+       31.9944215
+      ],
+      [
+       72.891669,
+       31.9828814
+      ],
+      [
+       72.9052088,
+       31.9831057
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "OKAR-01",
+    "district": "Okara",
+    "province": "Punjab",
+    "lon": 73.690691,
+    "lat": 30.536811,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "OKAR-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.697438,
+       30.5311038
+      ],
+      [
+       73.6972838,
+       30.5426514
+      ],
+      [
+       73.6839427,
+       30.5425172
+      ],
+      [
+       73.6840984,
+       30.5309697
+      ],
+      [
+       73.697438,
+       30.5311038
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "OKAR-02",
+    "district": "Okara",
+    "province": "Punjab",
+    "lon": 73.740913,
+    "lat": 30.779835,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.998,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "OKAR-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7476748,
+       30.7741257
+      ],
+      [
+       73.7475252,
+       30.7856731
+      ],
+      [
+       73.7341504,
+       30.7855432
+      ],
+      [
+       73.7343016,
+       30.7739959
+      ],
+      [
+       73.7476748,
+       30.7741257
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "OKAR-03",
+    "district": "Okara",
+    "province": "Punjab",
+    "lon": 73.5833,
+    "lat": 30.581882,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9971,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "OKAR-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.5900565,
+       30.5761811
+      ],
+      [
+       73.5898893,
+       30.587728
+      ],
+      [
+       73.5765426,
+       30.5875827
+      ],
+      [
+       73.5767113,
+       30.5760358
+      ],
+      [
+       73.5900565,
+       30.5761811
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SAHI-01",
+    "district": "Sahiwal",
+    "province": "Punjab",
+    "lon": 73.090917,
+    "lat": 30.507027,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9971,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SAHI-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0976955,
+       30.5013527
+      ],
+      [
+       73.0974707,
+       30.512897
+      ],
+      [
+       73.0841375,
+       30.5127016
+      ],
+      [
+       73.0843639,
+       30.5011574
+      ],
+      [
+       73.0976955,
+       30.5013527
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SAHI-02",
+    "district": "Sahiwal",
+    "province": "Punjab",
+    "lon": 72.507079,
+    "lat": 30.393257,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9951,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SAHI-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.5138807,
+       30.3876136
+      ],
+      [
+       72.5135883,
+       30.3991535
+      ],
+      [
+       72.5002759,
+       30.3988993
+      ],
+      [
+       72.5005699,
+       30.3873595
+      ],
+      [
+       72.5138807,
+       30.3876136
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SAHI-03",
+    "district": "Sahiwal",
+    "province": "Punjab",
+    "lon": 72.917608,
+    "lat": 30.504373,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9951,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SAHI-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.9243957,
+       30.4987077
+      ],
+      [
+       72.9241504,
+       30.5102507
+      ],
+      [
+       72.9108191,
+       30.5100376
+      ],
+      [
+       72.9110659,
+       30.4984947
+      ],
+      [
+       72.9243957,
+       30.4987077
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SHEI-01",
+    "district": "Sheikhpura",
+    "province": "Punjab",
+    "lon": 74.605362,
+    "lat": 31.989682,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SHEI-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.6121608,
+       31.9839287
+      ],
+      [
+       74.6121122,
+       31.9954764
+      ],
+      [
+       74.5985618,
+       31.9954342
+      ],
+      [
+       74.5986121,
+       31.9838866
+      ],
+      [
+       74.6121608,
+       31.9839287
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SHEI-02",
+    "district": "Sheikhpura",
+    "province": "Punjab",
+    "lon": 74.201087,
+    "lat": 31.733732,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SHEI-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.2078914,
+       31.7280001
+      ],
+      [
+       74.2077931,
+       31.7395474
+      ],
+      [
+       74.1942811,
+       31.7394627
+      ],
+      [
+       74.1943811,
+       31.7279155
+      ],
+      [
+       74.2078914,
+       31.7280001
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SHEI-03",
+    "district": "Sheikhpura",
+    "province": "Punjab",
+    "lon": 74.47053,
+    "lat": 31.873712,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SHEI-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.4773289,
+       31.8679666
+      ],
+      [
+       74.4772637,
+       31.8795143
+      ],
+      [
+       74.4637306,
+       31.8794579
+      ],
+      [
+       74.4637975,
+       31.8679103
+      ],
+      [
+       74.4773289,
+       31.8679666
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "HAFI-01",
+    "district": "Hafizabad",
+    "province": "Punjab",
+    "lon": 73.73802,
+    "lat": 32.003866,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "HAFI-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7448731,
+       31.9981607
+      ],
+      [
+       73.7447158,
+       32.0097058
+      ],
+      [
+       73.7311663,
+       32.009571
+      ],
+      [
+       73.7313253,
+       31.9980259
+      ],
+      [
+       73.7448731,
+       31.9981607
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "HAFI-02",
+    "district": "Hafizabad",
+    "province": "Punjab",
+    "lon": 73.518088,
+    "lat": 32.19777,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "HAFI-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.5249692,
+       32.1920776
+      ],
+      [
+       73.5247829,
+       32.2036214
+      ],
+      [
+       73.511206,
+       32.2034622
+      ],
+      [
+       73.511394,
+       32.1919186
+      ],
+      [
+       73.5249692,
+       32.1920776
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "HAFI-03",
+    "district": "Hafizabad",
+    "province": "Punjab",
+    "lon": 73.616952,
+    "lat": 31.944871,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "HAFI-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6238078,
+       31.9391726
+      ],
+      [
+       73.6236357,
+       31.9507173
+      ],
+      [
+       73.6100955,
+       31.9505698
+      ],
+      [
+       73.6102693,
+       31.9390252
+      ],
+      [
+       73.6238078,
+       31.9391726
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "VIHA-01",
+    "district": "Vihari",
+    "province": "Punjab",
+    "lon": 72.789773,
+    "lat": 30.259788,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "VIHA-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.7965501,
+       30.2541293
+      ],
+      [
+       72.7962923,
+       30.2656717
+      ],
+      [
+       72.7829952,
+       30.2654472
+      ],
+      [
+       72.7832546,
+       30.2539048
+      ],
+      [
+       72.7965501,
+       30.2541293
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "VIHA-02",
+    "district": "Vihari",
+    "province": "Punjab",
+    "lon": 71.986731,
+    "lat": 29.989813,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "VIHA-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       71.9935311,
+       29.9841973
+      ],
+      [
+       71.9931832,
+       29.9957328
+      ],
+      [
+       71.9799308,
+       29.9954292
+      ],
+      [
+       71.9802802,
+       29.9838938
+      ],
+      [
+       71.9935311,
+       29.9841973
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "VIHA-03",
+    "district": "Vihari",
+    "province": "Punjab",
+    "lon": 72.162298,
+    "lat": 29.878273,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "VIHA-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.169081,
+       29.8726465
+      ],
+      [
+       72.1687548,
+       29.8841841
+      ],
+      [
+       72.1555151,
+       29.8838991
+      ],
+      [
+       72.1558427,
+       29.8723617
+      ],
+      [
+       72.169081,
+       29.8726465
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "BAHA-01",
+    "district": "Bahawalnagar",
+    "province": "Punjab",
+    "lon": 73.642872,
+    "lat": 30.135344,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "BAHA-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6495933,
+       30.1296381
+      ],
+      [
+       73.6494361,
+       30.1411861
+      ],
+      [
+       73.6361495,
+       30.1410487
+      ],
+      [
+       73.6363083,
+       30.1295008
+      ],
+      [
+       73.6495933,
+       30.1296381
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "BAHA-02",
+    "district": "Bahawalnagar",
+    "province": "Punjab",
+    "lon": 73.695408,
+    "lat": 30.182075,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "BAHA-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.7021295,
+       30.1763669
+      ],
+      [
+       73.701978,
+       30.1879152
+      ],
+      [
+       73.6886849,
+       30.1877829
+      ],
+      [
+       73.6888379,
+       30.1762348
+      ],
+      [
+       73.7021295,
+       30.1763669
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "BAHA-03",
+    "district": "Bahawalnagar",
+    "province": "Punjab",
+    "lon": 73.052555,
+    "lat": 29.746821,
+    "utm_epsg": 32643,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "BAHA-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0592818,
+       29.741146
+      ],
+      [
+       73.0590594,
+       29.7526913
+      ],
+      [
+       73.0458283,
+       29.7524965
+      ],
+      [
+       73.0460523,
+       29.7409513
+      ],
+      [
+       73.0592818,
+       29.741146
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SANG-01",
+    "district": "Sanghar",
+    "province": "Sindh",
+    "lon": 68.614683,
+    "lat": 26.005592,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SANG-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.6210965,
+       25.9998302
+      ],
+      [
+       68.6210595,
+       26.0113882
+      ],
+      [
+       68.6082684,
+       26.0113541
+      ],
+      [
+       68.6083068,
+       25.9997961
+      ],
+      [
+       68.6210965,
+       25.9998302
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SANG-02",
+    "district": "Sanghar",
+    "province": "Sindh",
+    "lon": 68.524825,
+    "lat": 26.08623,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.999,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SANG-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.5312472,
+       26.0804723
+      ],
+      [
+       68.5312012,
+       26.09203
+      ],
+      [
+       68.5184016,
+       26.0919879
+      ],
+      [
+       68.5184489,
+       26.0804302
+      ],
+      [
+       68.5312472,
+       26.0804723
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "SANG-03",
+    "district": "Sanghar",
+    "province": "Sindh",
+    "lon": 68.703955,
+    "lat": 26.109825,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 0.9971,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "SANG-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.7103699,
+       26.104059
+      ],
+      [
+       68.7103414,
+       26.1156169
+      ],
+      [
+       68.6975389,
+       26.1155906
+      ],
+      [
+       68.6975687,
+       26.1040327
+      ],
+      [
+       68.7103699,
+       26.104059
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "QAMB-01",
+    "district": "Qambar Shahdadkot",
+    "province": "Sindh",
+    "lon": 67.834687,
+    "lat": 27.254489,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "QAMB-01"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.8412107,
+       27.2487655
+      ],
+      [
+       67.841091,
+       27.2603193
+      ],
+      [
+       67.8281625,
+       27.2602117
+      ],
+      [
+       67.8282836,
+       27.2486579
+      ],
+      [
+       67.8412107,
+       27.2487655
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "QAMB-02",
+    "district": "Qambar Shahdadkot",
+    "province": "Sindh",
+    "lon": 67.971966,
+    "lat": 27.787079,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "QAMB-02"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.9785151,
+       27.7813505
+      ],
+      [
+       67.9784072,
+       27.7929039
+      ],
+      [
+       67.9654156,
+       27.7928072
+      ],
+      [
+       67.965525,
+       27.7812538
+      ],
+      [
+       67.9785151,
+       27.7813505
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "site_id": "QAMB-03",
+    "district": "Qambar Shahdadkot",
+    "province": "Sindh",
+    "lon": 67.923398,
+    "lat": 27.440077,
+    "utm_epsg": 32642,
+    "chip_m": 1280.0,
+    "cropland_fraction": 1.0,
+    "builtup_fraction": 0.0,
+    "water_fraction": 0.0,
+    "name": "QAMB-03"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.9299281,
+       27.4343496
+      ],
+      [
+       67.9298167,
+       27.4459035
+      ],
+      [
+       67.9168662,
+       27.4458034
+      ],
+      [
+       67.916979,
+       27.4342496
+      ],
+      [
+       67.9299281,
+       27.4343496
+      ]
+     ]
+    ]
+   }
+  }
+ ],
+ "evenfield_method": "WorldCover 2021 v200 cropland >= 85%, built-up <= 4%, water <= 2%, >= 2 km inside district, >= 6 km apart; geoBoundaries PAK ADM2 districts"
+}
