@@ -163,7 +163,9 @@ def sar_feature_cubes(
         beta_meta = {
             "field_median_db_per_deg": round(slope.field_median, 4) if np.isfinite(slope.field_median) else None,
             "theta_span_deg": round(slope.theta_span_deg, 2),
-            "method": "per-pixel OLS of temporal-mean soil backscatter vs incidence across tracks (smoothed, bounded)",
+            "fallback_prior_used": slope.fallback_used,
+            "method": "per-pixel OLS of temporal-mean soil backscatter vs incidence across tracks (smoothed, bounded); "
+            "prior slope where the incidence span cannot resolve it",
             "estimated_on": "calibration period" if ref is not None else "full record",
         }
     else:

@@ -14,7 +14,7 @@ The dataset trains and evaluates models that forecast sub-field crop water stres
   - **Calibration year**, 2023-10-01 to 2024-09-30: used only to fit SAR normalisation.
   - **Dataset window**, 2024-10-01 to 2026-04-15: Rabi 2024-25, Kharif 2025 and Rabi 2025-26.
   - The record stops before Sentinel-1D entered operations on 17 Apr 2026, so the radar comes from one platform throughout.
-- **Samples:** one per (site, chip, anchor t0). Anchors are Sentinel-1 acquisition days with a 7-day horizon inside the window. Each 128 px chip interior holds 4 × 4 = 16 chips of 32 × 32 px.
+- **Samples:** one per (site, chip, anchor t0). Anchors are daily (one advisory per day), each with a 7-day horizon inside the window. Each 128 px chip interior holds 4 × 4 = 16 chips of 32 × 32 px.
 
 ### Per-site cube schema (`data/phase2/sites/<site>.nc`, NetCDF4 groups)
 

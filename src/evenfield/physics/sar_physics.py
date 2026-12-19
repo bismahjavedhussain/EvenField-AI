@@ -181,6 +181,11 @@ def water_cloud_inversion(
 
 # --------------------------------------------------------------------------- incidence normalisation
 BETA_BOUNDS_DB_PER_DEG = (-0.35, 0.0)  # prior physical range for C-band backscatter slope over land
+# Fallback slope when the tracks' incidence angles are too close to resolve beta (e.g. two tracks 0.5 deg apart):
+# the Phase 1 pilot's measured field median (-0.1106 dB/deg, 3 tracks spanning 11.6 deg). With such a small span
+# the choice barely matters: track-to-track offsets stay < 0.2 dB and the common shift to theta_ref cancels in
+# change detection, whose dry/wet references are percentiles of the same normalised series.
+BETA_PRIOR_DB_PER_DEG = -0.11
 
 
 @dataclass
@@ -189,6 +194,7 @@ class IncidenceSlope:
     field_median: float
     n_tracks: int
     theta_span_deg: float
+    fallback_used: bool = False
 
 
 def estimate_incidence_slope(
@@ -197,6 +203,7 @@ def estimate_incidence_slope(
     smooth_px: int = 5,
     bounds: tuple[float, float] = BETA_BOUNDS_DB_PER_DEG,
     mask: np.ndarray | None = None,
+    fallback_db_per_deg: float = BETA_PRIOR_DB_PER_DEG,
 ) -> IncidenceSlope:
     """Per-pixel OLS slope of temporal-mean backscatter (dB) against incidence across tracks.
 
@@ -221,8 +228,13 @@ def estimate_incidence_slope(
     beta = np.clip(beta, bounds[0], bounds[1]).astype(np.float32)
     sel = np.isfinite(beta) & (mask if mask is not None else True)
     field_median = float(np.nanmedian(beta[sel])) if np.any(sel) else float("nan")
+    fallback = not np.isfinite(field_median)
+    if fallback:  # incidence span too small to resolve the slope anywhere: use the prior slope
+        field_median = fallback_db_per_deg
     beta = np.where(np.isfinite(beta), beta, field_median).astype(np.float32)
-    return IncidenceSlope(beta, field_median, len(track_mean_db), float(np.ptp(np.asarray(track_theta_deg))))
+    return IncidenceSlope(
+        beta, field_median, len(track_mean_db), float(np.ptp(np.asarray(track_theta_deg))), fallback_used=fallback
+    )
 
 
 def normalize_incidence(

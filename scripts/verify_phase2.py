@@ -152,6 +152,24 @@ def run_checks(manifest: dict, cfg: DatasetConfig, rng: np.random.Generator) -> 
         )
     )
 
+    # the radar target itself must exist: acquisitions alone do not guarantee a retrievable SSM
+    ssm_fin = {}
+    for s in sites:
+        with (
+            xr.open_dataset(PROJECT_ROOT / s["path"], group="sar", engine="h5netcdf") as sar,
+            xr.open_dataset(PROJECT_ROOT / s["path"], group="static", engine="h5netcdf") as st,
+        ):
+            interior = st["chip_mask"].values.astype(bool)
+            ssm_fin[s["site_id"]] = float(np.isfinite(sar["ssm"].values[:, interior].astype(np.float32)).mean())
+    worst = min(ssm_fin, key=ssm_fin.get)
+    checks.append(
+        (
+            "Relative SSM retrieved at every site (≥ 80 % of interior pixel-acquisitions)",
+            min(ssm_fin.values()) >= 0.8,
+            f"min {ssm_fin[worst]:.0%} ({worst}) / median {np.median(list(ssm_fin.values())):.0%}",
+        )
+    )
+
     punjab = [s["crop_share"]["rabi-2024"]["wheat"] for s in sites if s["province"] == "Punjab"]
     checks.append(
         (

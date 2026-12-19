@@ -4,11 +4,12 @@
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
-> **Status:** Phases 1–2 of 5 are complete.
+> **Status:** Phases 1–3 of 5 are complete.
 > - Phase 1: multi-sensor ingestion and the sub-field spatial engine.
 > - Phase 2: a physics-informed, leakage-free dataset of 30 sites in 10 districts, about 266k samples. See its [dataset card](docs/DATASET_CARD.md).
+> - Phase 3: ST-FusionNet, a physics-informed spatiotemporal fusion transformer with conformally calibrated 7-day forecasts. See its [model card](docs/MODEL_CARD.md).
 >
-> Phases 3–5 are listed in the [Roadmap](#roadmap).
+> Phases 4–5 are listed in the [Roadmap](#roadmap).
 
 ![Phase 1 diagnostic](docs/assets/phase1_diagnostic.png)
 
@@ -120,9 +121,84 @@ python scripts/verify_phase2.py                    # build 30 site cubes + manif
 | Crop typing | Phenology rules + S1 transplanting flood + Xiao optical flood signal | Punjab Rabi median wheat share 83%. District patterns are coherent: Okara maize, Sanghar cotton, rice tract rice |
 | Irrigation | Patch-level Bazzi-rule events feeding a "detected" irrigation scenario | FAIS-01 wheat: pre-sowing (Nov), crown-root irrigation (late Dec) and grain fill (Mar–Apr) recovered from radar alone |
 | Forecasts | Archived ECMWF IFS runs at leads 1–7 (Open-Meteo Previous Runs API) | 100% coverage; ET₀ RMSE rises from 0.39 mm/d (lead 1) to 1.14 mm/d (lead 7) |
-| Splits | Hafizabad + Sanghar held out as test; 4 geographically coherent CV folds; Rabi 2025-26 available as a temporal holdout | Min train–test distance 53 km vs a 16 km e-folding length of SSM anomalies with the regional signal removed |
+| Splits | Hafizabad + Sanghar held out as test; 4 geographically coherent CV folds; Rabi 2025-26 available as a temporal holdout | Min train–test distance 53 km vs a 17 km e-folding length of SSM anomalies with the regional signal removed |
 | Leakage | As-of NDVI, calibration-year SAR references and texture, forecasts issued ≤ t0 | 40/40 random samples pass the causality audit |
 | Samples | Daily anchors × 16 chips | 16,650 site-anchors ≈ 266,400 samples; median 98% have an S1 target within 7 days |
+
+## Phase 3: physics-informed spatiotemporal fusion transformer
+
+![Phase 3 diagnostic](docs/assets/phase3_diagnostic.png)
+
+```bash
+python scripts/extract_clay_embeddings.py        # frozen Clay v1.5 embeddings (checkpoint SHA-256 verified; cached)
+python scripts/verify_phase3.py                  # tensor store, 6-variant ablation, baselines, conformal calibration, figures, checks
+python -m evenfield.models.train_and_ablate --variants pi_fusion --cross-conformal      # 4 fold models, calibration over 8 districts
+python -m evenfield.models.train_and_ablate --variants pi_fusion --protocol spatiotemporal --no-baselines
+python scripts/compare_holdout_windows.py         # spatial-protocol model on the same Rabi 2025-26 test cells
+```
+
+ST-FusionNet ([src/evenfield/models/st_fusion_net.py](src/evenfield/models/st_fusion_net.py), 319,549 parameters) forecasts, for every 40 m patch and each of the next 7 days, seven quantiles (5–95 %) of three quantities:
+
+- Sentinel-1 relative surface soil moisture (SSM);
+- the Sentinel-2 NDMI residual (canopy water beyond what biomass explains);
+- FAO-56 root-zone depletion.
+
+It also outputs the fluxes behind that depletion: actual ET, drainage, capillary rise, and the irrigation implied by the trajectory.
+
+- **Continuous-time multi-sensor encoder.** Irregular Sentinel-2, Sentinel-1 and daily FAO-56 tokens are merged per patch with learnable Fourier encodings of each observation's age, so there is no resampling or gap-filling. Radar tokens pass through a differentiable Water Cloud Model whose A and B start at the Baghdadi et al. priors and are learned.
+- **Spatial attention** runs over the 8 × 8 patches of each 320 m chip.
+- **Forecast-fusion decoder.** One causal token per lead day carries:
+  - the ECMWF forecast as issued;
+  - an optional irrigation plan;
+  - a differentiable FAO-56 dual-Kc rollout, which is the physics prior for depletion.
+- **Physics-informed loss.** Every sample, labelled or not, carries:
+  - the FAO-56 root-zone balance residual (Eq. 85);
+  - the ET envelope (Eqs. 71–84);
+  - the drainage law (Eq. 88);
+  - an L1-sparse capillary-rise term.
+- **Calibrated intervals.** Conformalized quantile regression with one offset per lead day (Mondrian). Two calibrations are compared: a single fold (2 districts), and cross-conformal calibration that pools out-of-fold scores from all 8 non-test districts for a 4-model ensemble. The ensemble is the deployed configuration.
+
+**Evaluation.** Training uses 18 sites in 6 districts. Single-fold calibration uses fold 1 (Qambar Shahdadkot, Sindh, and Vihari, Punjab). Testing uses **Hafizabad and Sanghar, never seen in training, calibration or model selection**. All variants share one fixed 3,000-step schedule with no early stopping. The 95 % intervals are a paired cluster bootstrap over 467 site × week blocks.
+
+| Model | SSM skill vs persistence [95 % CI] | NDMI-residual skill | Root-zone depletion RMSE (mm) | Depletion skill vs FAO-56 rollout | 90 % coverage SSM / NDMI / depletion | Counterfactual water accounting (mm) |
+|---|---|---|---|---|---|---|
+| Persistence (last observation) | 0 (RMSE 0.267) | 0 (RMSE 0.0387) | 20.1 | – | 0.896 / 0.835 / 0.864 | – |
+| FAO-56 rollout under the forecast | – | – | 20.3 | 0 | – / – / 0.882 | 0 |
+| Quantile gradient boosting (29 features) | +0.293 | +0.315 | **17.1** | **+0.288** | 0.925 / 0.853 / 0.887 | – |
+| Optical only (S2) | +0.088 [+0.026, +0.146] | +0.340 | 45.0 | −3.66 | 0.951 / 0.823 / 0.843 | 49.4 |
+| Optical + SAR | +0.284 [+0.242, +0.327] | +0.354 | 42.1 | −3.32 | 0.848 / 0.751 / 0.792 | 34.0 |
+| + FAO-56 inputs, no physics loss | +0.354 [+0.324, +0.386] | +0.337 | 19.5 | +0.076 | 0.910 / 0.846 / 0.906 | 6.0 |
+| **Physics-informed fusion** | **+0.366 [+0.336, +0.395]** | +0.323 | 20.0 | +0.030 | 0.928 / 0.838 / 0.908 | **1.2** |
+| PI fusion + Clay v1.5 (frozen) | +0.288 [+0.251, +0.326] | +0.340 | 20.0 | +0.028 | 0.917 / 0.872 / 0.916 | 0.9 |
+| PI fusion, no weather forecast | +0.367 [+0.340, +0.395] | +0.307 | 21.2 | +0.038 | 0.916 / 0.841 / 0.868 | 0.8 |
+| **Deployed: 4-model ensemble, cross-conformal** | **+0.399** | **+0.360** | 19.9 | +0.037 | **0.919 / 0.885 / 0.914** | – |
+
+What the ablation shows:
+
+- **Each sensor stream adds skill.** Radar is decisive for surface moisture: optical + SAR beats optical only by +0.196 SSM skill. FAO-56 inputs add a further +0.070. Without physics inputs, depletion cannot be forecast at all (RMSE 42–45 mm).
+- **The physics loss buys physical consistency, not raw skill.** Against the same network without it, SSM skill changes by +0.011 [−0.009, +0.030], which is not significant. But the median trajectory closes the water balance to 0.15 mm/day instead of 5.41 mm/day. Depletion increases faster than the maximum crop ET drop from 2.38 mm/day to 0.000. A +75 mm counterfactual conserves water to 1.2 mm, against 6.0 mm without the loss and 34 mm for optical + SAR. In that counterfactual, depletion falls in 99.5 % of refillable patches and surface SSM rises in 87.9 %. For a system built to compare irrigation plans, consistency is the requirement.
+- **Unknown irrigation limits depletion forecasts.** With the plan known, the Phase 4 prescription setting, depletion RMSE is 10.9 mm, against 11.1 mm for the FAO-56 rollout with the same plan. With the plan unknown, every network beats the rollout only modestly (+0.03 to +0.08). Gradient boosting does better (+0.29) by blending the current state with the rollout. This open problem is documented in [research/README.md](research/README.md).
+- **Weather forecasts help the root zone, not the surface.** The ECMWF forecast as issued lowers depletion RMSE from 21.2 mm (trailing-mean weather) to 20.0 mm; perfect weather gives 19.3 mm. Surface SSM skill is unchanged (+0.367 vs +0.366), because surface wetting in these plains is driven by irrigation rather than rain.
+- **Frozen foundation embeddings did not help at 40 m.** Clay v1.5 tokens lowered SSM skill by 0.077 [0.051, 0.103] and raised NDMI skill by 0.017.
+- **Calibration across districts needs more than two calibration districts.** Single-fold CQR moved the raw NDMI coverage of 0.911 *down* to 0.838 (and SSM from 0.913 up to 0.928), because two calibration districts are not exchangeable with two test districts. Cross-conformal calibration over 8 districts, with the 4-model ensemble, gives coverage of 0.919 (SSM), 0.885 (NDMI) and 0.914 (depletion), with sharper interval scores. Per district, coverage is 0.918 / 0.920 (SSM) and 0.897 / 0.877 (NDMI) for Hafizabad / Sanghar.
+- **Design-blind cross-validation.** Each of the three districts pairs below was never used to evaluate any modelling choice; each is predicted by a model trained on the other folds:
+  - SSM skill +0.253 (Okara + Sheikhpura), +0.341 (Bahawalnagar + Sahiwal), +0.355 (Faisalabad + Sargodha): mean **+0.316 ± 0.055**;
+  - NDMI skill +0.280 ± 0.020;
+  - depletion skill against FAO-56 +0.052 ± 0.005.
+  Single fold models score +0.25 to +0.37 on the test districts, so results vary with the training districts, and the ensemble averages that out.
+- **Spatial transfer.** Hafizabad test sites, 53–60 km from the nearest training site, reach SSM skill 0.39–0.48. Sanghar test sites, 588–603 km away in Sindh, reach 0.22–0.29; the Qambar Shahdadkot calibration sites (527–574 km) reach 0.11–0.20. Once the regional signal is removed, SSM residuals decorrelate over 11 km (183 km raw).
+- **Learned Water Cloud parameters.** A = 0.0922 (prior 0.0950) and B = 0.5274 (prior 0.5513).
+
+**Holdout in space and time.** A second model was trained and calibrated only on targets before 1 October 2025, with 6,444 training site-anchors against 9,990 under the spatial protocol. It was then tested on Rabi 2025-26 in the two test districts:
+
+- SSM skill +0.228, NDMI skill +0.299, and depletion skill +0.026 against the FAO-56 rollout;
+- 90 % coverage of 0.886 / 0.824 / 0.892 with single-fold CQR.
+
+On exactly the same test cells, the spatial-protocol model scores +0.328 / +0.319 / +0.035. That model trained on Rabi 2025-26 in other districts ([scripts/compare_holdout_windows.py](scripts/compare_holdout_windows.py)). An unseen season therefore costs about 0.10 SSM skill on top of an unseen district, and part of that comes from the smaller training set.
+
+Physical consistency held in this run as well: the water-balance residual was 0.14 mm/day, the +75 mm counterfactual conserved water to 0.77 mm, and depletion fell in 99.9 % of refillable patches.
+
+Model card: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
 ## Repository layout
 
@@ -133,11 +209,14 @@ src/evenfield/
                site_sampler (WorldCover x geoBoundaries), spatial_cv, dataset_config, dataset_builder
   physics/     spectral_indices, sar_physics, feature_cubes (leakage-aware SAR chain), phenology, crop_typing,
                fao56_evapotranspiration, spatial_zoning, biophysical_engine
-  viz/         phase1_figure, phase2_figure
-  models/ engine/ api/    Phases 3-4
-configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)     docs/   evidence register, dataset card, figures
-scripts/       verify_phase1, fetch_phase2_sites, prewarm_weather, verify_phase2, check_claim_links
-tests/         offline suite (90 tests) + @network ingestion test
+  models/      tensor_store (GPU tensors, causal history tables), st_fusion_net, conformal (CQR, cross-conformal),
+               clay_encoder (Clay v1.5, strict checkpoint load), train_and_ablate (ablations, baselines, bootstrap)
+  viz/         phase1_figure, phase2_figure, phase3_figure
+  engine/ api/    Phase 4
+configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)     docs/   evidence register, dataset and model cards, figures
+scripts/       verify_phase1, fetch_phase2_sites, prewarm_weather, verify_phase2, extract_clay_embeddings, verify_phase3,
+               compare_holdout_windows, check_claim_links
+tests/         offline suite (114 tests) + @network ingestion test
 research/      open research questions    frontend/  command centre (Phase 5)
 ```
 
@@ -157,10 +236,13 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 
 - SAR soil moisture is a **relative** index (0–1), not volumetric percent. Under dense wheat canopy (NDVI > 0.7) soil visibility falls (τ² ≈ 0.3), and every SAR estimate carries that confidence.
 - Wetting events are **candidates**. Each track revisits every 12 days (the optimum is 2–4 days), and detection weakens under dense canopy.
-- WCM parameters are literature **priors**, fitted on Tunisian and French cereals using σ⁰. Phase 3 makes them learnable.
+- WCM parameters start from literature **priors** fitted on Tunisian and French cereals using σ⁰. Phase 3 learns them end to end (A = 0.0922, B = 0.5274, against priors 0.0950 / 0.5513); they have not been checked against in-situ probes.
 - Phase 2 crop labels are **rule-based** (phenology, S1 flood signature, Xiao optical flood signal) and have not been validated against field surveys.
 - The "detected" water-balance scenario **assumes 75 mm per event**, so deep-percolation estimates depend on that value. Capillary rise is set to zero.
 - Zones are **in-season** and showed **little persistence across seasons** at the pilot farm. Zones from 10 Mar 2025 and 10 Mar 2026 agree at ARI = 0.03, and NDMI-residual pixels correlate at only r = 0.33. Part of the gap is the crop stage on each date (rising canopy vs grain fill). Zoning is therefore recomputed each season; a static variable-rate map would mislead.
+- With the irrigation plan **unknown**, the Phase 3 networks beat the FAO-56 rollout of depletion only modestly (+0.03 to +0.05 skill), while gradient boosting reaches +0.29. Prescriptions therefore use scenario mode, where the plan is known (10.9 mm RMSE).
+- Deployed 90 % intervals cover 0.919 (SSM) and 0.914 (depletion), but canopy-water (NDMI) intervals cover 0.885, and 0.877 in Sanghar. They are treated as indicative.
+- Skill falls with distance from the training districts: SSM skill is 0.39–0.48 at Hafizabad (53–60 km) but 0.22–0.29 at Sanghar (about 600 km). New regions need local calibration data.
 
 ## Roadmap
 
@@ -168,6 +250,6 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 |---|---|
 | 1 ✅ | Multi-sensor ingestion and sub-field spatial engine |
 | 2 ✅ | FAO-56 Penman–Monteith ET₀/VPD, Kc curves for wheat, cotton, basmati rice and maize, daily soil-water balance, and a leakage-free multi-district dataset with spatial block CV |
-| 3 | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
+| 3 ✅ | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
 | 4 | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
 | 5 | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |

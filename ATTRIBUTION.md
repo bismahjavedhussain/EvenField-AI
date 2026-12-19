@@ -9,4 +9,7 @@ EvenField AI outputs (figures, rasters, zone files, reports, UI) must carry thes
 - **Weather:** "Weather data by Open-Meteo.com (CC BY 4.0); ECMWF IFS, Copernicus C3S ERA5 / ERA5-Land."
   Terms: [open-meteo.com/en/terms](https://open-meteo.com/en/terms). The free API is licensed for non-commercial use only.
 
+- **Soil and land cover (Phase 2 dataset):** SoilGrids 2.0 (ISRIC, CC BY 4.0) and ESA WorldCover 2021 v200 (CC BY 4.0); district boundaries from geoBoundaries (public domain).
+- **Clay Foundation Model v1.5 (Phase 3 embedding stream):** code and weights under Apache-2.0 ([github.com/Clay-foundation/model](https://github.com/Clay-foundation/model), [huggingface.co/made-with-clay/Clay](https://huggingface.co/made-with-clay/Clay)). `src/evenfield/models/clay_encoder.py` re-implements the encoder for inference and keeps the original module names, so the published checkpoint loads unchanged.
+
 Methods and parameters taken from the literature are cited in code docstrings and in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md).

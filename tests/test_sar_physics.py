@@ -160,3 +160,17 @@ def test_relative_wetting_map_uniform_response_is_one():
     resp = np.ones((3, 4, 4))
     out = sp.relative_wetting_map(resp, np.array([1.0, 0.5, 0.2]), np.ones((4, 4), bool))
     assert np.allclose(out, 1.0)
+
+
+def test_incidence_slope_falls_back_to_prior_when_tracks_share_an_angle():
+    from evenfield.physics.sar_physics import BETA_PRIOR_DB_PER_DEG, estimate_incidence_slope
+
+    rng = np.random.default_rng(5)
+    a = rng.normal(-12.0, 0.3, (20, 20)).astype(np.float32)
+    b = (a - 0.05 + rng.normal(0, 0.1, (20, 20))).astype(np.float32)
+    slope = estimate_incidence_slope([a, b], [35.87, 35.39])  # 0.48 deg apart: unresolvable
+    assert slope.fallback_used
+    assert np.all(np.isfinite(slope.beta))
+    assert np.allclose(slope.beta, BETA_PRIOR_DB_PER_DEG)
+    wide = estimate_incidence_slope([a, a - 1.2], [33.0, 45.0])  # 12 deg apart: resolvable (-0.1 dB/deg)
+    assert not wide.fallback_used and abs(wide.field_median + 0.1) < 0.01
