@@ -263,9 +263,14 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
             raise not_found(exc) from exc
         return Response(content=png, media_type="image/png")
 
+    v2_files: dict[str, dict[str, Any]] = {}
+
     @app.get("/v1/fields/{field_id}/snapshot")
     async def snapshot(
-        field_id: str, request: Request, energy: Literal["diesel", "grid", "solar"] = "diesel"
+        field_id: str,
+        request: Request,
+        energy: Literal["diesel", "grid", "solar"] = "diesel",
+        schema: Literal[1, 2] = Query(1, description="1: the v1 document; 2: evenfield.snapshot/2 (v2 plans, season)"),
     ) -> dict[str, Any]:
         """Everything the command centre renders for the latest analysis (patches, scenarios, plans, HUD)."""
         from evenfield.api.snapshot import build_snapshot
@@ -277,7 +282,37 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
             raise not_found(exc) from exc
         if png is not None:
             (s.field_dir(field_id) / "truecolor.png").write_bytes(png)
-        return snap
+        if schema == 1:
+            return snap
+        from evenfield.api.snapshot_v2 import build_snapshot_v2
+
+        try:
+            snap2, files = await asyncio.to_thread(build_snapshot_v2, snap, f"/v1/fields/{field_id}/v2/")
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=409, detail=f"run the v2 pipeline for this field first ({exc})") from exc
+        v2_files[field_id] = files
+        if snap2.get("imagery"):
+            snap2["imagery"]["url"] = f"/v1/fields/{field_id}/truecolor.png"
+        return snap2
+
+    @app.get("/v1/fields/{field_id}/v2/{name}")
+    async def snapshot_v2_file(field_id: str, name: str, request: Request) -> Response:
+        """Companion files of the v2 snapshot: units, killas, season series and patches, assumptions, map cards."""
+        files = v2_files.get(field_id)
+        if files is None:
+            raise HTTPException(status_code=404, detail="request /snapshot?schema=2 first")
+        if name in files:
+            return Response(content=json.dumps(files[name]), media_type="application/json")
+        if name in ("card_v2_en.png", "card_v2_ur.png"):
+            from evenfield.engine.cards import render_card_v2
+
+            snap_lang = name[-6:-4]
+            snap2 = await snapshot(field_id, request, "diesel", 2)
+            png = await asyncio.to_thread(
+                render_card_v2, snap2["plans"]["diesel"], files["units.geojson"], files["killas.geojson"], snap_lang
+            )
+            return Response(content=png, media_type="image/png")
+        raise HTTPException(status_code=404, detail=f"unknown file {name}")
 
     @app.get("/v1/fields/{field_id}/truecolor.png")
     async def truecolor(field_id: str, request: Request) -> Response:

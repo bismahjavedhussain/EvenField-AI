@@ -214,7 +214,8 @@ def main() -> int:
     demo.mkdir(parents=True, exist_ok=True)
     snap, png = build_snapshot(svc, fid, image_url="demo/truecolor.png")
     snap["cards"] = {"ur": "demo/card_ur.png", "en": "demo/card_en.png"}
-    (demo / "snapshot.json").write_text(json.dumps(snap, default=float), encoding="utf-8")
+    # v2 serves its own snapshot.json (scripts/export_snapshot_v2.py); the v1 document is kept as snapshot_v1.json
+    (demo / "snapshot_v1.json").write_text(json.dumps(snap, default=float), encoding="utf-8")
     if png is not None:
         (demo / "truecolor.png").write_bytes(png)
     for lang in ("ur", "en"):

@@ -137,3 +137,189 @@ class WhatsAppSendRequest(BaseModel):
     to: str = Field(pattern=r"^\d{8,15}$", description="recipient in E.164 digits without '+', e.g. 923001234567")
     language: Literal["en", "ur"] = "ur"
     include_card: bool = True
+
+
+# ================================================================== evenfield.snapshot/2 (v2, WP7)
+Scalar = float | int | str | bool | None
+
+
+class KeyedValue(BaseModel):
+    """A displayed result and the registry key it comes from (``results/registry.jsonl``)."""
+
+    model_config = ConfigDict(extra="forbid")
+    value: Scalar | list[Any]
+    registry_key: str | None = None
+    unit: str = ""
+    interval: list[float] | None = None
+
+
+class FarmV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    name: str
+    district: str
+    crop: str
+    acres: float
+    issued: str
+    season: str
+    t0: str
+    center: list[float]
+    boundary: dict[str, Any]
+    lead_dates: list[str]
+    plan_days: list[str]
+
+
+class UnitV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    killas: list[str]
+    killa_labels: list[str]
+    acres: float
+    head_rank: int
+    zone_shares: dict[str, float]
+    color_index: int
+
+
+class PatchV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    poly: list[list[float]]
+    unit_id: str
+    killa: str
+    taw: float
+    raw: list[float]
+    dr0: float
+    dr0_over_raw: float
+    dr_mm: dict[str, list[float]]
+    dr_over_raw: dict[str, list[float]]
+    p_stress: dict[str, list[float]]
+
+
+class ProbabilityV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    plan: str
+    unit_id: str | None
+    lead_day: int | None
+    value: float | list[float]
+    registry_key: str
+
+
+class ActionV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    unit_id: str
+    killas: list[str]
+    killa_labels: list[str]
+    source: Literal["tube_well", "canal"]
+    start: str
+    end: str
+    hours: float
+    hours_per_killa: float
+    gross_mm: float
+    volume_m3: float
+    day: int
+
+
+class PlanV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    variant: str
+    policy: str
+    energy: str
+    canal: bool
+    field_name: str
+    issued: str
+    status: str
+    chosen: str | None = None
+    solver_seconds: float | None = None
+    actions: list[ActionV2]
+    totals: dict[str, KeyedValue]
+    served_before_stress: dict[str, float]
+    unit_gross_mm: dict[str, list[float]]
+    water_by_day_m3: list[float]
+    next_canal_turn: str | None = None
+    usual: dict[str, float] = Field(default_factory=dict)
+    stress_by_unit: dict[str, float] = Field(default_factory=dict)
+    stress_day_label: dict[str, str] = Field(default_factory=dict)
+
+
+class KpiV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    value: KeyedValue
+    secondary: KeyedValue | None = None
+    cumulative_series: str
+    info: dict[str, str]
+    label: dict[str, str]
+    benefit_rank: int
+
+
+class SeasonV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    season: str
+    energy: str
+    policies: list[str]
+    series_file: str
+    patches_file: str
+    n_days: KeyedValue
+    kpis: list[KpiV2]
+    totals: dict[str, dict[str, KeyedValue]]
+    value: dict[str, KeyedValue]
+    b5_chosen: dict[str, KeyedValue]
+
+
+class ScenarioV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    label_key: str
+    label: dict[str, str]
+    metrics: dict[str, KeyedValue]
+    registry_prefix: str
+
+
+class SensitivityV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assumption: str
+    label: dict[str, str]
+    metric: str
+    base: KeyedValue
+    low: KeyedValue
+    high: KeyedValue
+    low_value: Scalar
+    high_value: Scalar
+    unit: str
+
+
+class SnapshotV2(BaseModel):
+    """The single document behind the v2 command centre (demo file and ``GET /snapshot?schema=2``)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    schema_: Literal["evenfield.snapshot/2"] = Field(alias="schema")
+    generated: str
+    git_sha: str
+    farm: FarmV2
+    imagery: dict[str, Any] | None
+    basemap: dict[str, Any]
+    attribution: str
+    units: list[UnitV2]
+    units_file: str
+    killas_file: str
+    patches: list[PatchV2]
+    probabilities: list[ProbabilityV2]
+    probability_names: dict[str, dict[str, str]]
+    plans: dict[str, PlanV2]
+    plans_usual: dict[str, PlanV2]
+    week_value: dict[str, Any]
+    policy_table: dict[str, dict[str, KeyedValue]]
+    light_vs_full: dict[str, Any]
+    decision_value: dict[str, KeyedValue]
+    weather: dict[str, Any]
+    water_balance: dict[str, dict[str, list[list[float]]]]
+    season: SeasonV2
+    scenarios: list[ScenarioV2]
+    sensitivity: list[SensitivityV2]
+    model: dict[str, Any]
+    sar: dict[str, Any]
+    advisory: dict[str, str]
+    ssml: dict[str, str]
+    cards: dict[str, str]
+    assumptions_file: str
