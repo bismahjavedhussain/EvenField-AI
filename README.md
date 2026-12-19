@@ -293,6 +293,45 @@ The technical whitepaper ([docs/TECHNICAL_PAPER.md](docs/TECHNICAL_PAPER.md)) co
 - spatial and temporal generalisation and the pilot prescriptions;
 - limitations, and a deployment roadmap for UAE arid agriculture.
 
+<!-- v2:start -->
+## v2: hour-by-hour plans in killas, scored over a whole season
+
+![v2 command centre](docs/assets/v2_default.png)
+
+v2 turns the forecast into a plan a farmer can follow and measures what it is worth. The full write-up is [docs/TECHNICAL_PAPER_V2.md](docs/TECHNICAL_PAPER_V2.md), and the build record is in [docs/v2/](docs/v2/PROGRESS.md).
+
+**What is new**
+- **Joint probabilities.** Weather, soil state and soil properties are sampled together and coupled to the calibrated forecasts by ensemble copula coupling, so every named probability agrees with every other. In the two never-seen districts it beats independent and comonotone coupling on both proper scores.
+- **Killas and irrigation units.** The farm's 48 killas (one-acre canal-colony plots) form four contiguous units of 11.9, 12.9, 10.8 and 8.7 acres.
+- **An hour-by-hour plan.** A MILP (HiGHS) schedules one tube well and the weekly canal turn for diesel, grid and solar wells, and the full FAO-56 simulator picks the plan to issue. The farmer gets killas, hours per killa and clock times, in Urdu or English.
+- **A season replay.** Rabi 2025-26 is replayed for every policy, with three scenarios and six sensitivity runs. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
+
+**Season result** (pilot farm, diesel well, against usual practice):
+
+| Water saved | Diesel saved | CO₂ avoided | Every unit served in time | Wheat at risk | Net value |
+|---|---|---|---|---|---|
+| 14,976 m³ (21.8 %) | 309 L (Rs 96,932) | 827 kg | 100 % of days (usual practice 96 %) | 0.046 maunds/acre more | Rs 2,027 per acre |
+
+The value stays positive in every scenario (Rs 1,226 to Rs 4,988 per acre) and at both ends of every assumption's range. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
+
+**Run it**
+
+```bash
+python scripts/run_pilot_week.py        # pilot week, six supply variants (about 17 min)
+python scripts/run_season.py            # season replay, scenarios, sensitivity (about 50 min on 6 processes)
+python scripts/season_outputs.py        # season series, totals and registry entries
+python scripts/export_snapshot_v2.py    # snapshot v2 and companion files for the interface
+python scripts/render_docs.py           # paper, this section and the model-card addendum from the registry
+python scripts/verify_v2.py             # end-to-end checks
+cd frontend && npm install && npm run build && python -m http.server 3000 -d out
+# views: /?compare=1&season=1&day=90  /?season=1&day=91  /?lang=ur  /#analytics
+```
+
+The API serves the same document at `GET /v1/fields/{id}/snapshot?schema=2`; schema 1 is still the default.
+
+**Restore v1.** v1 is the tag `v1-final` on `main`. To rebuild its command centre, see [docs/RESTORE_V1.md](docs/RESTORE_V1.md).
+<!-- v2:end -->
+
 ## Repository layout
 
 ```

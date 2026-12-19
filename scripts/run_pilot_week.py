@@ -20,6 +20,7 @@ the joint probabilities are coupled to those forecasts. Results go to the regist
 from __future__ import annotations
 
 import json
+import sys
 import time
 
 import numpy as np
@@ -88,7 +89,63 @@ def unit_band(samples: np.ndarray, js, fu) -> dict:
     }
 
 
+def saved_facts(results: dict) -> list[dict]:
+    """Registry items read off a finished pilot run: the rain forecast and outcome by day, and B5's candidate costs
+    and choice per variant (docs/v2/DECISIONS.md, D30). Also recorded from a saved run with --record-saved."""
+    items: list[dict] = []
+    w = results["weather"]
+    for i in range(7):
+        items.append(
+            {
+                "key": f"pilot.weather.forecast_rain_mm.d{i + 1}",
+                "value": w["rain_mm"][i],
+                "unit": "mm",
+                "description": f"issued rain forecast for day {i + 1} (ECMWF as issued)",
+                "interval": None,
+            }
+        )
+        items.append(
+            {
+                "key": f"pilot.weather.actual_rain_mm.d{i + 1}",
+                "value": w["actual_rain_mm"][i],
+                "unit": "mm",
+                "description": f"rain that fell on day {i + 1} (reanalysis forcing)",
+                "interval": None,
+            }
+        )
+    for vn, v in results["variants"].items():
+        costs = v.get("b5_candidates_pkr") or {}
+        for name, c in costs.items():
+            items.append(
+                {
+                    "key": f"pilot.b5_candidates.{vn}.{name}",
+                    "value": round(float(c), 0),
+                    "unit": "PKR",
+                    "description": f"{vn}: expected cost of B5 candidate {name} (simulator, farm-week)",
+                    "interval": None,
+                }
+            )
+        if costs:
+            items.append(
+                {
+                    "key": f"pilot.b5_chosen.{vn}",
+                    "value": min(costs, key=costs.get),
+                    "unit": "",
+                    "description": f"{vn}: the candidate B5 issued (lowest expected cost)",
+                    "interval": None,
+                }
+            )
+    return items
+
+
 def main() -> int:
+    if "--record-saved" in sys.argv:  # record the saved run's facts without re-running the week
+        a = Assumptions()
+        saved = json.loads((OUT / "pilot_week.json").read_text(encoding="utf-8"))
+        facts = saved_facts(saved)
+        Registry().record_many(facts, run_id=f"pilot-week-facts-{time.strftime('%Y%m%dT%H%M%S')}", config=a.as_config())
+        print(f"recorded {len(facts)} registry items from the saved run")
+        return 0
     t_start = time.perf_counter()
     a = Assumptions()
     reg = Registry()
@@ -440,6 +497,7 @@ def main() -> int:
         **{f"{k.replace(':', '__')}__median_dr": v["median_dr"] for k, v in patch_out.items()},
         **{f"{k.replace(':', '__')}__patch_p": v["patch_p"] for k, v in patch_out.items()},
     )
+    items += saved_facts(results)
     reg.record_many(items, run_id=run_id, config=a.as_config())
     print(f"recorded {len(items)} registry items; {time.perf_counter() - t_start:.0f} s")
     return 0
