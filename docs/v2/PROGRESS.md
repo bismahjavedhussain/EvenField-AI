@@ -16,7 +16,11 @@ v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777
   - [x] Resume files written. The verbatim brief and the session files are local only. `docs/v2/DECISIONS.md` and the seeded `configs/assumptions.yaml` are committed.
   - [x] Full gate run once with timings (below). Every v1 step passed, and the v1 verify scripts regenerated their outputs byte-identically. The one failure was `ruff format` on the new gate runner, which was since formatted.
 - [x] WP1 code review (stress figures explained): `docs/v2/CODE_REVIEW.md`. Zone cards show P(zone average > RAW) after quantile averaging, censored at 0.95. The timeline shows the expected share of patches above RAW. Every patch's probability sits at the 0.05 or 0.95 bound because the lead-1 intervals are a few mm wide.
-- [ ] WP2 registry, v1 backfill, assumptions file
+- [x] WP2 registry, v1 backfill, assumptions file:
+  - `src/evenfield/registry/` with 9 tests;
+  - 156 `v1.*` entries, written by `verify_phase3.py --reuse` and `verify_phase4.py` (both pass);
+  - `configs/assumptions.yaml` with 50 validated entries, sourced or labelled as assumptions (yield, price, Ky, calendar and killa size cited).
+  - The claims checker (stretch) is still open.
 - [ ] WP3 joint samples, events.py, property tests, held-out comparison
 - [ ] WP4 killa grid and irrigation units
 - [ ] WP5 scheduler, policies B0 to B5 and oracle, pilot-week variants

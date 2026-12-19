@@ -223,6 +223,10 @@ def main() -> int:
     console.print(table)
     console.print(f"figure   {fig}\ncalib    {cal}")
     ok = all(c[1] for c in checks)
+    if ok and args.protocol == "spatial":  # v2: the headline numbers go to the results registry
+        from evenfield.registry.v1_backfill import record_phase3
+
+        console.print(f"registry: {record_phase3()} v1 phase-3 entries appended (unchanged values are skipped)")
     console.print(("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED") + f" · {time.perf_counter() - t0:.0f} s")
     return 0 if ok else 1
 

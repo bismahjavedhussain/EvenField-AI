@@ -255,6 +255,10 @@ def main() -> int:
     console.print(table)
     console.print(advisory_text(plan, "en"))
     ok = all(c[1] for c in checks)
+    if ok:  # v2: the pilot's v1 prescription totals go to the results registry
+        from evenfield.registry.v1_backfill import record_phase4
+
+        console.print(f"registry: {record_phase4()} v1 phase-4 entries appended (unchanged values are skipped)")
     console.print(("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED") + f" · {time.perf_counter() - t_start:.0f} s")
     return 0 if ok else 1
 

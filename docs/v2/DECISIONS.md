@@ -43,3 +43,29 @@ Both are covered by the sensitivity analysis.
 **D12. Interface strings.** v1 keeps its strings inline. v2 adds `frontend/lib/i18n.ts` for every new string, and v1 strings move into it as their components are rewritten.
 
 **D13. Number of irrigation units.** The default is k = 4 (about 11 acres each). It is replaced by the k chosen by decision value if that stretch item runs. The v1 zones A, B and C are kept as a mapping for comparison.
+
+## WP2 and WP3
+
+**D14. Registry behaviour.** The registry is append-only JSON Lines. When a key is recorded again, the latest entry wins. An entry whose value, interval, unit and description equal the key's latest one is not appended again, so re-running the v1 checks does not bloat the history. `verify_phase3.py` (spatial protocol) and `verify_phase4.py` append the v1 headline numbers at the end of a passing run; both still pass. The first backfill wrote 156 `v1.*` entries.
+
+**D15. Rain samples: binned by forecast size, then Schaake-shuffled.** The brief asks for whole seven-day error trajectories binned by forecast size. Applied to rain, purely additive errors fail on timing. For the pilot forecast of 10 Mar 2026 (8.3 mm forecast for 12 Mar), additive errors from the analogs, even the nearest ones, gave P(rain ≥ 1 mm on 12 Mar) = 1.00. In the training districts, forecasts of at least 5 mm verified with at least 1 mm on the same day only 70-81 % of the time. (In fact 24.6 mm fell on 12 Mar.) So:
+- **ET0** keeps the brief's whole-trajectory additive errors.
+- **Rain** draws, lead by lead, what actually fell after past forecasts in the same forecast-size bin. These draws are reordered to follow the rank order of the same whole trajectories (the Schaake shuffle, Clark et al. 2004). Day-to-day dependence and the pairing of rain with ET0 come from real trajectories.
+- **Results.** For the pilot, P(rain ≥ 1 mm on 12 Mar) is now 0.76. Held out in Hafizabad and Sanghar, the predicted against observed frequency of rain ≥ 1 mm is 0.04 against 0.03 (dry forecasts), 0.35 against 0.44 (0.2-5 mm) and 0.69 against 0.80 (≥ 5 mm). The ET0 spread matches its errors at every lead.
+- **Causality.** Only trajectories verified before the issue day are used.
+
+**D16. Crop-value inputs, all cited** (see `configs/assumptions.yaml`):
+- **Yield.** The Faisalabad 2024-25 district average, 38.4 maunds/acre (Punjab Crop Reporting Service). It is the expected yield Ym. It is an average under farmers' practice, so it understates Ym, and the value of avoided stress is understated with it.
+- **Price.** Rs 3,500 per maund, the 2025-26 procurement price (Wheat Policy 2025-26, October 2025). That is the season being replayed.
+- **Ky.** The FAO-33 seasonal value for spring wheat, 1.15 (FAO Paper 66, Table 1). Stage-specific values (0.20 initial, 0.65 development, 0.55 mid-season, 0.25 late) are left for a later refinement and noted in the limitations.
+
+**D17. The B1 calendar.** The Punjab Agriculture Department's advice is irrigation at 20-25, 80-90 and 125-130 days after sowing (after cotton, maize or sugarcane), each 75 mm. B1 uses the midpoints: 22, 85 and 127 days. The sowing date (10 Nov 2025, mid-window) is checked against the satellite green-up.
+
+**D18. Canal turn and the minimum basin depth.**
+- **Canal turn.** It follows the brief's illustrative weekly three-hour turn (Wednesday 22:00-01:00) at 2 cusecs. Warabandi turn time is proportional to the holding, so real turns can be longer; the range extends to 12 h. The 1-4 cusec outlet range could not be read from the primary IIMI text and is labelled as such.
+- **Minimum depth.** Each basin irrigation applies at least 40 mm gross (FAO Training Manual 5: basins usually get 40-70 mm).
+
+**D19. Supply windows.**
+- The grid variant has one 8-hour window, 22:00-06:00.
+- The solar variant scales rated discharge by min(1, irradiance / 700 W/m²) above 100 W/m², from the hourly archive shortwave radiation.
+- These windows are assumptions, and the S08 scenario and the sensitivity runs vary them.

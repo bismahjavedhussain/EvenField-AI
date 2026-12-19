@@ -157,3 +157,251 @@
   source: v1 design (src/evenfield/engine/prescription_engine.py, Policy)
   used_by: [engine.prescription_engine]
   sensitivity: null
+
+# ------------------------------------------------------------------ supply windows and canal turn (v2)
+- name: grid_supply_hours_per_day
+  value: 8
+  range: [6, 12]
+  rationale: Agricultural tube-well feeders receive rationed supply; the grid variant assumes one daily window of this length.
+  source: assumption (v2 brief default)
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: grid_window_start_hour
+  value: 22
+  range: [0, 23]
+  rationale: The daily grid window starts at 22:00 local time (a night supply block); any start hour can be set.
+  source: assumption
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: solar_reference_irradiance_w_m2
+  value: 700
+  range: [500, 1000]
+  rationale: Solar pumping arrays are oversized relative to the pump, so rated discharge is reached below the 1000 W/m2 test irradiance; hourly capacity = rated x min(1, irradiance / this value).
+  source: assumption
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: solar_min_irradiance_w_m2
+  value: 100
+  range: [50, 200]
+  rationale: Below this irradiance a solar pump does not lift water.
+  source: assumption
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: canal_turn_weekday
+  value: Wednesday
+  rationale: The canal-turn variant has one weekly warabandi turn; Wednesday night as in the v2 brief.
+  source: assumption (v2 brief default); warabandi is a fixed 7-day rotation (docs/PROBLEM_AND_CLAIMS.md C46)
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: canal_turn_start_hour
+  value: 22
+  range: [0, 23]
+  rationale: Night turn starting at 22:00 local time.
+  source: assumption (v2 brief default)
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: canal_turn_hours
+  value: 3.0
+  range: [1.5, 12]
+  rationale: One illustrative three-hour turn per week (v2 brief). Turn time is proportional to the holding, so real turns can be longer; the range covers that.
+  source: assumption (v2 brief default); docs/PROBLEM_AND_CLAIMS.md C46 (Bandaragoda 1998)
+  used_by: [decision.capacity]
+  sensitivity: null
+
+- name: canal_discharge_lps
+  value: 56.6                 # 2 cusec at the farm gate during the turn
+  range: [28.3, 113.3]
+  rationale: Watercourse outlets (moghas) in Punjab are designed for roughly 1 to 4 cusecs; the turn delivers the watercourse flow.
+  source: assumption; range as reported in the IIMI warabandi literature (quote not verified from the primary text)
+  used_by: [decision.capacity]
+  sensitivity: null
+
+# ------------------------------------------------------------------ scheduling (v2)
+- name: min_gross_mm_per_irrigation
+  value: 40.0
+  range: [30, 60]
+  rationale: A basin cannot be covered evenly with a few millimetres; FAO reports that basin irrigation usually applies 40-70 mm per irrigation.
+  source: FAO Irrigation Water Management Training Manual 5, ch. 7 (https://www.fao.org/4/s8684e/s8684e08.htm)
+  used_by: [decision.scheduler, decision.policies]
+  sensitivity: null
+
+- name: switch_cost_pkr
+  value: 200.0
+  range: [0, 1000]
+  rationale: Labour and time to move the water from one unit to another (cutting and closing field channels), charged per switch so the plan prefers contiguous runs.
+  source: assumption
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+- name: groundwater_price_pkr_per_m3
+  value: 0.0
+  range: [0, 10]
+  rationale: No price on the water itself by default (the water-saving setting adds one); sensitivity runs use 2.5 and 10 Rs/m3.
+  source: assumption (v2 brief default)
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+- name: cvar_alpha
+  value: 0.9
+  range: [0.8, 0.95]
+  rationale: The cautious setting adds the conditional value at risk of the worst 10 % of scenarios.
+  source: assumption (v2 brief default)
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+- name: mip_rel_gap
+  value: 0.01
+  range: [0.001, 0.05]
+  rationale: The MILP stops within 1 % of the best bound or at the 60-second time limit.
+  source: assumption
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+- name: solver_time_limit_s
+  value: 60
+  range: [10, 300]
+  rationale: The v2 brief's time limit; the heuristic fallback serves units by expected loss avoided per pump-hour.
+  source: assumption (v2 brief default)
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+# ------------------------------------------------------------------ crop value (v2)
+- name: expected_yield_maunds_per_acre
+  value: 38.4
+  range: [33.9, 45.0]
+  rationale: Faisalabad district average wheat yield 2024-25 (37.0 and 38.1 in the two years before); the low end is the Punjab average, 33.9.
+  source: Punjab Crop Reporting Service, district-wise wheat 2022-25 (https://agripunjab.gov.pk/system/files/Historical%20Data%20Wheat%20(Districtwise)%202022-25_0.pdf)
+  used_by: [decision.scheduler, decision.accounting]
+  sensitivity: null
+
+- name: wheat_price_pkr_per_maund
+  value: 3500.0
+  range: [3000, 4500]
+  rationale: Official procurement price of the 2025-26 wheat crop, Rs 3,500 per 40 kg (Wheat Policy 2025-26, approved 19-20 Oct 2025); Rs 4,500 is the price announced for the next crop.
+  source: Profit by Pakistan Today, 20 Oct 2025 (https://profit.pakistantoday.com.pk/2025/10/20/federal-govt-approves-wheat-policy-2025-26-fixes-support-price-at-rs3500-per-40kg); Geo (https://www.geo.tv/latest/629497-govt-approves-wheat-policy-2025-26-sets-price-at-rs3500-per-40kg)
+  used_by: [decision.scheduler, decision.accounting]
+  sensitivity: null
+
+- name: ky_wheat_seasonal
+  value: 1.15
+  range: [1.0, 1.32]
+  rationale: FAO-33 seasonal yield response factor for spring wheat (Punjab wheat is a spring type sown in November); winter wheat 1.05 or 1.00, and IAEA trials gave 1.32 for spring wheat.
+  source: FAO Irrigation and Drainage Paper 66 (2012), ch. 2, Tables 1-2 (https://www.fao.org/4/i2800e/i2800e02.pdf)
+  used_by: [decision.scheduler, decision.accounting]
+  sensitivity: null
+
+- name: b1_irrigation_days_after_sowing
+  value: [22, 85, 127]
+  rationale: Stage calendar of the Punjab Agriculture Department; first water 20-25 days after sowing (after cotton, maize or sugarcane; 35-45 after rice), second 80-90 days (booting), third 125-130 days (grain formation), each 75 mm.
+  source: Punjab Agriculture Department (Extension) fortnightly advice, as reported by pakera.pk (https://pakera.pk/wheat-first-irrigation-punjab-days-after-sowing-second-water-urea/); 3 x 75 mm recommended (docs/PROBLEM_AND_CLAIMS.md, Ahmad & Choi 2021)
+  used_by: [decision.policies]
+  sensitivity: null
+
+- name: sowing_date
+  value: "2025-11-10"
+  rationale: Middle of the recommended 1-20 November sowing window; used only by the calendar policy B1 and checked against the satellite green-up.
+  source: assumption; sowing window from the AARI wheat calendar (docs/PROBLEM_AND_CLAIMS.md)
+  used_by: [decision.policies]
+  sensitivity: null
+
+# ------------------------------------------------------------------ joint uncertainty (v2)
+- name: within_unit_correlation
+  value: 0.8
+  range: [0.5, 0.95]
+  rationale: Correlation of initial-depletion errors between patches of one irrigation unit (Gaussian copula); replaced by the estimate from the calibration districts when one is available.
+  source: assumption (v2 brief default); estimate recorded under uq.rho_*
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: farm_correlation
+  value: 0.0
+  range: [0.0, 0.8]
+  rationale: Optional farm-wide factor of the copula (correlation between units); 0 gives the brief's unit-only structure.
+  source: assumption; estimate recorded under uq.rho_*
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: taw_prior
+  value: fao56_table19
+  rationale: theta_FC and theta_WP of the site's texture class drawn uniformly and independently from the FAO-56 Table 19 ranges, once per sample for the whole farm (one SoilGrids class covers it).
+  source: FAO-56 Table 19 (src/evenfield/ingestion/soil.py); SoilGrids 2.0 texture
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: taw_patch_noise_sd
+  value: 0.05
+  range: [0.0, 0.15]
+  rationale: Multiplicative patch-level variation of TAW around the farm draw.
+  source: assumption
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: p_table_wheat
+  value: 0.55
+  range: [0.50, 0.60]
+  rationale: FAO-56 Table 22 depletion fraction for wheat; each sample draws p uniformly from the range.
+  source: FAO-56 Table 22 (https://www.fao.org/4/x0490e/x0490e0e.htm)
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: samples_display
+  value: 400
+  range: [200, 1000]
+  rationale: Joint samples behind every displayed probability (resolution 1/400).
+  source: assumption (v2 brief default)
+  used_by: [uq.joint]
+  sensitivity: null
+
+- name: scenarios_optimiser
+  value: 100
+  range: [50, 200]
+  rationale: Scenarios in the stochastic MILP; 50 if one solve takes more than a minute.
+  source: assumption (v2 brief default)
+  used_by: [decision.scheduler]
+  sensitivity: null
+
+- name: replay_cadence_days
+  value: 1
+  range: [1, 2]
+  rationale: Re-plan daily if one replay day takes about a minute or less, otherwise every second day.
+  source: assumption (v2 brief default)
+  used_by: [decision.replay]
+  sensitivity: null
+
+# ------------------------------------------------------------------ farm layout (v2)
+- name: killa_width_m
+  value: 60.35                # 36 karam = 198 ft
+  range: [55, 65]
+  rationale: One killa (1 acre) measures 36 x 40 karam (198 x 220 ft); 25 killas laid five by five make a murabba of 1100 x 990 ft.
+  source: Measurement of land in Punjab (https://en.wikipedia.org/wiki/Measurement_of_land_in_Punjab)
+  used_by: [decision.killas]
+  sensitivity: null
+
+- name: killa_length_m
+  value: 67.06                # 40 karam = 220 ft
+  range: [60, 72]
+  rationale: See killa_width_m.
+  source: Measurement of land in Punjab (https://en.wikipedia.org/wiki/Measurement_of_land_in_Punjab)
+  used_by: [decision.killas]
+  sensitivity: null
+
+- name: irrigation_units_k
+  value: 4
+  range: [1, 4]
+  rationale: Number of contiguous irrigation units the plan schedules (about 11 acres each at k = 4).
+  source: assumption (docs/v2/DECISIONS.md D13)
+  used_by: [decision.killas, decision.scheduler]
+  sensitivity: null
+
+- name: inlet_corner
+  value: north
+  rationale: The tube well and field-channel inlet sit at the farm's northern corner, so water reaches killas head to tail from there.
+  source: assumption
+  used_by: [decision.killas, decision.policies]
+  sensitivity: null
