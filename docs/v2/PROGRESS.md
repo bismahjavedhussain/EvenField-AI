@@ -1,6 +1,6 @@
 # v2 build progress
 started: 2026-12-19 17:50 PKT
-current_wp: WP5
+current_wp: WP10
 v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777e788344d1107dd1f87135)    backup_path: D:\EvenField-backups\v1-2026-12-19\
 
 ## Tasks
@@ -33,11 +33,30 @@ v1_tag: f606397956a931a355f85ea2a53567799b2aa624 (tag object e0e294928a6758d1777
   - **Weights.** Patch-to-killa weights in `data/v2/pilot/`.
   - **Figure.** `docs/assets/v2_units.png`.
   - **Stretch.** Choosing k by decision value is still open.
-- [ ] WP5 scheduler, policies B0 to B5 and oracle, pilot-week variants
-- [ ] WP6 season replay, scenarios, sensitivity
-- [ ] WP7 snapshot v2, API, advisories and cards
-- [ ] WP8 interface: units, compare view, plan Gantt, timeline, KPI strip
-- [ ] WP9 interface: cards, analytics, Urdu, polish, screenshots
+- [x] WP5 scheduler, policies B0 to B5 and oracle, pilot-week variants
+  - **Code.** `decision/capacity.py` (hourly supply for diesel, grid, solar and the canal turn), `decision/scheduler.py` (section-8 MILP on `scipy.optimize.milp`, 60 s limit, 1 % gap, greedy fallback), `decision/plan_inputs.py` (stress groups, terminal value), `decision/actions.py` (killa-level head-to-tail actions), `decision/policies.py` (B0 to B5 and the oracle), `decision/accounting.py` (full-simulator scoring), with 6 scheduler tests.
+  - **B5.** The MILP proposes and the full simulator chooses among five candidate plans (D30).
+  - **Pilot week (10 Mar 2026).** Six variants (diesel, grid, solar, each with and without the canal turn), 2,169 `pilot.*` registry entries, 17 minutes. On diesel B5 issued a full refill in urgency order: the same water as usual practice, expected loss 0.416 against 0.424 maunds per acre, realised loss 0.195 for both. On grid the MILP plan won: 815 m3 and Rs 2,202 less for 0.002 maunds per acre more.
+  - **Decision value.** EVPI Rs 39,336 for the farm-week. VSS on the surrogate is -Rs 31,973, because the executed plan was chosen by the simulator; by the simulator B4 and B5 differ by 0.001 maunds per acre. Full refill beat lighter-first (0.428 against 0.449 maunds per acre).
+  - **Stretch.** The reviewer and agronomist agent reviews were not run.
+- [x] WP6 season replay, scenarios, sensitivity
+  - **Replay.** 1 Dec 2025 to 8 Apr 2026, 129 decision days, re-planned daily with 100 scenarios; 19 jobs in 51 minutes on 6 processes (`scripts/run_season.py`, `scripts/season_outputs.py`).
+  - **EvenField (B5) against usual practice (B2), diesel.** 14,976 m3 (21.8 %) less water, 309 L less diesel, Rs 96,932 and 827 kg CO2 saved; 0.046 maunds per acre more wheat loss (Rs 162 per acre) and 2.4 more field stress-days; every unit served in time on 100 % of days against 96 %; net value Rs 2,027 per acre. B5 chose the MILP plan on 80 % of days.
+  - **Other policies.** The deterministic plan (B4) is within about Rs 62 per acre of B5 in total cost, with more wheat loss (0.120 against 0.104) and stress-days (5.1 against 4.4). The v1 rule (B3) uses 10 % less water than usual practice with nearly the same wheat loss (0.061 against 0.058 maunds per acre) and fewer stress-days (1.5 against 2.1). The oracle bounds the achievable cost.
+  - **Scenarios.** S04 (no Sentinel-2 in December and January) Rs 4,988 per acre; S08 (8-hour grid supply) Rs 1,226 per acre, with B5 protecting 0.12 maunds per acre; S10 (diesel +25 %) Rs 2,672 per acre.
+  - **Sensitivity** (every second day, 50 scenarios, base Rs 1,943 per acre). The value stays positive across every range: canal turn Rs 2,647 to 6,619, pump discharge Rs 2,611 to 4,995, storage efficiency Rs 2,013 to 3,866, groundwater price Rs 2,130 to 2,433, yield Rs 1,906 to 2,090, within-unit correlation Rs 2,276 to 2,446. Written to `sensitivity.*` and to the assumptions file.
+- [x] WP7 snapshot v2, API, advisories and cards
+  - `evenfield.snapshot/2` as pydantic models (`api/schemas.py`, extra fields forbidden) built by `api/snapshot_v2.py` from the registry and the `data/v2` outputs; every displayed result carries its registry key.
+  - `scripts/export_snapshot_v2.py` writes the demo snapshot and its companion files (units, killas, season series and patches, assumptions) and the v2 map cards; `verify_phase4.py` now writes `snapshot_v1.json` (D34).
+  - `GET /v1/fields/{id}/snapshot?schema=2` (409 when the v2 outputs are missing) and `GET /v1/fields/{id}/v2/{name}` for the companion files.
+  - Advisories and cards in hours per killa, English and Urdu, text and SSML. 8 v2 tests: schema, registry consistency, probability identities, non-overlapping pump runs, advisory content.
+- [x] WP8 interface: units, compare view, plan Gantt, timeline, KPI strip
+  - Season KPI strip ordered by benefit, with running totals in season mode; the map with killa grid, unit outlines and labels, the irrigation glow, a richer tooltip and camera presets; the compare view (two synchronised scenes and a panel of the day's differences); the timeline with usual-practice and EvenField bars, droplets and the Season switch; the plan Gantt card with energy and canal switches, the served badge and totals.
+- [x] WP9 interface: cards, analytics, Urdu, polish, screenshots
+  - Cards: this week's value, water balance, stress outlook, radar soil moisture, model confidence, assumptions (with tornado), farmer message.
+  - The lazily loaded analytics section with six charts, each with an info note, a data table and (where useful) PNG download; charts draw at their measured width.
+  - Urdu for every new string; layouts checked at 1366 x 768, 1680 x 1050 and 1920 x 1080; reduced motion respected; no result arithmetic in the browser (D33).
+  - Screenshots `docs/assets/v2_default.png`, `v2_compare.png`, `v2_season.png`, `v2_analytics.png`, `v2_urdu.png` and the full page `v2_full.png` (headless Edge, software WebGL).
 - [ ] WP10 technical paper v2, README, model card
 - [ ] WP11 verify_v2.py, full gate, report, push, draft pull request
 

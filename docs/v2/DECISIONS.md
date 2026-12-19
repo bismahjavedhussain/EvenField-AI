@@ -70,10 +70,12 @@ Both are covered by the sensitivity analysis.
 - The solar variant scales rated discharge by min(1, irradiance / 700 W/m²) above 100 W/m², from the hourly archive shortwave radiation.
 - These windows are assumptions, and the S08 scenario and the sensitivity runs vary them.
 
-**D20. The irrigation identity holds for storable water.** The property tests found a counterexample to the strongest form of "adding irrigation never raises a stress probability":
-- On a root zone already near field capacity, the added water drains (deep percolation) but re-wets the soil surface. FAO-56's dual-Kc balance draws the extra soil evaporation that follows from the root zone, so depletion can briefly end higher than without irrigation. The extra is bounded by the exposed fraction times TEW, a few millimetres, and arises only far from the stress line.
-- For water the root zone can store (at most the deficit, which is the scheduler's r <= D bound), depletion and every stress probability are monotone. The tests check exactly that.
-- A separate test documents the field-capacity case and its bound.
+**D20. The irrigation identity holds for water the root zone keeps.** The property tests found two counterexamples to the literal "adding irrigation never raises a stress probability".
+- **First case.** Water applied to a root zone near field capacity drains but re-wets the soil surface. FAO-56's dual-Kc balance draws the extra soil evaporation that follows from the root zone.
+- **Second case.** Water that fitted when applied drains after later rain, with the same evaporation effect.
+- **Size.** In both cases depletion can end slightly higher than without the water. The bound is the exposed fraction times TEW, a few millimetres; the cases found added 0.09 mm and about 6 mm. They occur only near field capacity, far from the stress line.
+- **What holds.** For water the root zone keeps (no extra deep percolation over the horizon), depletion and every stress probability are monotone, and the tests check exactly that domain. A separate test documents the drainage case and its bound.
+- **The scheduler.** It keeps planned storage within each day's deficit (r <= D).
 
 **D21. RAW convention in v2.** v2 reports the FAO-56 stress line with p adjusted for the day's crop ET (Table 22 footnote), taken from each sample's no-plan rollout. That is the threshold at which the simulator's Ks falls below 1. v1 displayed p0 x TAW without the adjustment. On 10 Mar 2026 the adjusted line averages about 93 mm, against v1's 89 mm.
 
@@ -89,3 +91,40 @@ Both are covered by the sensitivity analysis.
 - **Result.** At k = 4: 11.9, 12.9, 10.8 and 8.7 acres, all contiguous and compact, numbered head to tail from the inlet.
 
 **D24. B1 sowing date from the satellite record.** The calendar policy needs a sowing date. Sentinel-2 shows the block bare on 30 Nov and 5 Dec 2025, green-up on 7 Dec and the NDVI peak on 16 Feb 2026, so sowing is put at 28 Nov 2025, replacing the mid-window default of 10 Nov.
+
+## WP5
+
+**D25. The minimum basin depth applies per killa, in the action layer.** A unit's water reaches it killa by killa. Taken as a unit-day constraint, the 40 mm minimum would wrongly forbid finishing a unit's last killas the next morning. So the MILP keeps the brief's linear unit-level form. The action layer then pours each unit's water head to tail at one depth per killa per round: the unit's planned volume over its area, clipped to [40, 75] mm. A light plan therefore floods the head killas at the minimum depth instead of spreading a few millimetres everywhere. The full simulator scores exactly these killa-level applications.
+
+**D26. Terminal value of stored water.** A 7-day objective ignores the water left in the root zone at the end of the week. Without a terminal value, the first pilot-week solve under-irrigated: 63 pump hours against 132 for a full flood, because the stored water's use the following week counted for nothing. The MILP therefore charges the depletion left on the last day at the cost of pumping that water later: the pumping cost of 4.05 m3 net per mm-acre divided by the application efficiency, plus any groundwater price. On diesel that is about Rs 44 per mm-acre. Stored water is credited at 80 % of that cost (`TERMINAL_FRACTION`), so water pumped only to bank it costs more than it is worth; at the full cost, ties between pumping now and pumping next week tipped towards refilling in the replay smoke test. The charge tapers to zero over the three weeks before maturity (10 Apr 2026). With it, deferring a refill pays only when rain is likely to replace it. The season replay carries consequences forward on its own.
+
+**D27. How the rule-based policies run.**
+- **B2 (usual practice)** triggers when some patch has P(Dr > RAW) >= 0.5 by the next day. It then floods every unit with 75 mm, head to tail, on the same pump; canal water goes to the unit being flooded. In the replay a flood that has started is finished over the following days before B2 re-checks.
+- **B1** floods all units on the calendar days.
+- **B3** is v1's `prescribe_field` on unit forecasts, re-planned daily.
+
+**D28. Water applied on the pilot's issue day.** The pilot week follows the brief's 06:00 issue time, so plan day 0 is the rest of 10 Mar. The model's state is the end of that day. Issue-day water lowers that state in the physics rollouts, and any part beyond the deficit drains. For the network re-forecasts, which take a plan only for leads 1-7, it is added to lead 1. The season replay issues at 00:00 after each cutoff, so its plan days coincide with lead days.
+
+**D29. EVPI and VSS.**
+- **EVPI** is B5's surrogate objective (expected loss, energy, switching and terminal value) minus the mean of wait-and-see solutions, one MILP per scenario knowing that scenario.
+- **VSS** is B4's plan evaluated over B5's scenarios (surrogate loss plus energy) minus B5's.
+- Both are also reported through the full simulator, as the wheat-loss difference between B4 and B5.
+
+**D30. EvenField's plan: the MILP proposes, the simulator chooses.** The section-8 MILP works on a linear surrogate: unit-average depletion, three stress groups per unit with fixed offsets from the unit mean, and the terminal value. Checked against the full simulator, the surrogate's choice was not always the best plan. In the first pilot runs the solve hit its time limit and starved unit U4, and the surrogate's loss differed from the simulator's by up to 0.4 maunds per acre before the stress groups were added. So B5 is a small decision procedure, not a single solve:
+- **Candidates.** The MILP's plan, the MILP without the terminal value (pilot only), and three queue plans on the same pump and canal: a full refill of every unit at 75 mm in order of urgency, a refill of only the units that need water, and "lighter first" (40 mm to every unit, then top-ups to 75 mm). Urgency is the share of samples and days in the week on which a unit's patches are above their stress line without irrigation; a unit needs water when that share is at least 0.25.
+- **Choice.** Each candidate is scored by the full simulator over the optimiser samples. The score is the expected wheat loss at Rs 3,500 per maund, plus energy, groundwater price, switching and the terminal value. The cheapest plan is executed.
+- **Pilot week, diesel.** Expected costs were Rs 252,021 for the full refill (tied with the needed-units plan, which chose every unit), Rs 256,368 for lighter first, Rs 259,529 for the MILP without the terminal value and Rs 273,797 for the MILP. So B5 issued the full refill in urgency order. Against usual practice it uses the same water and energy and lowers the expected loss from 0.424 to 0.416 maunds per acre. Realised under the actual weather (24.6 mm on 12 Mar), both lose 0.195. In the grid variant, with only 8 pump hours a day, the MILP's plan won: 815 m3 less water and Rs 2,202 less energy for 0.002 maunds per acre more expected loss.
+- **Reporting.** The candidate costs and the chosen plan are recorded per variant (`pilot.*`) and per replay day (`season.b5_chosen.*`), so the interface can say which plan was chosen and why.
+
+## WP6
+
+**D31. Replay cadence and costs.** One replay day of B5 (state, 100-scenario joint samples, candidate MILP and four queue plans, simulator scoring) takes about 10 s, so the main replay and the scenarios re-plan daily from 1 Dec 2025 to 8 Apr 2026 (129 decision days, the brief's preferred cadence). The rule policies and the oracle share one process; B5 and each scenario run in separate processes. The twelve sensitivity runs re-plan every second day with 50 scenarios and are compared against a base run at the same settings (`sens_base`), never against the daily main replay.
+
+**D32. Scenario S04 (no Sentinel-2 in December and January).** The scenario degrades only what the planner sees. A copy of the farm's tensors under `data/v2/scenarios/S04/` has the optical clear-sky mask zeroed from 1 Dec 2025 to 31 Jan 2026, the as-of optical channels recomputed from that mask (values carried forward from the last clear scene), and the model states re-estimated from the modified record. The soil truth, the canopy used by the truth simulator and the weather are unchanged. S08 sets the grid supply (8 hours from 22:00) for the whole season, and S10 multiplies the diesel price by 1.25; both use the base model states.
+
+## WP7
+
+**D33. The interface does no result arithmetic.** Everything the v2 interface shows is a value in the snapshot or its companion files, and every displayed result carries its registry key. Where a chart needed a derived series, the pipeline writes it: the farm-average irrigation depth per day (`irrigation_mm`) in the season series, today's depletion over the stress line per patch (`dr0_over_raw`), and the season value block (`season.value`, from `season.b5_vs_b2.*`). The only computations in the browser are layout, colour scales, date labels and which action overlaps which day.
+
+**D34. Snapshot file names.** `verify_phase4.py` now writes the schema-1 demo snapshot to `frontend/public/demo/snapshot_v1.json`; `scripts/export_snapshot_v2.py` writes the schema-2 `snapshot.json` that the interface loads, with its companion files. The API keeps schema 1 as the default; `?schema=2` builds v2 from the pipeline outputs and answers 409 if they are missing.
+
