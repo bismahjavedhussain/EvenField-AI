@@ -12,5 +12,6 @@ EvenField AI outputs (figures, rasters, zone files, reports, UI) must carry thes
 - **Soil and land cover (Phase 2 dataset):** SoilGrids 2.0 (ISRIC, CC BY 4.0) and ESA WorldCover 2021 v200 (CC BY 4.0); district boundaries from geoBoundaries (public domain).
 - **Clay Foundation Model v1.5 (Phase 3 embedding stream):** code and weights under Apache-2.0 ([github.com/Clay-foundation/model](https://github.com/Clay-foundation/model), [huggingface.co/made-with-clay/Clay](https://huggingface.co/made-with-clay/Clay)). `src/evenfield/models/clay_encoder.py` re-implements the encoder for inference and keeps the original module names, so the published checkpoint loads unchanged.
 - **Fonts (Phase 4 cards, Phase 5 interface):** Noto Nastaliq Urdu and Noto Sans, © The Noto Project Authors, under the SIL Open Font License 1.1. The licence texts ship next to the fonts in `assets/fonts/`.
+- **Basemap (Phase 5 interface):** "EOxCloudless 2024 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)", [cloudless.eox.at](https://cloudless.eox.at), CC BY-NC-SA 4.0, so non-commercial use only. Rendering uses deck.gl and MapLibre GL JS (both open source); no map token is needed.
 
 Methods and parameters taken from the literature are cited in code docstrings and in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md).

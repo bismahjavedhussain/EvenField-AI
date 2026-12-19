@@ -1,16 +1,19 @@
 # EvenField AI
 
-**Sub-field hydrological intelligence for arid and semi-arid agriculture.** EvenField AI fuses Sentinel-2 optical imagery, Sentinel-1 C-band radar and weather reanalysis. From these it splits a farm into management zones, reads canopy water, surface soil moisture and irrigation behaviour per zone, and tells a farmer *where* in the field water is short or wasted. No field hardware is needed.
+**Sub-field hydrological intelligence for arid and semi-arid agriculture.** EvenField AI fuses Sentinel-2 optical imagery, Sentinel-1 C-band radar, weather forecasts and FAO-56 physics, and needs no field hardware. From these it:
+
+- splits a farm into management zones and reads canopy water, surface soil moisture and irrigation behaviour per zone;
+- forecasts root-zone water stress 7 days ahead at 40 m, with calibrated uncertainty;
+- tells the farmer *when*, *how much* and *where* to irrigate, in Urdu or English over WhatsApp, with tube-well hours and the cost by well type.
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
-> **Status:** Phases 1–4 of 5 are complete.
+> **Status:** all 5 phases are complete.
 > - Phase 1: multi-sensor ingestion and the sub-field spatial engine.
 > - Phase 2: a physics-informed, leakage-free dataset of 30 sites in 10 districts, about 266k samples. See its [dataset card](docs/DATASET_CARD.md).
 > - Phase 3: ST-FusionNet, a physics-informed spatiotemporal fusion transformer with conformally calibrated 7-day forecasts. See its [model card](docs/MODEL_CARD.md).
 > - Phase 4: a prescription engine (per-zone timing, depth, litres per acre, tube-well hours and PKR), an async FastAPI service, and WhatsApp advisories in Urdu and English.
->
-> Phase 5 is listed in the [Roadmap](#roadmap).
+> - Phase 5: a dark command-centre interface (Next.js, deck.gl, MapLibre) and the [technical whitepaper](docs/TECHNICAL_PAPER.md).
 
 ![Phase 1 diagnostic](docs/assets/phase1_diagnostic.png)
 
@@ -262,6 +265,34 @@ Savings are counted against the documented practice: a uniform 75 mm flood of th
   - heatmap coverage and Urdu shaping;
   - every HTTP endpoint, the WhatsApp dry-run and the command-centre snapshot.
 
+## Phase 5: spatial intelligence command centre and technical whitepaper
+
+![Command centre](docs/assets/phase5_command_center.png)
+
+```bash
+cd frontend && npm install && npm run build && python -m http.server 3000 -d out
+# reproducible views: http://localhost:3000/?lang=ur&lead=5&scenario=prescription&energy=solar
+```
+
+The command centre ([frontend/](frontend/README.md)) is built with Next.js 16, deck.gl 9 and MapLibre, and needs no paid map token. It shows:
+- 3D-extruded 40 m depletion columns, coloured by depletion relative to the stress threshold, over the field's own Sentinel-2 scene and an EOX cloudless basemap;
+- a 7-day scrubber contrasting *if un-irrigated* with *following EvenField*, the model re-run with the plan;
+- HUD cards for the prescription (with the pumping-capacity warning), the ETc water balance, SAR soil moisture with canopy transmissivity, calibrated confidence, and water and PKR returns;
+- a live preview of the farmer's WhatsApp advisory in Urdu Nastaliq or English.
+
+It reads one snapshot document, either the bundled pilot export or `GET /v1/fields/{id}/snapshot` from the live API. Signed satellite URLs never reach the browser.
+
+<p align="center"><img src="docs/assets/phase5_command_center_ur.png" width="720" alt="Command centre in Urdu, following the prescription"></p>
+
+The Urdu view above follows the prescription on day 5. [The full-page capture](docs/assets/phase5_command_center_full.png) shows every card.
+
+The technical whitepaper ([docs/TECHNICAL_PAPER.md](docs/TECHNICAL_PAPER.md)) covers:
+- the problem and the leakage-free study design;
+- ST-FusionNet and its physics-informed loss;
+- the ablation in never-seen districts and the calibration across districts;
+- spatial and temporal generalisation and the pilot prescriptions;
+- limitations, and a deployment roadmap for UAE arid agriculture.
+
 ## Repository layout
 
 ```
@@ -276,12 +307,14 @@ src/evenfield/
   engine/      field_forecast (ensemble inference on any field), prescription_engine, advisory (Urdu/English, SSML), cards
   api/         main (FastAPI), schemas (GeoJSON validation), service, heatmap (raster to vector), snapshot, whatsapp
   viz/         phase1_figure, phase2_figure, phase3_figure, phase4_figure
-configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)     docs/   evidence register, dataset and model cards, figures
+configs/       aoi/ (pilot farm), sites/ (Phase 2 sites)
+docs/          evidence register, dataset and model cards, technical whitepaper, figures
 assets/fonts/  Noto Nastaliq Urdu and Noto Sans (SIL OFL 1.1) for the map cards
 scripts/       verify_phase1, fetch_phase2_sites, prewarm_weather, verify_phase2, extract_clay_embeddings, verify_phase3,
                compare_holdout_windows, verify_phase4, check_claim_links
 tests/         offline suite (132 tests) + @network ingestion test
-research/      open research questions    frontend/  command centre (Phase 5)
+frontend/      command centre: Next.js 16 static export, deck.gl 9, MapLibre GL 6, Tailwind 4 (reads the snapshot document)
+research/      open research questions
 ```
 
 ## Configuration
@@ -293,6 +326,8 @@ All settings come from `EVENFIELD_*` environment variables or `.env`. They inclu
 - **Copernicus Sentinel data** is free, full and open; reproduction and modification are allowed for any lawful purpose. Required credit: *"Contains modified Copernicus Sentinel data [year]"*.
 - **Sentinel-1 RTC** (Microsoft Planetary Computer / Catalyst) is CC BY 4.0. Planetary Computer is a no-SLA preview, so the GRD fallback provides resilience. Signed URLs never leave the backend.
 - **Open-Meteo**: the free API is **non-commercial only**. Production use requires a subscription (API Professional includes the historical APIs). The weather client is a swappable provider interface. Data are CC BY 4.0.
+- **EOX Sentinel-2 cloudless basemap** (command centre) is CC BY-NC-SA 4.0, so **non-commercial only**. A commercial deployment needs a licensed imagery basemap; the field's own Sentinel-2 scene stays open.
+- **Fonts**: Noto Nastaliq Urdu and Noto Sans, SIL Open Font License 1.1, bundled with their licences.
 
 See [ATTRIBUTION.md](ATTRIBUTION.md).
 
@@ -317,4 +352,4 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 | 2 ✅ | FAO-56 Penman–Monteith ET₀/VPD, Kc curves for wheat, cotton, basmati rice and maize, daily soil-water balance, and a leakage-free multi-district dataset with spatial block CV |
 | 3 ✅ | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
 | 4 ✅ | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
-| 5 | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |
+| 5 ✅ | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |

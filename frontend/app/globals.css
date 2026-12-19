@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Bundled OFL fonts (public/fonts, licences alongside): Noto Sans for Latin, Noto Nastaliq Urdu for Urdu. */
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans-wdth-wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  src: url("/fonts/NotoNastaliqUrdu-wght.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@theme {
+  --color-page: #0b0b0b;
+  --color-surface: #191919;
+  --color-card: #141414;
+  --color-ink: #efefef;
+  --color-ink2: #9c9c9c;
+  --color-grid: #303030;
+  --color-axis: #474747;
+  --color-accent: #338ced;
+  --color-stress-low: #75442e;
+  --color-stress-mid: #cd632d;
+  --color-stress-high: #ffa156;
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Sans", serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.urdu {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  line-height: 2.05;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* MapLibre attribution, restyled to the dark tokens */
+.maplibregl-ctrl-attrib {
+  background: rgb(11 11 11 / 0.72) !important;
+  color: var(--color-ink2) !important;
+  font-size: 10px !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-ink2) !important;
+}
+
+input[type="range"].scrubber {
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-grid);
+}
+input[type="range"].scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  border: 3px solid var(--color-accent);
+  cursor: pointer;
+}
+input[type="range"].scrubber::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  border: 3px solid var(--color-accent);
+  cursor: pointer;
+}
