@@ -1,0 +1,86 @@
+[
+ {
+  "shot": "default",
+  "canvas": [
+   0.833,
+   0.833
+  ],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ },
+ {
+  "shot": "compare",
+  "canvas": [
+   0.734,
+   0.734,
+   0.828,
+   0.828
+  ],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ },
+ {
+  "shot": "season",
+  "canvas": [
+   0.919,
+   0.919
+  ],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ },
+ {
+  "shot": "analytics",
+  "canvas": [],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ },
+ {
+  "shot": "urdu",
+  "canvas": [
+   0.921,
+   0.921
+  ],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ },
+ {
+  "shot": "mobile",
+  "canvas": [
+   0.973,
+   0.973
+  ],
+  "blank": false,
+  "scrollX": false,
+  "scrollY": true,
+  "errors": [
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)",
+   "Error: Worker failed to load. Check that the worker URL is correct.\n    at Worker.<anonymous> (http://127.0.0.1:63906/_next/static/chunks/0uryvtgis2smu.js:2:19718)"
+  ]
+ }
+]
