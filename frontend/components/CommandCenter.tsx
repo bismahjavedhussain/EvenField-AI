@@ -1,9 +1,10 @@
 "use client";
 
 // EvenField v2 command centre. Top: the season replay's results against usual practice. Left: the 3D farm (killas,
-// irrigation units, depletion columns, an irrigation glow) with the timeline for this week or the whole season.
-// Right: the hour-by-hour plan and the cards. Below: the season analytics, loaded when scrolled into view.
-// Every number is read from the v2 snapshot and its companion files; the interface does no result arithmetic.
+// irrigation units, depletion columns, an irrigation glow) with the timeline docked underneath, for this week or the
+// whole season. Right: the hour-by-hour plan and the cards. Below: the season analytics, loaded when scrolled into
+// view. Every number is read from the v2 snapshot and its companion files; the interface does no result arithmetic.
+// Visual rules (tokens, type, spacing, states) are in DESIGN.md at the repository root.
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import KpiStrip from "./KpiStrip";
@@ -11,22 +12,49 @@ import TimeScrubber from "./TimeScrubber";
 import PlanCard from "./hud/PlanCard";
 import { AssumptionsCard, ConfidenceCard, MessageCard, SarCard, StressOutlookCard, WaterBalanceCard, WeekValueCard } from "./hud/Cards";
 import type { MapFrame } from "./FieldMap";
+import Icon from "./ui/Icon";
+import Segmented from "./ui/Segmented";
+import { Bar, DashboardSkeleton } from "./ui/Skeleton";
 import { glow, rgb, stressColor, STRESS_CLASSES } from "@/lib/colors";
 import { isLive, loadGeo, loadSeasonPatches, loadSeries, loadSnapshot } from "@/lib/data";
 import { dateLabel, dayLabel, fmt, whenLabel } from "@/lib/format";
 import { localName, t } from "@/lib/i18n";
 import { UiProvider, useUi } from "@/lib/state";
 import type { ActionV2, Lang, PlanView, SeasonPatches, SeasonSeries, SnapshotV2 } from "@/lib/types";
-import { CAMERAS, type CameraName } from "@/lib/view";
+import type { CameraName } from "@/lib/view";
 
-const FieldMap = dynamic(() => import("./FieldMap"), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 grid place-items-center text-ink2">loading map…</div>,
-});
+function MapLoading() {
+  const { lang } = useUi();
+  return (
+    <div className="absolute inset-0 flex flex-col justify-end p-4" role="status">
+      <Bar className="absolute inset-4 opacity-40" />
+      <span className={`relative text-caption text-ink-3 ${lang === "ur" ? "urdu text-right" : ""}`}>{t("map_loading", lang)}</span>
+    </div>
+  );
+}
+
+const FieldMap = dynamic(() => import("./FieldMap"), { ssr: false, loading: () => <MapLoading /> });
 const AnalyticsSection = dynamic(() => import("./analytics/AnalyticsSection"), {
   ssr: false,
-  loading: () => <div className="h-48 animate-pulse rounded-2xl bg-card/60" />,
+  loading: () => <AnalyticsPlaceholder />,
 });
+
+function AnalyticsPlaceholder() {
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-hidden>
+      <div className="panel flex h-72 flex-col gap-2 p-4 lg:col-span-2">
+        <Bar className="h-4 w-48" />
+        <Bar className="mt-2 flex-1" />
+      </div>
+      {[0, 1].map((i) => (
+        <div key={i} className="panel flex h-56 flex-col gap-2 p-4">
+          <Bar className="h-4 w-40" />
+          <Bar className="mt-2 flex-1" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const DAY_MS = 86_400_000;
 
@@ -124,29 +152,25 @@ function CompareDiff({ snap, series, variant, day, lang }: { snap: SnapshotV2; s
     rows.push([t("stress_share", lang), fp(share("B2")), fp(share("B5"))]);
     rows.push([`${t("water_applied", lang)} (m³)`, fmt.int(u.water_by_day_m3[day] ?? 0), fmt.int(e.water_by_day_m3[day] ?? 0)]);
     const w = (pl: typeof u) => pl.totals.wheat_loss_maunds_per_acre?.value;
-    rows.push([
-      `${t("wheat_at_risk", lang)}, ${ur ? "یہ ہفتہ" : "this week"} (md/ac)`,
-      w(u) != null ? fmt.two(w(u)!) : "–",
-      w(e) != null ? fmt.two(w(e)!) : "–",
-    ]);
+    rows.push([`${t("wheat_at_risk", lang)}, ${ur ? "یہ ہفتہ" : "this week"} (md/ac)`, w(u) != null ? fmt.two(w(u)!) : "–", w(e) != null ? fmt.two(w(e)!) : "–"]);
   }
   return (
-    <div className="pointer-events-auto rounded-xl border border-white/15 bg-page/85 px-3 py-2 backdrop-blur-md" aria-live="polite">
-      <p className={`mb-1 text-[11px] font-semibold ${ur ? "urdu leading-tight" : ""}`}>{t("day_diff", lang)}</p>
-      <table className="text-[11px]">
+    <div className="px-4 py-2 xl:px-2" aria-live="polite">
+      <p className={`mb-1 text-caption font-medium text-ink ${ur ? "urdu leading-tight" : ""}`}>{t("day_diff", lang)}</p>
+      <table className="w-full text-caption">
         <thead>
-          <tr className="text-ink2">
+          <tr className="text-ink-3">
             <th />
-            <th className={`px-2 text-right font-normal ${ur ? "urdu leading-tight" : ""}`}>{t("usual_practice", lang)}</th>
-            <th className={`px-2 text-right font-normal ${ur ? "urdu leading-tight" : ""}`}>{t("evenfield", lang)}</th>
+            <th className={`px-2 pb-1 text-right font-medium ${ur ? "urdu leading-tight" : ""}`}>{t("usual_practice", lang)}</th>
+            <th className={`ps-2 pb-1 text-right font-medium ${ur ? "urdu leading-tight" : ""}`}>{t("evenfield", lang)}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([k, a, b]) => (
-            <tr key={k} className="border-t border-white/5">
-              <td className={`py-0.5 pr-2 text-ink2 ${ur ? "urdu leading-tight" : ""}`}>{k}</td>
-              <td className="px-2 py-0.5 text-right tabular">{a}</td>
-              <td className="px-2 py-0.5 text-right tabular font-semibold">{b}</td>
+            <tr key={k} className="border-t border-line">
+              <td className={`py-1 pe-2 text-ink-2 ${ur ? "urdu leading-tight" : ""}`}>{k}</td>
+              <td className="px-2 py-1 text-right text-ink-2">{a}</td>
+              <td className="ps-2 py-1 text-right font-semibold text-ink">{b}</td>
             </tr>
           ))}
         </tbody>
@@ -158,21 +182,69 @@ function CompareDiff({ snap, series, variant, day, lang }: { snap: SnapshotV2; s
 function MapLegend({ lang }: { lang: Lang }) {
   const ur = lang === "ur";
   return (
-    <div className="pointer-events-auto rounded-xl border border-white/10 bg-page/80 p-3 backdrop-blur-md">
-      <p className={`mb-2 max-w-[210px] text-[10.5px] leading-snug text-ink2 ${ur ? "urdu text-right" : ""}`}>{t("legend_title", lang)}</p>
-      <ul className="space-y-1">
+    <div className="overlay pointer-events-auto p-2 md:px-4 md:py-2">
+      <p className={`mb-1 max-w-60 text-caption text-ink-2 ${ur ? "urdu text-right leading-snug" : ""}`}>{t("legend_title", lang)}</p>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1" dir={ur ? "rtl" : "ltr"}>
         {STRESS_CLASSES.map((c) => (
-          <li key={c.en} className={`flex items-center gap-2 text-[11px] ${ur ? "flex-row-reverse" : ""}`}>
-            <span className="h-3 w-3 rounded-sm" style={{ background: rgb(stressColor(c.stop)) }} />
+          <li key={c.en} className="flex items-center gap-2 whitespace-nowrap text-caption">
+            <span className="h-3 w-3 flex-none rounded-mark" style={{ background: rgb(stressColor(c.stop)) }} />
             <span className={ur ? "urdu leading-tight" : ""}>{ur ? c.ur : c.en}</span>
           </li>
         ))}
-        <li className={`flex items-center gap-2 text-[11px] ${ur ? "flex-row-reverse" : ""}`}>
-          <span className="h-3 w-3 rounded-sm" style={{ background: rgb(glow(stressColor(0.9), 0.85)), boxShadow: "0 0 6px rgb(74 163 255 / 0.9)" }} />
+        <li className="flex items-center gap-2 whitespace-nowrap text-caption">
+          <span className="h-3 w-3 flex-none rounded-mark" style={{ background: rgb(glow(stressColor(0.9), 0.9)) }} />
           <span className={ur ? "urdu leading-tight" : ""}>{t("legend_irrigating", lang)}</span>
         </li>
       </ul>
     </div>
+  );
+}
+
+/** The map's sources and licences behind one info button; the page footer repeats them in full. */
+function MapCredits({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
+  const [open, setOpen] = useState(false);
+  const ur = lang === "ur";
+  return (
+    <div className="pointer-events-auto relative">
+      {open && (
+        <p className={`overlay absolute bottom-8 w-[min(22rem,calc(100vw-2rem))] animate-fade-in p-2 text-caption text-ink-2 shadow-pop ${ur ? "left-0" : "right-0"}`}>
+          {snap.basemap.attribution} · {snap.imagery?.attribution ?? ""} · {snap.attribution}
+        </p>
+      )}
+      <button type="button" className="btn btn-icon" aria-expanded={open} aria-label={ur ? "نقشے کے ذرائع اور لائسنس" : "Map sources and licences"} onClick={() => setOpen((v) => !v)}>
+        <Icon name="info" size={14} />
+      </button>
+    </div>
+  );
+}
+
+function ErrorState({ error, lang }: { error: string; lang: Lang }) {
+  const ur = lang === "ur";
+  return (
+    <main className="min-h-screen" lang={lang}>
+      <header className="flex h-14 items-center border-b border-line px-4 md:px-6">
+        <span className="font-display text-heading font-semibold tracking-display">
+          EvenField<span className="text-ink-3"> AI</span>
+        </span>
+      </header>
+      <div className="px-4 py-12 md:px-6">
+        <div className="panel max-w-2xl p-6" role="alert">
+          <div className={`flex items-center gap-2 text-critical ${ur ? "flex-row-reverse" : ""}`}>
+            <Icon name="alert" size={20} />
+            <h1 className={`text-heading text-ink ${ur ? "urdu leading-snug" : ""}`}>{t("error_title", lang)}</h1>
+          </div>
+          <p className="mt-2 break-words text-body text-ink-2">{error}</p>
+          <button type="button" onClick={() => window.location.reload()} className="btn btn-primary mt-4">
+            <Icon name="retry" size={14} />
+            <span className={ur ? "urdu leading-none" : ""}>{t("retry", lang)}</span>
+          </button>
+          <p className="mt-6 max-w-prose border-t border-line pt-4 text-caption text-ink-3">
+            Export the demo snapshot with <code className="text-ink-2">python scripts/export_snapshot_v2.py</code>, or set{" "}
+            <code className="text-ink-2">NEXT_PUBLIC_EVENFIELD_API</code> and <code className="text-ink-2">NEXT_PUBLIC_EVENFIELD_FIELD</code> for the live API.
+          </p>
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -183,12 +255,14 @@ function Dashboard() {
   const [snap, setSnap] = useState<SnapshotV2 | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [series, setSeries] = useState<SeasonSeries | null>(null);
+  const [seriesFailed, setSeriesFailed] = useState(false);
   const [spatches, setSpatches] = useState<SeasonPatches | null>(null);
   const [units, setUnits] = useState<GeoJSON.FeatureCollection | null>(null);
   const [killas, setKillas] = useState<GeoJSON.FeatureCollection | null>(null);
   const [camera, setCamera] = useState<{ name: CameraName; n: number } | null>(null);
   const [analytics, setAnalytics] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
   const sentinel = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -201,11 +275,13 @@ function Dashboard() {
           setAnalytics(true);
           setTarget(hash);
         }
-        const soft = <T,>(p: Promise<T>, set: (v: T) => void) =>
+        const soft = <T,>(p: Promise<T>, set: (v: T) => void, failed?: () => void) =>
           p.then(set).catch((e: unknown) => {
-            if (!c.signal.aborted) console.warn("optional data not loaded:", e);
+            if (c.signal.aborted) return;
+            console.warn("optional data not loaded:", e);
+            failed?.();
           });
-        soft(loadSeries(s, c.signal), setSeries);
+        soft(loadSeries(s, c.signal), setSeries, () => setSeriesFailed(true));
         soft(loadSeasonPatches(s, c.signal), setSpatches);
         soft(loadGeo(s.units_file, c.signal), setUnits);
         soft(loadGeo(s.killas_file, c.signal), setKillas);
@@ -256,156 +332,156 @@ function Dashboard() {
     return [weekFrame(snap, variant, plan, d, lang)];
   }, [snap, series, spatches, season, compare, plan, variant, day, nDays, lang, col]);
 
-  if (error) {
-    return (
-      <main className="grid min-h-screen place-items-center p-8 text-center">
-        <div>
-          <p className="text-lg font-semibold">Could not load the field snapshot</p>
-          <p className="mt-2 max-w-xl text-sm text-ink2">{error}</p>
-          <p className="mt-4 text-xs text-ink2">
-            Run <code>python scripts/export_snapshot_v2.py</code> to export the demo snapshot, or set NEXT_PUBLIC_EVENFIELD_API
-            and NEXT_PUBLIC_EVENFIELD_FIELD for the live API.
-          </p>
-        </div>
-      </main>
-    );
-  }
-  if (!snap) return <main className="grid min-h-screen place-items-center text-ink2">loading field intelligence…</main>;
+  if (error) return <ErrorState error={error} lang={lang} />;
+  if (!snap) return <DashboardSkeleton label={t("loading", lang)} />;
 
   const f = snap.farm;
   const d = Math.min(day, nDays - 1);
   const inSeason = season && series;
   const when = inSeason ? series.policies.B5.date[d] : (f.plan_days[d] ?? f.t0);
   const shareOf = (p: PlanView): number | null => {
-    if (inSeason) return p === "B0" ? null : series.policies[p].share_stressed[d] ?? null;
+    if (inSeason) return p === "B0" ? null : (series.policies[p].share_stressed[d] ?? null);
     return d === 0 ? null : probValue(snap, "share_of_field_stressed", probLabel(p, variant), null, d);
   };
   const shown: PlanView[] = compare ? ["B2", "B5"] : [inSeason && plan === "B0" ? "B5" : plan];
+  // the blocks ease between days; while the timeline plays, the easing is shorter than the playback step
+  const transitionMs = playing ? (season ? 240 : 700) : 450;
+  const topOffset = compare ? "top-12" : "top-2 md:top-4";
 
   return (
     <main className="flex min-h-screen flex-col" lang={lang}>
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-white/10 px-5 py-2.5">
-        <div className="flex items-baseline gap-3">
-          <span className="text-[19px] font-bold tracking-tight">EvenField AI</span>
-          <span className={`text-[12px] text-ink2 ${ur ? "urdu" : ""}`}>{t("brand_sub", lang)}</span>
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-2 md:px-6">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-heading font-semibold tracking-display">
+            EvenField<span className="text-ink-3"> AI</span>
+          </span>
+          <span className={`hidden text-caption text-ink-3 lg:inline ${ur ? "urdu leading-none" : ""}`}>{t("brand_sub", lang)}</span>
         </div>
-        <div className={`flex flex-wrap items-baseline gap-x-1.5 text-[12.5px] ${ur ? "urdu leading-snug" : ""}`} dir={ur ? "rtl" : "ltr"}>
+        <div className={`order-last flex w-full flex-wrap items-baseline gap-x-2 text-caption md:order-none md:w-auto ${ur ? "urdu leading-snug" : ""}`} dir={ur ? "rtl" : "ltr"}>
           {[
             localName(f.name, lang),
             localName(f.district, lang),
             localName(f.crop, lang),
             `${fmt.one(f.acres)} ${t("acres", lang)}`,
-            `${snap.units.length} ${ur ? "حصے" : "irrigation units"}`,
+            `${snap.units.length} ${t("units_word", lang)}`,
             `${t("issued", lang)} ${whenLabel(f.issued, lang)}`,
           ].map((seg, i) => (
-            <span key={i} className={i === 0 ? "font-semibold" : "text-ink2"}>
-              {i > 0 && <span className="mx-0.5 text-ink2">·</span>}
+            <span key={i} className={i === 0 ? "font-semibold text-ink" : "text-ink-2"}>
+              {i > 0 && <span className="me-2 text-ink-3">·</span>}
               <bdi>{seg}</bdi>
             </span>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2 text-[11px]">
-          <span className="rounded-full border border-white/10 px-2.5 py-1 text-ink2">Sentinel-2 · Sentinel-1 · ECMWF</span>
-          <span className={`rounded-full px-2.5 py-1 ${isLive ? "bg-accent text-page" : "border border-white/10 text-ink2"} ${ur ? "urdu leading-tight" : ""}`}>
+        <div className="ms-auto flex items-center gap-4">
+          <span className={`hidden text-caption text-ink-3 xl:inline ${ur ? "urdu leading-none" : ""}`}>{t("data_sources", lang)}</span>
+          <span className={`flex items-center gap-2 text-caption text-ink-2 ${ur ? "urdu leading-none" : ""}`}>
+            <span className={`h-2 w-2 rounded-dot ${isLive ? "bg-good" : "bg-ink-3"}`} aria-hidden />
             {isLive ? t("live_api", lang) : t("pilot_snapshot", lang)}
           </span>
-          <div className="flex rounded-full border border-white/10 bg-surface p-0.5" role="group" aria-label="language">
-            {(["en", "ur"] as Lang[]).map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={lang === l}
-                onClick={() => setLang(l)}
-                className={`rounded-full px-2.5 py-0.5 ${lang === l ? "bg-ink text-page" : "text-ink2 hover:text-ink"} ${l === "ur" ? "urdu leading-normal" : ""}`}
-              >
-                {l === "en" ? "EN" : "اردو"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            lang={lang}
+            label={t("language", lang)}
+            value={lang}
+            onChange={(l) => setLang(l as Lang)}
+            options={[
+              { value: "en", label: "EN" },
+              { value: "ur", label: "اردو" },
+            ]}
+          />
         </div>
       </header>
 
       <KpiStrip snap={snap} series={series} />
 
-      <div className="grid grid-cols-1 items-start gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-1 items-start gap-4 px-4 py-4 md:px-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <section
           aria-label={ur ? "کھیت کا سہ جہتی نقشہ" : "3D farm map"}
           data-units={units ? units.features.length : 0}
           data-killas={killas ? killas.features.length : 0}
           data-season={series ? series.policies.B5.date.length : 0}
-          className="relative h-[78vh] min-h-[540px] overflow-hidden rounded-2xl border border-white/10 bg-surface xl:sticky xl:top-4 xl:h-[calc(100vh-12.25rem)] xl:max-h-[56rem]"
+          className="panel relative flex flex-col overflow-hidden xl:sticky xl:top-4 xl:h-[calc(100vh-15.25rem)] xl:min-h-[30rem] xl:max-h-[60rem]"
         >
-          <FieldMap
-            snap={snap}
-            frames={frames}
-            units={units}
-            killas={killas}
-            lang={lang}
-            hoverUnit={hoverUnit}
-            setHoverUnit={setHoverUnit}
-            reducedMotion={reducedMotion}
-            camera={camera ? CAMERAS[camera.name](snap) : null}
-            cameraKey={camera?.n ?? 0}
-          />
-          <div className={`pointer-events-none absolute top-4 flex flex-col gap-3 ${ur ? "right-4 items-end" : "left-4"}`}>
-            <div className="pointer-events-auto rounded-xl border border-white/10 bg-page/80 px-3 py-2 backdrop-blur-md">
-              <p className={`text-[11px] text-ink2 ${ur ? "urdu leading-tight" : ""}`}>
-                {inSeason ? `${t("season_day", lang)} · ${snap.season.season}` : d === 0 ? t("current_state", lang) : t("forecast", lang)}
-              </p>
-              <p className={`text-[15px] font-semibold ${ur ? "urdu leading-snug" : ""}`}>
-                {d === 0 && !inSeason ? `${t("today", lang)} · ` : ""}
-                {dayLabel(when, lang)} · {dateLabel(when, lang)}
-              </p>
-              {!compare && shown.map((p) => {
-                const s = shareOf(p);
-                return (
-                  <p key={p} className={`text-[11px] text-ink2 ${ur ? "urdu leading-tight" : ""}`}>
-                    {planLabel(p, lang)}
-                    {s != null && (
-                      <>
-                        {" · "}
-                        {t(inSeason ? "share_above" : "stress_share", lang)} <span className="tabular font-semibold text-ink">{inSeason ? fmt.pct(s) : fmt.prob(s)}</span>
-                      </>
-                    )}
-                  </p>
-                );
-              })}
+          <div className="relative h-[56vh] min-h-[22rem] xl:h-auto xl:min-h-0 xl:flex-1">
+            <FieldMap
+              snap={snap}
+              frames={frames}
+              units={units}
+              killas={killas}
+              lang={lang}
+              hoverUnit={hoverUnit}
+              setHoverUnit={setHoverUnit}
+              reducedMotion={reducedMotion}
+              transitionMs={transitionMs}
+              cameraName={camera?.name ?? null}
+              cameraKey={camera?.n ?? 0}
+            />
+            {/* readout: compact at the bottom on phones, a full readout at the top from tablets up */}
+            <div className={`pointer-events-none absolute bottom-2 max-md:max-w-[calc(100%-1rem)] md:bottom-auto ${compare ? "md:top-12" : "md:top-4"} ${ur ? "right-2 md:right-4" : "left-2 md:left-4"}`}>
+              <div className={`overlay px-2 py-1 md:px-4 md:py-2 ${ur ? "text-right" : ""}`}>
+                <p className={`text-caption text-ink-2 ${ur ? "urdu leading-tight" : ""}`}>
+                  {inSeason ? `${t("season_day", lang)} · ${snap.season.season}` : d === 0 ? t("current_state", lang) : t("forecast", lang)}
+                </p>
+                <p className={`font-display text-title font-semibold tracking-display md:text-metric ${ur ? "urdu leading-snug" : ""}`}>
+                  {d === 0 && !inSeason ? `${t("today", lang)} · ` : ""}
+                  {dayLabel(when, lang)} · {dateLabel(when, lang)}
+                </p>
+                {!compare &&
+                  shown.map((p) => {
+                    const s = shareOf(p);
+                    return (
+                      <p key={p} className={`text-caption text-ink-2 max-md:hidden ${ur ? "urdu leading-tight" : ""}`}>
+                        {planLabel(p, lang)}
+                        {s != null && (
+                          <>
+                            <span className="text-ink-3"> · </span>
+                            {t(inSeason ? "share_above" : "stress_share", lang)} <span className="font-semibold text-ink">{inSeason ? fmt.pct(s) : fmt.prob(s)}</span>
+                          </>
+                        )}
+                      </p>
+                    );
+                  })}
+              </div>
             </div>
-            <MapLegend lang={lang} />
-          </div>
-          <div className={`pointer-events-none absolute top-4 flex flex-col gap-2 ${ur ? "left-4 items-start" : "right-4 items-end"}`}>
-            <div className="pointer-events-auto flex rounded-full border border-white/10 bg-page/80 p-0.5 text-[11px] backdrop-blur-md" role="group" aria-label="camera">
-              {(["overview", "top"] as CameraName[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCamera((v) => ({ name: c, n: (v?.n ?? 0) + 1 }))}
-                  className={`rounded-full px-2.5 py-0.5 text-ink2 hover:text-ink ${ur ? "urdu leading-normal" : ""}`}
-                >
-                  {c === "overview" ? t("view_overview", lang) : t("view_top", lang)}
+            {/* controls */}
+            <div className={`pointer-events-none absolute flex flex-col gap-2 ${topOffset} ${ur ? "left-2 items-start md:left-4" : "right-2 items-end md:right-4"}`}>
+              <div className={`pointer-events-auto flex items-center gap-2 ${ur ? "flex-row-reverse" : ""}`}>
+                <div className="seg" role="group" aria-label={t("camera", lang)}>
+                  {(["overview", "top"] as CameraName[]).map((c) => (
+                    <button key={c} type="button" onClick={() => setCamera((v) => ({ name: c, n: (v?.n ?? 0) + 1 }))} className={ur ? "urdu leading-none" : ""}>
+                      {c === "overview" ? t("view_overview", lang) : t("view_top", lang)}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" aria-pressed={compare} onClick={() => setCompare(!compare)} title={t("compare_hint", lang)} className="btn">
+                  <Icon name="compare" size={14} />
+                  <span className={ur ? "urdu leading-none" : ""}>{t("compare", lang)}</span>
                 </button>
-              ))}
+                <button type="button" aria-expanded={legendOpen} onClick={() => setLegendOpen((v) => !v)} className="btn md:hidden" aria-label={t("legend", lang)}>
+                  <Icon name="layers" size={14} />
+                </button>
+              </div>
+              {legendOpen && (
+                <div className="md:hidden">
+                  <MapLegend lang={lang} />
+                </div>
+              )}
             </div>
-            <button
-              type="button"
-              aria-pressed={compare}
-              onClick={() => setCompare(!compare)}
-              className={`pointer-events-auto rounded-full border px-3 py-1 text-[11.5px] font-semibold backdrop-blur-md ${compare ? "border-white/40 bg-ink text-page" : "border-white/10 bg-page/80 text-ink hover:border-white/30"} ${ur ? "urdu leading-normal" : ""}`}
-            >
-              {compare ? t("compare_on", lang) : t("compare", lang)}
-            </button>
+            <div className={`pointer-events-none absolute bottom-4 max-md:hidden ${ur ? "right-4" : "left-4"}`}>
+              <MapLegend lang={lang} />
+            </div>
+            <div className={`pointer-events-none absolute bottom-2 md:bottom-4 ${ur ? "left-2 md:left-4" : "right-2 md:right-4"}`}>
+              <MapCredits snap={snap} lang={lang} />
+            </div>
           </div>
           {compare && (
-            <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2">
+            <div className="border-t border-line bg-surface-1 xl:absolute xl:left-1/2 xl:top-12 xl:z-10 xl:w-80 xl:-translate-x-1/2 xl:rounded-control xl:border xl:border-line-strong xl:shadow-pop">
               <CompareDiff snap={snap} series={inSeason ? series : null} variant={variant} day={d} lang={lang} />
             </div>
           )}
-          <div className="pointer-events-none absolute inset-x-4 bottom-4">
-            <TimeScrubber snap={snap} series={series} />
-          </div>
+          <TimeScrubber snap={snap} series={series} seriesFailed={seriesFailed} />
         </section>
 
-        <aside className="flex flex-col gap-4" aria-label={ur ? "منصوبہ اور کارڈ" : "plan and cards"}>
+        <aside className="flex min-w-0 flex-col gap-4" aria-label={ur ? "منصوبہ اور کارڈ" : "plan and cards"}>
           <PlanCard snap={snap} />
           <WeekValueCard snap={snap} />
           <WaterBalanceCard snap={snap} />
@@ -417,15 +493,11 @@ function Dashboard() {
         </aside>
       </div>
 
-      <div ref={sentinel} id="analytics" className="px-4 pb-6">
-        {analytics ? (
-          <AnalyticsSection snap={snap} series={series} target={target} onTargetDone={() => setTarget(null)} />
-        ) : (
-          <div className="h-48 rounded-2xl border border-white/10 bg-card/60" />
-        )}
+      <div ref={sentinel} id="analytics" className="px-4 pb-8 md:px-6">
+        {analytics ? <AnalyticsSection snap={snap} series={series} target={target} onTargetDone={() => setTarget(null)} /> : <AnalyticsPlaceholder />}
       </div>
 
-      <footer className={`border-t border-white/10 px-5 py-2.5 text-[10.5px] text-ink2 ${ur ? "text-right" : ""}`}>
+      <footer className={`border-t border-line px-4 py-4 text-caption text-ink-3 md:px-6 ${ur ? "text-right" : ""}`}>
         {snap.attribution} · {snap.imagery?.attribution ?? ""} · basemap: {snap.basemap.attribution} · {t("attribution_foot", lang)} · snapshot {snap.git_sha.slice(0, 7)}
       </footer>
     </main>

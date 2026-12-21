@@ -2,17 +2,20 @@
 
 // A small SVG chart kit (d3-scale, d3-shape). Every chart: axis labels with units, a legend, a hover tooltip, an ⓘ
 // note on how it is computed, and a data table for screen readers and checking. Marks are thin, text uses the ink
-// tokens (never the series colour), and grids are recessive.
+// tokens (never the series colour), grids are recessive hairlines, and chart text never drops below 11 px.
 import { area, line } from "d3-shape";
 import { scaleBand, scaleLinear } from "d3-scale";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { TOKENS } from "@/lib/colors";
+import Icon from "../ui/Icon";
+import { CSS, TOKENS } from "@/lib/colors";
 import { t } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 
+const FS = 11; // chart text size (px): ticks, labels, values
+
 /** The rendered width of a chart's box, so that charts draw at their real pixel width: text keeps its size on any
  * screen and wide charts do not grow tall. Falls back to 360 until measured (and in non-browser renders). */
-function useWidth(fallback = 360): [React.RefObject<HTMLDivElement | null>, number] {
+export function useWidth(fallback = 360): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(fallback);
   // measure once synchronously after mount (before paint), then follow size changes
@@ -36,25 +39,35 @@ function useWidth(fallback = 360): [React.RefObject<HTMLDivElement | null>, numb
 // ---------------------------------------------------------------- frame, info, tooltip, legend, table
 export function InfoTip({ text, lang }: { text: string; lang: Lang }) {
   const id = useId();
+  const btn = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [alignStart, setAlignStart] = useState(true);
+  const show = () => {
+    const r = btn.current?.getBoundingClientRect();
+    // open towards the side of the screen with more room, so the note never runs off the edge
+    if (r) setAlignStart(r.left + r.width / 2 < window.innerWidth / 2);
+    setOpen(true);
+  };
   return (
     <span className="relative inline-flex">
       <button
+        ref={btn}
         type="button"
         aria-describedby={id}
         aria-label={t("kpi_how", lang)}
-        onMouseEnter={() => setOpen(true)}
+        onMouseEnter={show}
         onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
+        onFocus={show}
         onBlur={() => setOpen(false)}
-        className="grid h-4 w-4 place-items-center rounded-full border border-white/20 text-[10px] leading-none text-ink2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        className="-m-1 inline-grid place-items-center rounded-control p-1 text-ink-3 transition-colors hover:text-ink"
       >
-        i
+        <Icon name="info" size={14} />
       </button>
       <span
         role="tooltip"
         id={id}
-        className={`pointer-events-none absolute right-0 top-5 z-50 w-64 rounded-lg border border-white/10 bg-page/95 p-2.5 text-[11px] leading-snug text-ink shadow-xl transition-opacity ${open ? "opacity-100" : "opacity-0"} ${lang === "ur" ? "urdu text-right" : ""}`}
+        className={`pointer-events-none absolute top-6 z-50 w-[min(18rem,calc(100vw-2rem))] rounded-control border border-line-strong bg-surface-3 p-2 text-caption text-ink shadow-pop ${alignStart ? "left-0" : "right-0"} ${open ? "block animate-fade-in" : "hidden"} ${lang === "ur" ? "urdu text-right" : ""}`}
       >
         {text}
       </span>
@@ -71,11 +84,11 @@ export interface LegendItem {
 
 export function Legend({ items, lang }: { items: LegendItem[]; lang: Lang }) {
   return (
-    <ul className={`flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-ink2 ${lang === "ur" ? "flex-row-reverse" : ""}`}>
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2 ${lang === "ur" ? "flex-row-reverse" : ""}`}>
       {items.map((it) => (
-        <li key={it.label} className="flex items-center gap-1.5">
+        <li key={it.label} className="flex items-center gap-2">
           {it.kind === "box" ? (
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: it.color }} />
+            <span className="h-2 w-2 rounded-mark" style={{ background: it.color }} />
           ) : (
             <svg width="16" height="6" aria-hidden>
               <line x1="0" x2="16" y1="3" y2="3" stroke={it.color} strokeWidth="2" strokeDasharray={it.dash ? "3 2" : undefined} />
@@ -95,12 +108,12 @@ export interface TableData {
 
 export function DataTable({ data }: { data: TableData }) {
   return (
-    <div className="max-h-64 overflow-auto rounded-lg border border-white/10">
-      <table className="w-full text-[11px] tabular">
-        <thead className="sticky top-0 bg-surface text-ink2">
+    <div className="max-h-64 overflow-auto rounded-control border border-line">
+      <table className="w-full text-caption">
+        <thead className="sticky top-0 bg-surface-2 text-ink-2">
           <tr>
-            {data.columns.map((c) => (
-              <th key={c} className="px-2 py-1 text-left font-medium">
+            {data.columns.map((c, j) => (
+              <th key={c} className={`px-2 py-1 font-medium ${j === 0 ? "text-left" : "text-right"}`}>
                 {c}
               </th>
             ))}
@@ -108,9 +121,9 @@ export function DataTable({ data }: { data: TableData }) {
         </thead>
         <tbody>
           {data.rows.map((r, i) => (
-            <tr key={i} className="border-t border-white/5">
+            <tr key={i} className="border-t border-line">
               {r.map((v, j) => (
-                <td key={j} className="px-2 py-1">
+                <td key={j} className={`px-2 py-1 ${typeof v === "number" ? "text-right" : j === 0 ? "text-left" : "text-right"}`}>
                   {typeof v === "number" ? (Number.isInteger(v) ? v.toLocaleString("en-US") : v.toFixed(2)) : v}
                 </td>
               ))}
@@ -122,9 +135,14 @@ export function DataTable({ data }: { data: TableData }) {
   );
 }
 
+// The PNG export draws the SVG as an image, where page CSS does not apply: substitute the token values first.
 function downloadSvg(svg: SVGSVGElement | null, name: string) {
   if (!svg) return;
-  const xml = new XMLSerializer().serializeToString(svg);
+  const cs = getComputedStyle(document.documentElement);
+  const xml = new XMLSerializer()
+    .serializeToString(svg)
+    .replace(/var\((--[\w-]+)\)/g, (_, v: string) => cs.getPropertyValue(v).trim() || TOKENS.ink2)
+    .replace("<svg", '<svg font-family="Sofia Sans, Noto Sans, Segoe UI, sans-serif"');
   const img = new Image();
   const w = svg.viewBox.baseVal.width || svg.clientWidth;
   const h = svg.viewBox.baseVal.height || svg.clientHeight;
@@ -134,7 +152,7 @@ function downloadSvg(svg: SVGSVGElement | null, name: string) {
     c.height = h * 2;
     const g = c.getContext("2d");
     if (!g) return;
-    g.fillStyle = TOKENS.card;
+    g.fillStyle = TOKENS.surface1;
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0, c.width, c.height);
     const a = document.createElement("a");
@@ -168,29 +186,29 @@ export function ChartFrame({
 }) {
   const [showTable, setShowTable] = useState(false);
   const ref = useRef<SVGSVGElement | null>(null);
+  const ur = lang === "ur";
   return (
-    <figure id={id} className="flex flex-col gap-2 scroll-mt-24">
-      <figcaption className={`flex items-center gap-2 ${lang === "ur" ? "flex-row-reverse" : ""}`}>
-        <span className={`text-[12.5px] font-semibold text-ink ${lang === "ur" ? "urdu leading-tight" : ""}`}>{title}</span>
+    <figure id={id} className="flex scroll-mt-24 flex-col gap-2">
+      <figcaption className={`flex min-h-7 items-center gap-2 ${ur ? "flex-row-reverse" : ""}`}>
+        <span className={`font-display text-title font-semibold tracking-display text-ink ${ur ? "urdu leading-tight" : ""}`}>{title}</span>
         <InfoTip text={info} lang={lang} />
         <span className="flex-1" />
         {right}
         {table && (
-          <button
-            type="button"
-            onClick={() => setShowTable((v) => !v)}
-            className="rounded-full border border-white/10 px-2 py-0.5 text-[10.5px] text-ink2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {showTable ? t("hide_table", lang) : t("show_table", lang)}
+          <button type="button" onClick={() => setShowTable((v) => !v)} aria-pressed={showTable} className="btn btn-quiet">
+            <Icon name={showTable ? "chart" : "table"} size={14} />
+            <span className={ur ? "urdu leading-none" : ""}>{showTable ? t("hide_table", lang) : t("show_table", lang)}</span>
           </button>
         )}
         {download && !showTable && (
           <button
             type="button"
             onClick={() => downloadSvg(ref.current, (id ?? "chart").replace(/[^a-z0-9-]/gi, ""))}
-            className="rounded-full border border-white/10 px-2 py-0.5 text-[10.5px] text-ink2 hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="btn btn-quiet"
+            aria-label={`${t("download", lang)}: ${title}`}
           >
-            {t("download", lang)}
+            <Icon name="download" size={14} />
+            <span className={`max-sm:hidden ${ur ? "urdu leading-none" : ""}`}>{t("download", lang)}</span>
           </button>
         )}
       </figcaption>
@@ -204,8 +222,8 @@ export function Tip({ leftPct, y, children }: { leftPct: number; y: number; chil
   const flip = leftPct > 58;
   return (
     <div
-      className="pointer-events-none absolute z-40 min-w-[150px] max-w-[220px] rounded-lg border border-white/10 bg-page/95 px-2.5 py-1.5 text-[11px] leading-snug text-ink shadow-xl"
-      style={{ left: `${leftPct}%`, top: Math.max(y, 0), transform: flip ? "translateX(calc(-100% - 10px))" : "translateX(10px)" }}
+      className="pointer-events-none absolute z-40 min-w-40 max-w-60 rounded-control border border-line-strong bg-surface-3 px-2 py-1 text-caption text-ink shadow-pop"
+      style={{ left: `${leftPct}%`, top: Math.max(y, 0), transform: flip ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}
     >
       {children}
     </div>
@@ -215,35 +233,49 @@ export function Tip({ leftPct, y, children }: { leftPct: number; y: number; chil
 // ---------------------------------------------------------------- sparkline
 export function Sparkline({
   values,
-  color,
+  color = CSS.pumped,
   cursor,
   w = 110,
-  h = 26,
+  h = 28,
   label,
+  fluid = false,
 }: {
   values: number[];
-  color: string;
+  color?: string;
   cursor?: number | null;
   w?: number;
   h?: number;
   label: string;
+  fluid?: boolean; // stretch to the container's width
 }) {
-  const path = useMemo(() => {
-    if (values.length < 2) return "";
-    const x = scaleLinear().domain([0, values.length - 1]).range([1, w - 1]);
+  const [box, measured] = useWidth(w);
+  const W = fluid ? measured : w;
+  const geo = useMemo(() => {
+    if (values.length < 2) return null;
+    const x = scaleLinear().domain([0, values.length - 1]).range([1, W - 3]);
     const lo = Math.min(0, ...values);
     const hi = Math.max(1e-9, ...values);
-    const y = scaleLinear().domain([lo, hi]).range([h - 2, 2]);
-    return line<number>()
-      .x((_, i) => x(i))
-      .y((v) => y(v))(values) ?? "";
-  }, [values, w, h]);
-  const cx = cursor != null && values.length > 1 ? (cursor / (values.length - 1)) * (w - 2) + 1 : null;
+    const y = scaleLinear().domain([lo, hi]).range([h - 3, 3]);
+    const d =
+      line<number>()
+        .x((_, i) => x(i))
+        .y((v) => y(v))(values) ?? "";
+    return { x, y, d };
+  }, [values, W, h]);
+  const ci = cursor != null && values.length > 1 ? Math.max(0, Math.min(cursor, values.length - 1)) : values.length - 1;
   return (
-    <svg width={w} height={h} role="img" aria-label={label} className="overflow-visible">
-      <path d={path} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
-      {cx != null && <line x1={cx} x2={cx} y1={0} y2={h} stroke={TOKENS.ink2} strokeWidth={1} strokeDasharray="2 2" />}
-    </svg>
+    <div ref={box} className={fluid ? "w-full" : ""}>
+      <svg width={W} height={h} role="img" aria-label={label} className="block overflow-visible">
+        {geo && (
+          <>
+            <line x1={0} x2={W} y1={geo.y(0)} y2={geo.y(0)} stroke={CSS.lineStrong} strokeWidth={1} strokeDasharray="2 3" />
+            <path d={geo.d} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+            {cursor != null && <line x1={geo.x(ci)} x2={geo.x(ci)} y1={0} y2={h} stroke={CSS.ink3} strokeWidth={1} />}
+            <circle cx={geo.x(ci)} cy={geo.y(values[ci])} r={2.5} fill={color} stroke={CSS.surface1} strokeWidth={1.5} />
+          </>
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -299,8 +331,9 @@ export function DayChart({
 }) {
   const [box, W] = useWidth();
   const lanes = bars.filter((b) => b.axis === "lane");
-  const H = height + lanes.length * 9 + (yLabel ? 6 : 0);
-  const m = { l: 38, r: 8, t: yLabel ? 16 : 10, b: 22 + lanes.length * 9 };
+  const laneH = 10;
+  const H = height + lanes.length * laneH + (yLabel ? 8 : 0);
+  const m = { l: 40, r: 8, t: yLabel ? 20 : 8, b: 24 + lanes.length * laneH };
   const [hover, setHover] = useState<number | null>(null);
   const n = labels.length;
   const x = scaleLinear().domain([0, Math.max(n - 1, 1)]).range([m.l, W - m.r]);
@@ -331,7 +364,7 @@ export function DayChart({
   const ticks = y.ticks(4);
   const big = Math.max(...ticks.map(Math.abs)) >= 10000;
   const tickFmt = (v: number) => (big && v !== 0 ? `${v / 1000}k` : String(v));
-  const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor((W - 44) / 58)))); // a date label every ~58 px
+  const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor((W - 48) / 60)))); // a date label every ~60 px
   const active = hover ?? cursor ?? null;
   const move = (e: React.MouseEvent<SVGRectElement>) => {
     const r = (e.currentTarget as SVGRectElement).getBoundingClientRect();
@@ -342,32 +375,32 @@ export function DayChart({
   };
   return (
     <div className="relative" ref={box}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={yLabel} direction="ltr">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={yLabel} direction="ltr">
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} stroke={TOKENS.grid} strokeWidth={0.6} />
-            <text x={m.l - 5} y={y(v) + 3} textAnchor="end" fontSize={9} fill={TOKENS.ink2} className="tabular">
+            <line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} stroke={CSS.line} strokeWidth={1} />
+            <text x={m.l - 6} y={y(v) + 4} textAnchor="end" fontSize={FS} fill={CSS.ink2}>
               {tickFmt(v)}
             </text>
           </g>
         ))}
-        <text x={4} y={9} fontSize={9} fill={TOKENS.ink2}>
+        <text x={0} y={11} fontSize={FS} fill={CSS.ink2}>
           {yLabel}
         </text>
         {bars.map((b, bi) => {
           if (b.axis === "lane") {
             const li = lanes.indexOf(b);
-            const y0 = H - m.b + 3 + li * 9;
+            const y0 = H - m.b + 4 + li * laneH;
             return (
               <g key={`lane-${bi}`}>
                 {b.short && (
-                  <text x={m.l - 5} y={y0 + 6} textAnchor="end" fontSize={8} fill={TOKENS.ink2}>
+                  <text x={m.l - 6} y={y0 + 7} textAnchor="end" fontSize={FS - 1} fill={CSS.ink3}>
                     {b.short}
                   </text>
                 )}
-                <rect x={m.l} y={y0} width={W - m.l - m.r} height={7} rx={2} fill={TOKENS.grid} opacity={0.35} />
+                <rect x={m.l} y={y0} width={W - m.l - m.r} height={7} rx={2} fill={CSS.surface2} />
                 {b.values.map((v, i) =>
-                  v > 0 ? <rect key={i} x={x(i) - Math.max(bw, 2) / 2} y={y0} width={Math.max(bw, 2)} height={7} rx={1.5} fill={b.color} opacity={0.35 + 0.65 * (v / maxOf.lane)} /> : null,
+                  v > 0 ? <rect key={i} x={x(i) - Math.max(bw, 2) / 2} y={y0} width={Math.max(bw, 2)} height={7} rx={1.5} fill={b.color} opacity={0.4 + 0.6 * (v / maxOf.lane)} /> : null,
                 )}
               </g>
             );
@@ -375,7 +408,7 @@ export function DayChart({
           const mx = maxOf[b.axis];
           if (b.kind === "line") {
             const pts = b.values.map((v, i) => `${x(i)},${b.axis === "top" ? m.t + (v / mx) * bh : H - m.b - (v / mx) * bh}`);
-            return <polyline key={`bl-${bi}`} points={pts.join(" ")} fill="none" stroke={b.color} strokeWidth={1.2} strokeLinejoin="round" opacity={0.9} />;
+            return <polyline key={`bl-${bi}`} points={pts.join(" ")} fill="none" stroke={b.color} strokeWidth={1.25} strokeLinejoin="round" opacity={0.9} />;
           }
           const { k, n: ns } = slot(b);
           return b.values.map((v, i) => {
@@ -383,9 +416,9 @@ export function DayChart({
             const hgt = (v / mx) * bh;
             const xx = x(i) - bw / 2 + (ns > 1 ? (k - (ns - 1) / 2) * (bw + 1) : 0);
             return b.axis === "top" ? (
-              <rect key={`${bi}-${i}`} x={xx} y={m.t} width={bw} height={hgt} rx={2} fill={b.color} opacity={0.75} />
+              <rect key={`${bi}-${i}`} x={xx} y={m.t} width={bw} height={hgt} rx={2} fill={b.color} opacity={0.8} />
             ) : (
-              <rect key={`${bi}-${i}`} x={xx} y={H - m.b - hgt} width={bw} height={hgt} rx={2} fill={b.color} opacity={0.85} />
+              <rect key={`${bi}-${i}`} x={xx} y={H - m.b - hgt} width={bw} height={hgt} rx={2} fill={b.color} opacity={0.9} />
             );
           });
         })}
@@ -396,24 +429,26 @@ export function DayChart({
             d={mk(s.values)}
             fill="none"
             stroke={s.color}
-            strokeWidth={s.highlight ? 2.6 : (s.width ?? 2)}
+            strokeWidth={s.highlight ? 2.5 : (s.width ?? 2)}
             strokeDasharray={s.dash ? "4 3" : undefined}
+            strokeLinejoin="round"
             opacity={s.highlight === false ? 0.35 : 1}
           />
         ))}
         {labels.map((lab, i) =>
-          i % step === 0 || i === n - 1 ? (
-            <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={9} fill={TOKENS.ink2}>
+          // every step-th date, plus the last one; a regular label too close to the last is dropped so they never collide
+          (i % step === 0 && n - 1 - i >= Math.ceil(step * 0.6)) || i === n - 1 ? (
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={FS} fill={CSS.ink2}>
               {fmtX(lab, i)}
             </text>
           ) : null,
         )}
         {barLabel && (
-          <text x={W - m.r} y={m.t + 8} textAnchor="end" fontSize={9} fill={TOKENS.ink2}>
+          <text x={W - m.r} y={m.t + 10} textAnchor="end" fontSize={FS} fill={CSS.ink2}>
             {barLabel}
           </text>
         )}
-        {active != null && <line x1={x(active)} x2={x(active)} y1={m.t} y2={H - m.b} stroke={TOKENS.ink2} strokeDasharray="2 2" />}
+        {active != null && <line x1={x(active)} x2={x(active)} y1={m.t} y2={H - m.b} stroke={CSS.ink3} strokeDasharray="2 2" />}
         <rect
           x={m.l}
           y={m.t}
@@ -429,12 +464,12 @@ export function DayChart({
       </svg>
       {hover != null && (
         <Tip leftPct={(x(hover) / W) * 100} y={4}>
-          <div className="mb-0.5 text-ink2">{fmtX(labels[hover], hover)}</div>
+          <div className="mb-1 text-ink-2">{fmtX(labels[hover], hover)}</div>
           {lines.map((s) =>
             s.values[hover] != null ? (
-              <div key={s.label} className="flex justify-between gap-3 tabular">
-                <span className={lang === "ur" ? "urdu leading-tight" : ""} style={{ color: TOKENS.ink }}>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ background: s.color }} />
+              <div key={s.label} className="flex justify-between gap-4">
+                <span className={`flex items-center gap-1 ${lang === "ur" ? "urdu leading-tight" : ""}`}>
+                  <span className="inline-block h-2 w-2 rounded-mark" style={{ background: s.color }} />
                   {s.label}
                 </span>
                 <span>{(s.values[hover] as number).toFixed(1)}</span>
@@ -442,7 +477,7 @@ export function DayChart({
             ) : null,
           )}
           {bars.map((b) => (
-            <div key={b.label} className="flex justify-between gap-3 tabular text-ink2">
+            <div key={b.label} className="flex justify-between gap-4 text-ink-2">
               <span>{b.label}</span>
               <span>{(b.values[hover] ?? 0).toFixed(1)}</span>
             </div>
@@ -468,26 +503,29 @@ export function HBars({
   svgRef?: React.RefObject<SVGSVGElement | null>;
 }) {
   const [box, W] = useWidth();
-  const rowH = 22;
-  const H = height ?? rows.length * rowH + 8;
+  const rowH = 24;
+  const H = height ?? rows.length * rowH + 4;
   const max = Math.max(1e-9, ...rows.map((r) => Math.abs(r.value)));
-  // label column sized to the longest label (about 5.7 px a character at 10 px), the value text after the bar
-  const labelW = Math.min(180, Math.max(56, Math.max(...rows.map((r) => r.label.length)) * 5.7 + 10));
-  const x = scaleLinear().domain([0, max]).range([0, Math.max(40, W - labelW - 70)]);
+  // label column sized to the longest label (about 6.2 px a character at 11 px), the value text after the bar
+  const labelW = Math.min(180, Math.max(56, Math.max(...rows.map((r) => r.label.length)) * 6.2 + 12));
+  const x = scaleLinear().domain([0, max]).range([0, Math.max(40, W - labelW - 76)]);
   return (
     <div ref={box}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full" direction="ltr" role="img" aria-label={rows.map((r) => `${r.label} ${fmtV(r.value)}`).join(", ")}>
-        {rows.map((r, i) => (
-          <g key={r.label} transform={`translate(0 ${4 + i * rowH})`}>
-            <text x={0} y={13} fontSize={10} fill={highlight === r.label ? TOKENS.ink : TOKENS.ink2} fontWeight={highlight === r.label ? 700 : 400}>
-              {r.label}
-            </text>
-            <rect x={labelW} y={3} width={Math.max(1, x(Math.abs(r.value)))} height={rowH - 8} rx={3} fill={r.color} opacity={highlight && highlight !== r.label ? 0.55 : 1} />
-            <text x={labelW + 4 + x(Math.abs(r.value))} y={13} fontSize={10} fill={TOKENS.ink} className="tabular">
-              {fmtV(r.value)}
-            </text>
-          </g>
-        ))}
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block w-full" direction="ltr" role="img" aria-label={rows.map((r) => `${r.label} ${fmtV(r.value)}`).join(", ")}>
+        {rows.map((r, i) => {
+          const on = highlight === r.label;
+          return (
+            <g key={r.label} transform={`translate(0 ${2 + i * rowH})`}>
+              <text x={0} y={15} fontSize={FS} fill={on ? CSS.ink : CSS.ink2} fontWeight={on ? 620 : 430}>
+                {r.label}
+              </text>
+              <rect x={labelW} y={5} width={Math.max(1, x(Math.abs(r.value)))} height={rowH - 10} rx={2} fill={r.color} opacity={highlight && !on ? 0.8 : 1} />
+              <text x={labelW + 6 + x(Math.abs(r.value))} y={15} fontSize={FS} fill={on ? CSS.ink : CSS.ink2} fontWeight={on ? 620 : 430}>
+                {fmtV(r.value)}
+              </text>
+            </g>
+          );
+        })}
       </svg>
     </div>
   );
@@ -509,41 +547,41 @@ export function Tornado({
   svgRef?: React.RefObject<SVGSVGElement | null>;
 }) {
   const [box, W] = useWidth();
-  const rowH = 30;
-  const H = rows.length * rowH + 30;
+  const rowH = 36;
+  const H = rows.length * rowH + 28;
   const sorted = [...rows].sort((a, b) => Math.abs(b.high - b.low) - Math.abs(a.high - a.low));
   const ext = Math.max(1e-9, ...sorted.flatMap((r) => [Math.abs(r.low - base), Math.abs(r.high - base)]));
-  const labelW = Math.min(200, Math.max(110, Math.max(...rows.map((r) => r.label.length)) * 5.6 + 12));
-  const x = scaleLinear().domain([base - ext, base + ext]).range([labelW + 52, W - 52]);
+  const labelW = Math.min(210, Math.max(116, Math.max(...rows.map((r) => r.label.length)) * 6.2 + 12));
+  const x = scaleLinear().domain([base - ext, base + ext]).range([labelW + 56, W - 56]);
   return (
     <div ref={box}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full" direction="ltr" role="img" aria-label="sensitivity">
-        <line x1={x(base)} x2={x(base)} y1={14} y2={H - 4} stroke={TOKENS.ink2} strokeDasharray="2 2" />
-        <text x={x(base)} y={10} textAnchor="middle" fontSize={9} fill={TOKENS.ink2} className="tabular">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block w-full" direction="ltr" role="img" aria-label="sensitivity">
+        <line x1={x(base)} x2={x(base)} y1={16} y2={H - 4} stroke={CSS.ink3} strokeDasharray="2 2" />
+        <text x={x(base)} y={11} textAnchor="middle" fontSize={FS} fill={CSS.ink2}>
           {fmtV(base)}
         </text>
         {sorted.map((r, i) => {
-          const y0 = 18 + i * rowH;
+          const y0 = 22 + i * rowH;
           return (
             <g key={r.label}>
-              <text x={0} y={y0 + 10} fontSize={9.5} fill={TOKENS.ink}>
+              <text x={0} y={y0 + 11} fontSize={FS} fill={CSS.ink}>
                 {r.label}
               </text>
-              <text x={0} y={y0 + 21} fontSize={8.5} fill={TOKENS.ink2} className="tabular">
+              <text x={0} y={y0 + 25} fontSize={FS} fill={CSS.ink3}>
                 {lowLabel} {r.lowValue} · {highLabel} {r.highValue}
               </text>
               {[
-                ["low", r.low, r.lowValue, "#7fb6e0", 0],
-                ["high", r.high, r.highValue, "#e9a23b", 1],
+                ["low", r.low, r.lowValue, CSS.free, 0],
+                ["high", r.high, r.highValue, CSS.soil, 1],
               ].map(([k, v, txt, col, sub]) => {
                 const xv = x(v as number);
                 const left = Math.min(xv, x(base));
                 const right = xv >= x(base);
-                const yb = y0 + 3 + (sub as number) * 11;
+                const yb = y0 + 3 + (sub as number) * 13;
                 return (
                   <g key={k as string}>
-                    <rect x={left} y={yb} width={Math.max(1, Math.abs(xv - x(base)))} height={9} rx={2} fill={col as string} opacity={0.9} />
-                    <text x={right ? xv + 3 : xv - 3} y={yb + 8} textAnchor={right ? "start" : "end"} fontSize={8.5} fill={TOKENS.ink} className="tabular">
+                    <rect x={left} y={yb} width={Math.max(1, Math.abs(xv - x(base)))} height={10} rx={2} fill={col as string} />
+                    <text x={right ? xv + 4 : xv - 4} y={yb + 9} textAnchor={right ? "start" : "end"} fontSize={FS} fill={CSS.ink2}>
                       {fmtV(v as number)}
                     </text>
                     <title>{`${k === "low" ? lowLabel : highLabel} (${txt as string}): ${fmtV(v as number)}`}</title>
@@ -577,60 +615,61 @@ export function HeatStrip({
   onHoverRow?: (r: string | null) => void;
 }) {
   const [box, W] = useWidth();
-  const rowH = 20;
-  const H = rows.length * rowH + 16;
-  const x = scaleBand<number>().domain(cols.map((_, i) => i)).range([34, W]).padding(0.08);
+  const rowH = 24;
+  const H = rows.length * rowH + 20;
+  const x = scaleBand<number>().domain(cols.map((_, i) => i)).range([32, W]).padding(0.08);
   return (
     <div ref={box}>
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" direction="ltr" role="img" aria-label="stress heat strip">
-      {rows.map((r, ri) => (
-        <g key={r} onMouseEnter={() => onHoverRow?.(r)} onMouseLeave={() => onHoverRow?.(null)}>
-          <text x={0} y={ri * rowH + 14} fontSize={10} fill={highlightRow === r ? TOKENS.ink : TOKENS.ink2} fontWeight={highlightRow === r ? 700 : 400}>
-            {r}
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" direction="ltr" role="img" aria-label="stress heat strip">
+        {rows.map((r, ri) => (
+          <g key={r} onMouseEnter={() => onHoverRow?.(r)} onMouseLeave={() => onHoverRow?.(null)}>
+            <text x={0} y={ri * rowH + 16} fontSize={FS} fill={highlightRow === r ? CSS.ink : CSS.ink2} fontWeight={highlightRow === r ? 620 : 430}>
+              {r}
+            </text>
+            {cols.map((c, ci) => {
+              const v = values[ri][ci];
+              return (
+                <g key={c}>
+                  <rect x={x(ci)} y={ri * rowH + 2} width={x.bandwidth()} height={rowH - 4} rx={2} fill={color(v)} stroke={highlightRow === r ? CSS.ink : "none"} strokeWidth={1} />
+                  <text x={(x(ci) ?? 0) + x.bandwidth() / 2} y={ri * rowH + 16} textAnchor="middle" fontSize={FS} fill={v > 0.55 ? CSS.bg : CSS.ink}>
+                    {fmtV(v)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        ))}
+        {cols.map((c, ci) => (
+          <text key={c} x={(x(ci) ?? 0) + x.bandwidth() / 2} y={H - 3} textAnchor="middle" fontSize={FS} fill={CSS.ink2}>
+            {c}
           </text>
-          {cols.map((c, ci) => {
-            const v = values[ri][ci];
-            return (
-              <g key={c}>
-                <rect x={x(ci)} y={ri * rowH + 2} width={x.bandwidth()} height={rowH - 4} rx={3} fill={color(v)} stroke={highlightRow === r ? TOKENS.ink : "none"} strokeWidth={1} />
-                <text x={(x(ci) ?? 0) + x.bandwidth() / 2} y={ri * rowH + 14} textAnchor="middle" fontSize={8.5} fill={v > 0.55 ? "#111" : TOKENS.ink} className="tabular">
-                  {fmtV(v)}
-                </text>
-              </g>
-            );
-          })}
-        </g>
-      ))}
-      {cols.map((c, ci) => (
-        <text key={c} x={(x(ci) ?? 0) + x.bandwidth() / 2} y={H - 2} textAnchor="middle" fontSize={8.5} fill={TOKENS.ink2}>
-          {c}
-        </text>
-      ))}
-    </svg>
+        ))}
+      </svg>
     </div>
   );
 }
 
 export function Histogram({ bins, values, color, fmtV }: { bins: string[]; values: number[]; color: string; fmtV: (v: number) => string }) {
   const [box, W] = useWidth();
-  const H = 96;
-  const x = scaleBand<number>().domain(bins.map((_, i) => i)).range([4, W - 4]).padding(0.16);
-  const y = scaleLinear().domain([0, Math.max(1e-9, ...values)]).range([H - 18, 12]);
+  const H = 104;
+  const x = scaleBand<number>().domain(bins.map((_, i) => i)).range([4, W - 4]).padding(0.18);
+  const y = scaleLinear().domain([0, Math.max(1e-9, ...values)]).range([H - 20, 14]);
   return (
     <div ref={box}>
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" direction="ltr" role="img" aria-label="histogram">
-      {values.map((v, i) => (
-        <g key={bins[i]}>
-          <rect x={x(i)} y={y(v)} width={x.bandwidth()} height={H - 18 - y(v)} rx={3} fill={color} />
-          <text x={(x(i) ?? 0) + x.bandwidth() / 2} y={y(v) - 3} textAnchor="middle" fontSize={8.5} fill={TOKENS.ink} className="tabular">
-            {fmtV(v)}
-          </text>
-          <text x={(x(i) ?? 0) + x.bandwidth() / 2} y={H - 5} textAnchor="middle" fontSize={8.5} fill={TOKENS.ink2}>
-            {bins[i]}
-          </text>
-        </g>
-      ))}
-    </svg>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" direction="ltr" role="img" aria-label="histogram">
+        <line x1={4} x2={W - 4} y1={H - 20} y2={H - 20} stroke={CSS.line} />
+        {values.map((v, i) => (
+          <g key={bins[i]}>
+            <rect x={x(i)} y={y(v)} width={x.bandwidth()} height={H - 20 - y(v)} rx={2} fill={color} />
+            <text x={(x(i) ?? 0) + x.bandwidth() / 2} y={y(v) - 4} textAnchor="middle" fontSize={FS} fill={CSS.ink2}>
+              {fmtV(v)}
+            </text>
+            <text x={(x(i) ?? 0) + x.bandwidth() / 2} y={H - 5} textAnchor="middle" fontSize={FS} fill={CSS.ink2}>
+              {bins[i]}
+            </text>
+          </g>
+        ))}
+      </svg>
     </div>
   );
 }
@@ -643,29 +682,30 @@ export function Reliability({
   svgRef?: React.RefObject<SVGSVGElement | null>;
 }) {
   const W = 200;
-  const H = 150;
-  const m = { l: 30, r: 8, t: 8, b: 22 };
+  const H = 156;
+  const m = { l: 28, r: 8, t: 8, b: 24 };
   const x = scaleLinear().domain([0.4, 1]).range([m.l, W - m.r]);
   const y = scaleLinear().domain([0.4, 1]).range([H - m.b, m.t]);
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full" direction="ltr" role="img" aria-label="reliability">
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="block w-full" direction="ltr" role="img" aria-label="reliability">
       {[0.5, 0.8, 0.9].map((v) => (
         <g key={v}>
-          <line x1={x(v)} x2={x(v)} y1={m.t} y2={H - m.b} stroke={TOKENS.grid} strokeWidth={0.6} />
-          <text x={x(v)} y={H - 8} textAnchor="middle" fontSize={8.5} fill={TOKENS.ink2}>
+          <line x1={x(v)} x2={x(v)} y1={m.t} y2={H - m.b} stroke={CSS.line} />
+          <line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} stroke={CSS.line} />
+          <text x={x(v)} y={H - 8} textAnchor="middle" fontSize={FS} fill={CSS.ink2}>
             {Math.round(v * 100)}
           </text>
-          <text x={m.l - 4} y={y(v) + 3} textAnchor="end" fontSize={8.5} fill={TOKENS.ink2}>
+          <text x={m.l - 4} y={y(v) + 4} textAnchor="end" fontSize={FS} fill={CSS.ink2}>
             {Math.round(v * 100)}
           </text>
         </g>
       ))}
-      <line x1={x(0.4)} x2={x(1)} y1={y(0.4)} y2={y(1)} stroke={TOKENS.ink2} strokeDasharray="3 2" />
+      <line x1={x(0.4)} x2={x(1)} y1={y(0.4)} y2={y(1)} stroke={CSS.ink3} strokeDasharray="3 2" />
       {series.map((s) => (
         <g key={s.label}>
           <path d={line<number>().x((_, i) => x(s.nominal[i])).y((v) => y(v))(s.empirical) ?? ""} fill="none" stroke={s.color} strokeWidth={2} />
           {s.empirical.map((v, i) => (
-            <circle key={i} cx={x(s.nominal[i])} cy={y(v)} r={3.2} fill={s.color} stroke={TOKENS.card} strokeWidth={1.5}>
+            <circle key={i} cx={x(s.nominal[i])} cy={y(v)} r={3.5} fill={s.color} stroke={CSS.surface1} strokeWidth={2}>
               <title>{`${s.label}: ${Math.round(s.nominal[i] * 100)} % nominal → ${(v * 100).toFixed(1)} % observed`}</title>
             </circle>
           ))}

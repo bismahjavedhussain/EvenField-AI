@@ -1,6 +1,6 @@
 # EvenField AI · Spatial Intelligence Command Centre (Phase 5)
 
-A dark-mode command centre for one field and one issue date. Stack: Next.js 16 static export, React 19, Tailwind 4, deck.gl 9 and MapLibre GL 6. No paid map token is needed.
+A dark-mode command centre for one field and one issue date. Stack: Next.js 16 static export, React 19, Tailwind 4, deck.gl 9 and MapLibre GL 6. No paid map token is needed. The visual rules (tokens, type, spacing, motion, states) are in [DESIGN.md](../DESIGN.md), and `npm run lint` checks them.
 
 | Feature | Where | What it shows |
 |---|---|---|
@@ -13,6 +13,7 @@ A dark-mode command centre for one field and one issue date. Stack: Next.js 16 s
 
 ```bash
 npm install                          # exact versions pinned in package.json
+npm run lint && npm run typecheck    # design-system rules, then types
 npm run build                        # static export to out/
 python -m http.server 3000 -d out    # or: npx serve out
 ```
@@ -36,6 +37,6 @@ msedge --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --wind
 ## Data, licences and security
 
 - **Basemap:** [EOxCloudless](https://cloudless.eox.at) 2024 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), **CC BY-NC-SA 4.0**, so non-commercial use only. A commercial deployment needs a licensed imagery provider.
-- **Field imagery and all products:** contain modified Copernicus Sentinel data. Sentinel-1 RTC comes from Microsoft Planetary Computer / Catalyst (CC BY 4.0); weather from Open-Meteo.com (CC BY 4.0). Attribution appears in the page footer.
-- **Fonts:** Noto Sans and Noto Nastaliq Urdu, bundled under the SIL Open Font License 1.1 (`public/fonts`, licences included).
+- **Field imagery and all products:** contain modified Copernicus Sentinel data. Sentinel-1 RTC comes from Microsoft Planetary Computer / Catalyst (CC BY 4.0); weather from Open-Meteo.com (CC BY 4.0). Attribution appears in the page footer and behind the map's credits button.
+- **Fonts:** Sofia Sans and Sofia Sans Condensed (display), Noto Nastaliq Urdu, and Noto Sans as a glyph fallback, all bundled under the SIL Open Font License 1.1 (`public/fonts`, licences included).
 - **Signed URLs:** no Planetary Computer URL ever reaches the browser. Imagery is rendered server-side into PNGs: the snapshot's `truecolor.png` and the map cards.

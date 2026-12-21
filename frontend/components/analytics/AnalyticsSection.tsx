@@ -3,28 +3,37 @@
 // Season analytics, loaded when scrolled into view: six charts, each with a data-table view, an ⓘ note, and a PNG
 // download. Season water balance, cumulative savings, policy comparison, scenarios, sensitivity, and model
 // performance in never-seen districts. All values come from the snapshot and the season series (registry-backed).
+// Colour carries one meaning everywhere: EvenField and pumped water in the accent, usual practice as the light grey
+// baseline, rain in teal, ET0 and the soil side in sand, the stress line in the stress ramp's orange.
 import { useEffect } from "react";
 import { ChartFrame, DayChart, HBars, Tornado } from "../charts/kit";
-import { COST, POLICY_COLORS, SAVINGS, WATER } from "@/lib/colors";
+import Icon from "../ui/Icon";
+import { CSS, POLICY_COLORS } from "@/lib/colors";
 import { dateLabel, fmt } from "@/lib/format";
 import { POLICY_LABEL, POLICY_SHORT, t } from "@/lib/i18n";
 import { useUi } from "@/lib/state";
-import type { KeyedValue, SeasonSeries, SnapshotV2 } from "@/lib/types";
+import type { KeyedValue, Lang, SeasonSeries, SnapshotV2 } from "@/lib/types";
 
-const GREY = "#b3b3b3";
-const RAW_COLOR = "#ffc23f";
-const RAIN = "#7fb6e0";
-const ET0 = "#c9a97a";
 const ORDER = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"];
+const TARGET_COLORS: Record<string, string> = { ssm: CSS.pumped, ndmi: CSS.free, dr: CSS.soil };
 
 // span: "full" across the section, "two" columns, or one column
 function Panel({ children, span = "one" }: { children: React.ReactNode; span?: "full" | "two" | "one" }) {
   const cls = span === "full" ? "lg:col-span-2 2xl:col-span-3" : span === "two" ? "lg:col-span-2" : "";
-  return <div className={`rounded-2xl border border-white/10 bg-card/95 p-4 ${cls}`}>{children}</div>;
+  return <div className={`panel min-w-0 p-4 ${cls}`}>{children}</div>;
 }
 
 function SubTitle({ children, ur }: { children: React.ReactNode; ur: boolean }) {
-  return <p className={`mb-1 mt-2 text-[10.5px] text-ink2 ${ur ? "urdu leading-tight" : ""}`}>{children}</p>;
+  return <p className={`mb-1 mt-2 text-caption text-ink-2 ${ur ? "urdu leading-tight" : ""}`}>{children}</p>;
+}
+
+function Empty({ text, lang }: { text: string; lang: Lang }) {
+  return (
+    <p className={`flex items-center gap-2 py-8 text-caption text-ink-3 ${lang === "ur" ? "urdu flex-row-reverse" : ""}`}>
+      <Icon name="info" size={14} />
+      {text}
+    </p>
+  );
 }
 
 export default function AnalyticsSection({
@@ -43,7 +52,8 @@ export default function AnalyticsSection({
   useEffect(() => {
     if (!target) return;
     const id = window.setTimeout(() => {
-      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: target === "analytics" ? "start" : "center" });
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById(target)?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: target === "analytics" ? "start" : "center" });
       onTargetDone();
     }, 120);
     return () => window.clearTimeout(id);
@@ -58,7 +68,7 @@ export default function AnalyticsSection({
   const fx = (s: string) => dateLabel(s, lang);
   const tot = snap.season.totals;
   const val = snap.season.value;
-  const NA = <p className="text-[12px] text-ink2">{ur ? "موسم کا ڈیٹا دستیاب نہیں" : "season series not available"}</p>;
+  const NA = <Empty text={t("season_unavailable", lang)} lang={lang} />;
 
   // scenarios: each against its own usual-practice run, plus the main replay for reference
   const scen: { id: string; label: string; m: Record<string, KeyedValue | undefined> }[] = [
@@ -85,7 +95,6 @@ export default function AnalyticsSection({
       },
     })),
   ];
-  const scenColor: Record<string, string> = { main: SAVINGS, S04: "#9887ef", S08: WATER, S10: COST };
   const scenShort = (id: string) => (id === "main" ? (ur ? "مرکزی" : "main") : id);
 
   const policyMetrics: { key: string; label: string; f: (v: number) => string }[] = [
@@ -96,7 +105,6 @@ export default function AnalyticsSection({
   ];
 
   const leads = ["1", "2", "3", "4", "5", "6", "7"];
-  const tColors: Record<string, string> = { ssm: WATER, ndmi: SAVINGS, dr: "#e9a23b" };
   const tNames: Record<string, string> = ur
     ? { ssm: "سطحی نمی", ndmi: "پتوں کا پانی", dr: "جڑوں کی کمی" }
     : { ssm: "surface soil moisture", ndmi: "canopy water (NDMI)", dr: "root-zone depletion" };
@@ -113,13 +121,15 @@ export default function AnalyticsSection({
   const wells = series ? Object.entries(series.cost_by_well ?? {}) : [];
 
   return (
-    <section aria-labelledby="analytics-title" className="mt-2">
-      <h2 id="analytics-title" className={`mb-3 text-[15px] font-semibold ${ur ? "urdu text-right" : ""}`}>
-        {t("analytics_title", lang)}{" "}
-        <span className="text-[12px] font-normal text-ink2">
-          · {snap.season.season}, {fmt.int(snap.season.n_days.value)} {ur ? "دن، روزانہ نیا منصوبہ" : "decision days, re-planned daily"}
+    <section aria-labelledby="analytics-title" className="mt-4">
+      <div className={`mb-4 flex flex-wrap items-baseline gap-x-2 ${ur ? "flex-row-reverse" : ""}`}>
+        <h2 id="analytics-title" className={`text-heading ${ur ? "urdu leading-snug" : ""}`}>
+          {t("analytics_title", lang)}
+        </h2>
+        <span className={`text-caption text-ink-2 ${ur ? "urdu" : ""}`}>
+          {snap.season.season}, {fmt.int(snap.season.n_days.value)} {ur ? "دن، روزانہ نیا منصوبہ" : "decision days, re-planned daily"}
         </span>
-      </h2>
+      </div>
       <div className="grid grid-flow-dense grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {/* 1. season water balance */}
         <Panel span="full">
@@ -134,12 +144,12 @@ export default function AnalyticsSection({
                 : "Farm-average root-zone depletion through Rabi 2025-26 under usual practice and under EvenField, each simulated from the same starting state with the actual weather and satellite canopy. The band is EvenField's planner's 5–95 % range for the next day before irrigating. Lanes: irrigation days (shade = farm-average depth); top: rain and ET₀ bars (mm/day, one scale)."
             }
             legend={[
-              { label: t("usual_practice", lang), color: GREY },
-              { label: t("evenfield", lang), color: SAVINGS },
-              { label: t("raw_line", lang), color: RAW_COLOR, dash: true },
-              { label: t("rain", lang), color: RAIN, kind: "box" },
-              { label: "ET₀", color: ET0, kind: "box" },
-              { label: `${t("irrigation", lang)}: B2 / B5`, color: WATER, kind: "box" },
+              { label: t("usual_practice", lang), color: CSS.baseline },
+              { label: t("evenfield", lang), color: CSS.pumped },
+              { label: t("raw_line", lang), color: CSS.threshold, dash: true },
+              { label: t("rain", lang), color: CSS.free, kind: "box" },
+              { label: "ET₀", color: CSS.soil, kind: "box" },
+              { label: `${t("irrigation", lang)}: B2 / B5`, color: CSS.pumped, kind: "box" },
             ]}
             table={
               s2 && s5
@@ -158,18 +168,18 @@ export default function AnalyticsSection({
                   labels={dates}
                   fmtX={fx}
                   yLabel={t("depletion_mm", lang)}
-                  height={230}
+                  height={240}
                   cursor={cursor}
                   lines={[
-                    { label: t("usual_practice", lang), color: GREY, values: s2.dr_mean, width: 1.6 },
-                    { label: t("evenfield", lang), color: SAVINGS, values: s5.dr_mean, lo: s5.band_lo, hi: s5.band_hi },
-                    { label: "RAW", color: RAW_COLOR, values: s5.raw_mean, dash: true, width: 1.3 },
+                    { label: t("usual_practice", lang), color: CSS.baseline, values: s2.dr_mean, width: 1.5 },
+                    { label: t("evenfield", lang), color: CSS.pumped, values: s5.dr_mean, lo: s5.band_lo, hi: s5.band_hi },
+                    { label: "RAW", color: CSS.threshold, values: s5.raw_mean, dash: true, width: 1.5 },
                   ]}
                   bars={[
-                    { label: `${t("rain", lang)} (mm)`, color: RAIN, values: s5.rain_mm, axis: "top" },
-                    { label: "ET₀ (mm)", color: ET0, values: s5.et0_mm, axis: "top" },
-                    { label: `${t("irrigation", lang)} B2 (mm)`, color: GREY, values: s2.irrigation_mm, axis: "lane", short: "B2" },
-                    { label: `${t("irrigation", lang)} B5 (mm)`, color: WATER, values: s5.irrigation_mm, axis: "lane", short: "B5" },
+                    { label: `${t("rain", lang)} (mm)`, color: CSS.free, values: s5.rain_mm, axis: "top" },
+                    { label: "ET₀ (mm)", color: CSS.soil, values: s5.et0_mm, axis: "top" },
+                    { label: `${t("irrigation", lang)} B2 (mm)`, color: CSS.baseline, values: s2.irrigation_mm, axis: "lane", short: "B2" },
+                    { label: `${t("irrigation", lang)} B5 (mm)`, color: CSS.pumped, values: s5.irrigation_mm, axis: "lane", short: "B5" },
                   ]}
                 />
               ) : (
@@ -187,13 +197,13 @@ export default function AnalyticsSection({
             title={t("chart_savings", lang)}
             info={
               ur
-                ? "موسم کے دوران مجموعی پانی، توانائی کا خرچ اور کاربن: عام طریقہ (سرمئی) اور ایون فیلڈ (سبز)۔ بجلی کا خرچ 8 گھنٹے بجلی والے الگ جائزے (S08) سے ہے؛ سولر کا اضافی خرچ صفر ہے۔"
-                : "Running totals through the season, usual practice (grey) against EvenField (green): water applied, energy cost and CO₂. The grid lines come from the separate replay with 8 hours of grid supply a day (S08); a solar well has no marginal energy cost. Each panel has its own scale."
+                ? "موسم کے دوران مجموعی پانی، توانائی کا خرچ اور کاربن: عام طریقہ (سرمئی) اور ایون فیلڈ (نیلا)۔ بجلی کا خرچ 8 گھنٹے بجلی والے الگ جائزے (S08) سے ہے؛ سولر کا اضافی خرچ صفر ہے۔"
+                : "Running totals through the season, usual practice (grey) against EvenField (blue): water applied, energy cost and CO₂. The grid lines come from the separate replay with 8 hours of grid supply a day (S08); a solar well has no marginal energy cost. Each panel has its own scale."
             }
             legend={[
-              { label: t("usual_practice", lang), color: GREY },
-              { label: t("evenfield", lang), color: SAVINGS },
-              ...(wells.some(([w]) => w === "grid") ? [{ label: ur ? "بجلی (S08)" : "grid well (S08)", color: GREY, dash: true }] : []),
+              { label: t("usual_practice", lang), color: CSS.baseline },
+              { label: t("evenfield", lang), color: CSS.pumped },
+              ...(wells.some(([w]) => w === "grid") ? [{ label: ur ? "بجلی (S08)" : "grid well (S08)", color: CSS.baseline, dash: true }] : []),
             ]}
             table={
               s2 && s5
@@ -207,29 +217,51 @@ export default function AnalyticsSection({
             {(ref) =>
               s2 && s5 ? (
                 <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
-                  <div>
+                  <div className="min-w-0">
                     <SubTitle ur={ur}>{ur ? "پانی" : "water"}</SubTitle>
-                    <DayChart svgRef={ref} lang={lang} labels={dates} fmtX={fx} yLabel="m³" height={140} cursor={cursor}
+                    <DayChart
+                      svgRef={ref}
+                      lang={lang}
+                      labels={dates}
+                      fmtX={fx}
+                      yLabel="m³"
+                      height={140}
+                      cursor={cursor}
                       lines={[
-                        { label: t("usual_practice", lang), color: GREY, values: s2.cum_water_m3, width: 1.6 },
-                        { label: t("evenfield", lang), color: SAVINGS, values: s5.cum_water_m3 },
-                      ]} />
+                        { label: t("usual_practice", lang), color: CSS.baseline, values: s2.cum_water_m3, width: 1.5 },
+                        { label: t("evenfield", lang), color: CSS.pumped, values: s5.cum_water_m3 },
+                      ]}
+                    />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <SubTitle ur={ur}>{ur ? "توانائی کا خرچ" : "energy cost"}</SubTitle>
-                    <DayChart lang={lang} labels={dates} fmtX={fx} yLabel="Rs" height={140} cursor={cursor}
+                    <DayChart
+                      lang={lang}
+                      labels={dates}
+                      fmtX={fx}
+                      yLabel="Rs"
+                      height={140}
+                      cursor={cursor}
                       lines={wells.flatMap(([w, v]) => [
-                        { label: `${w} · ${t("usual_practice", lang)}`, color: GREY, values: v.B2, width: 1.6, dash: w !== "diesel" },
-                        { label: `${w} · ${t("evenfield", lang)}`, color: SAVINGS, values: v.B5, dash: w !== "diesel" },
-                      ])} />
+                        { label: `${w} · ${t("usual_practice", lang)}`, color: CSS.baseline, values: v.B2, width: 1.5, dash: w !== "diesel" },
+                        { label: `${w} · ${t("evenfield", lang)}`, color: CSS.pumped, values: v.B5, dash: w !== "diesel" },
+                      ])}
+                    />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <SubTitle ur={ur}>CO₂</SubTitle>
-                    <DayChart lang={lang} labels={dates} fmtX={fx} yLabel="kg" height={140} cursor={cursor}
+                    <DayChart
+                      lang={lang}
+                      labels={dates}
+                      fmtX={fx}
+                      yLabel="kg"
+                      height={140}
+                      cursor={cursor}
                       lines={[
-                        { label: t("usual_practice", lang), color: GREY, values: s2.cum_co2_kg, width: 1.6 },
-                        { label: t("evenfield", lang), color: SAVINGS, values: s5.cum_co2_kg },
-                      ]} />
+                        { label: t("usual_practice", lang), color: CSS.baseline, values: s2.cum_co2_kg, width: 1.5 },
+                        { label: t("evenfield", lang), color: CSS.pumped, values: s5.cum_co2_kg },
+                      ]}
+                    />
                   </div>
                 </div>
               ) : (
@@ -266,12 +298,16 @@ export default function AnalyticsSection({
             }}
           >
             {(ref) => (
-              <div className="grid grid-cols-2 gap-x-3">
+              <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                 {policyMetrics.map((pm, i) => (
-                  <div key={pm.key}>
+                  <div key={pm.key} className="min-w-0">
                     <SubTitle ur={ur}>{pm.label}</SubTitle>
-                    <HBars svgRef={i === 0 ? ref : undefined} fmtV={pm.f} highlight={ps("B5")}
-                      rows={ORDER.filter((p) => tot[p]?.[pm.key] != null).map((p) => ({ label: ps(p), value: tot[p][pm.key].value, color: POLICY_COLORS[p] }))} />
+                    <HBars
+                      svgRef={i === 0 ? ref : undefined}
+                      fmtV={pm.f}
+                      highlight={ps("B5")}
+                      rows={ORDER.filter((p) => tot[p]?.[pm.key] != null).map((p) => ({ label: ps(p), value: tot[p][pm.key].value, color: POLICY_COLORS[p] }))}
+                    />
                   </div>
                 ))}
               </div>
@@ -298,22 +334,33 @@ export default function AnalyticsSection({
             {(ref) => (
               <div>
                 <SubTitle ur={ur}>{t("value_per_acre", lang)}</SubTitle>
-                <HBars svgRef={ref} fmtV={(v) => fmt.pkr(v)} rows={scen.filter((s) => s.m.rupees_per_acre).map((s) => ({ label: scenShort(s.id), value: s.m.rupees_per_acre!.value, color: scenColor[s.id] }))} />
+                <HBars
+                  svgRef={ref}
+                  fmtV={(v) => fmt.pkr(v)}
+                  highlight={scenShort("main")}
+                  rows={scen.filter((s) => s.m.rupees_per_acre).map((s) => ({ label: scenShort(s.id), value: s.m.rupees_per_acre!.value, color: CSS.pumped }))}
+                />
                 <SubTitle ur={ur}>{ur ? "بچایا گیا پانی (m³)" : "water saved (m³)"}</SubTitle>
-                <HBars fmtV={(v) => fmt.int(v)} rows={scen.filter((s) => s.m.water_m3).map((s) => ({ label: scenShort(s.id), value: s.m.water_m3!.value, color: scenColor[s.id] }))} />
-                <table className="mt-2 w-full text-[10.5px]">
+                <HBars
+                  fmtV={(v) => fmt.int(v)}
+                  highlight={scenShort("main")}
+                  rows={scen.filter((s) => s.m.water_m3).map((s) => ({ label: scenShort(s.id), value: s.m.water_m3!.value, color: CSS.pumped }))}
+                />
+                <table className="mt-4 w-full text-caption">
                   <thead>
-                    <tr className="text-ink2">
-                      <th className="py-0.5 text-left font-normal">{ur ? "منظرنامہ" : "scenario"}</th>
-                      <th className={`py-0.5 text-right font-normal ${ur ? "urdu" : ""}`} colSpan={2}>{ur ? "دن جب کسی حصے میں کمی نہیں تھی" : "days with no unit stressed: EvenField / usual"}</th>
+                    <tr className="text-ink-3">
+                      <th className="pb-1 text-left font-medium">{ur ? "منظرنامہ" : "scenario"}</th>
+                      <th className={`pb-1 text-right font-medium ${ur ? "urdu" : ""}`} colSpan={2}>
+                        {ur ? "دن جب کسی حصے میں کمی نہیں تھی" : "days with no unit stressed: EvenField / usual"}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {scen.map((s) => (
-                      <tr key={s.id} className="border-t border-white/5">
-                        <td className={`py-0.5 ${ur ? "urdu leading-tight" : ""}`}>{s.label}</td>
-                        <td className="py-0.5 text-right tabular font-semibold">{s.m.served_b5 ? fmt.pct(s.m.served_b5.value) : "–"}</td>
-                        <td className="py-0.5 pl-2 text-right tabular text-ink2">{s.m.served_b2 ? fmt.pct(s.m.served_b2.value) : "–"}</td>
+                      <tr key={s.id} className="border-t border-line">
+                        <td className={`py-1 ${ur ? "urdu leading-tight" : ""}`}>{s.label}</td>
+                        <td className="py-1 text-right font-semibold">{s.m.served_b5 ? fmt.pct(s.m.served_b5.value) : "–"}</td>
+                        <td className="py-1 ps-2 text-right text-ink-2">{s.m.served_b2 ? fmt.pct(s.m.served_b2.value) : "–"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -335,15 +382,24 @@ export default function AnalyticsSection({
                 ? "ہر مفروضہ اپنی کم اور زیادہ حد پر، باقی سب بنیاد پر: پورے موسم میں ایون فیلڈ کا فائدہ، روپے فی ایکڑ (ہر دوسرے دن نیا منصوبہ، 50 منظرنامے)۔"
                 : "Each assumption set to the low and high end of its range with everything else at its default: EvenField's season value against usual practice in rupees per acre (re-planned every second day with 50 scenarios, against a base run at the same settings)."
             }
-            legend={[{ label: t("low", lang), color: "#7fb6e0", kind: "box" }, { label: t("high", lang), color: "#e9a23b", kind: "box" }]}
+            legend={[
+              { label: t("low", lang), color: CSS.free, kind: "box" },
+              { label: t("high", lang), color: CSS.soil, kind: "box" },
+            ]}
             table={{ columns: ["assumption", "low", "high", "value at low (Rs/acre)", "value at high (Rs/acre)", "base (Rs/acre)"], rows: sens.map((s) => [s.label[lang], s.low_value, s.high_value, s.low.value, s.high.value, s.base.value]) }}
           >
             {(ref) =>
               sens.length ? (
-                <Tornado svgRef={ref} base={sens[0].base.value} fmtV={(v) => fmt.pkr(v)} lowLabel={t("low", lang)} highLabel={t("high", lang)}
-                  rows={sens.map((s) => ({ label: s.label[lang], low: s.low.value, high: s.high.value, lowValue: String(s.low_value), highValue: String(s.high_value) }))} />
+                <Tornado
+                  svgRef={ref}
+                  base={sens[0].base.value}
+                  fmtV={(v) => fmt.pkr(v)}
+                  lowLabel={t("low", lang)}
+                  highLabel={t("high", lang)}
+                  rows={sens.map((s) => ({ label: s.label[lang], low: s.low.value, high: s.high.value, lowValue: String(s.low_value), highValue: String(s.high_value) }))}
+                />
               ) : (
-                <p className="text-[12px] text-ink2">{ur ? "حساسیت کے نتائج دستیاب نہیں" : "sensitivity runs not available"}</p>
+                <Empty text={t("not_available", lang)} lang={lang} />
               )
             }
           </ChartFrame>
@@ -360,7 +416,7 @@ export default function AnalyticsSection({
                 ? "حافظ آباد اور سانگھڑ میں، جو ماڈل نے تربیت میں نہیں دیکھے: ہر دن کی مہارت اور 90 فیصد حد کی کوریج، اور ماڈل کی ہر قسم کی سطحی نمی پر مہارت۔"
                 : "In Hafizabad and Sanghar, which the model never saw in training: skill by lead day against persistence (depletion: against the FAO-56 forecast), the share of outcomes inside the 90 % interval, and surface-soil-moisture skill for each model variant of the v1 ablation."
             }
-            legend={Object.keys(tColors).map((k) => ({ label: tNames[k], color: tColors[k] }))}
+            legend={Object.keys(TARGET_COLORS).map((k) => ({ label: tNames[k], color: TARGET_COLORS[k] }))}
             table={{
               columns: ["row", ...leads.map((l) => `skill d${l}`), ...leads.map((l) => `cov90 d${l}`)],
               rows: [
@@ -370,26 +426,42 @@ export default function AnalyticsSection({
             }}
           >
             {(ref) => (
-              <div className="grid grid-cols-1 gap-x-4 md:grid-cols-3">
-                <div className="contents">
-                  <div>
-                    <SubTitle ur={ur}>{t("skill", lang)}</SubTitle>
-                    <DayChart svgRef={ref} lang={lang} labels={leads} fmtX={(s) => `d${s}`} yLabel={ur ? "مہارت" : "skill"} height={130} yMax={1}
-                      lines={Object.entries(snap.model.by_lead).map(([k, v]) => ({ label: tNames[k] ?? k, color: tColors[k] ?? GREY, values: v.skill.value }))} />
-                  </div>
-                  <div>
-                    <SubTitle ur={ur}>{t("coverage", lang)}</SubTitle>
-                    <DayChart lang={lang} labels={leads} fmtX={(s) => `d${s}`} yLabel={ur ? "حصہ" : "share"} height={130} yMax={1}
-                      lines={[
-                        ...Object.entries(snap.model.by_lead).map(([k, v]) => ({ label: tNames[k] ?? k, color: tColors[k] ?? GREY, values: v.coverage90.value })),
-                        { label: "90 %", color: "#a3a3a3", values: leads.map(() => 0.9), dash: true, width: 1 },
-                      ]} />
-                  </div>
+              <div className="grid grid-cols-1 gap-x-6 md:grid-cols-3">
+                <div className="min-w-0">
+                  <SubTitle ur={ur}>{t("skill", lang)}</SubTitle>
+                  <DayChart
+                    svgRef={ref}
+                    lang={lang}
+                    labels={leads}
+                    fmtX={(s) => `d${s}`}
+                    yLabel={ur ? "مہارت" : "skill"}
+                    height={130}
+                    yMax={1}
+                    lines={Object.entries(snap.model.by_lead).map(([k, v]) => ({ label: tNames[k] ?? k, color: TARGET_COLORS[k] ?? CSS.baseline, values: v.skill.value }))}
+                  />
                 </div>
-                <div>
+                <div className="min-w-0">
+                  <SubTitle ur={ur}>{t("coverage", lang)}</SubTitle>
+                  <DayChart
+                    lang={lang}
+                    labels={leads}
+                    fmtX={(s) => `d${s}`}
+                    yLabel={ur ? "حصہ" : "share"}
+                    height={130}
+                    yMax={1}
+                    lines={[
+                      ...Object.entries(snap.model.by_lead).map(([k, v]) => ({ label: tNames[k] ?? k, color: TARGET_COLORS[k] ?? CSS.baseline, values: v.coverage90.value })),
+                      { label: "90 %", color: CSS.ink3, values: leads.map(() => 0.9), dash: true, width: 1 },
+                    ]}
+                  />
+                </div>
+                <div className="min-w-0">
                   <SubTitle ur={ur}>{ur ? "ماڈل کی قسم کے لحاظ سے سطحی نمی کی مہارت" : "Surface-soil-moisture skill by model variant"}</SubTitle>
-                  <HBars fmtV={(v) => fmt.two(v)} highlight={VARIANTS.pi_fusion[lang]}
-                    rows={abl.filter(([, v]) => v.ssm_skill).map(([k, v]) => ({ label: VARIANTS[k]?.[lang] ?? k, value: v.ssm_skill.value, color: k === "pi_fusion" ? WATER : GREY }))} />
+                  <HBars
+                    fmtV={(v) => fmt.two(v)}
+                    highlight={VARIANTS.pi_fusion[lang]}
+                    rows={abl.filter(([, v]) => v.ssm_skill).map(([k, v]) => ({ label: VARIANTS[k]?.[lang] ?? k, value: v.ssm_skill.value, color: k === "pi_fusion" ? CSS.pumped : CSS.muted }))}
+                  />
                 </div>
               </div>
             )}
