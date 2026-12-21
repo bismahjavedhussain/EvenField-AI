@@ -1,5 +1,5 @@
-import CommandCenter from "@/components/CommandCenter";
+import App from "@/components/App";
 
 export default function Page() {
-  return <CommandCenter />;
+  return <App />;
 }

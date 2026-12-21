@@ -4,7 +4,8 @@
   "private": true,
   "description": "EvenField AI command centre: the 3D farm with sub-field stress, the hour-by-hour irrigation plan, the season replay against usual practice, and the farmer's WhatsApp advice.",
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "node scripts/copy-assets.mjs && next dev --port 3000",
+    "prebuild": "node scripts/copy-assets.mjs",
     "build": "next build",
     "start": "npx serve out -l 3000",
     "typecheck": "tsc --noEmit",

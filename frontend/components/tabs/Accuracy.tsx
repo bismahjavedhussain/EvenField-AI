@@ -1,0 +1,267 @@
+"use client";
+
+// Accuracy: can these numbers be trusted? Calibration in the districts the model never saw (interval coverage
+// against the 90 % target); forecast skill by model variant with the deployed model highlighted; value per acre across
+// each assumption's range, each row naming the assumption's value and the range tested; data freshness, with the full
+// results table in a sheet.
+import { scaleBand, scaleLinear } from "d3-scale";
+import { useRef, useState } from "react";
+import { ChartFrame, ChartMenu, Label, Tip, TipRow, barRight, useBox } from "../charts/kit";
+import { Term } from "../ui/Overlay";
+import { CSSV } from "@/lib/colors";
+import { assumption, useData } from "@/lib/data-context";
+import { dateLabel, fmt, timeLabel } from "@/lib/format";
+import { VARIANT_NAME, localName, rtl, t } from "@/lib/i18n";
+import { useUi } from "@/lib/store";
+
+const TARGETS = ["ssm", "ndmi", "dr"] as const;
+
+export default function Accuracy() {
+  return (
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-8">
+      <div className="col-span-7 min-h-0">
+        <Calibration />
+      </div>
+      <div className="col-span-5 min-h-0">
+        <Skill />
+      </div>
+      <div className="col-span-7 min-h-0">
+        <ValueAcross />
+      </div>
+      <div className="col-span-5 min-h-0">
+        <Freshness />
+      </div>
+    </div>
+  );
+}
+
+function Calibration() {
+  const { snap } = useData();
+  const { lang } = useUi();
+  const ur = lang === "ur";
+  const [box, { w, h }] = useBox<HTMLDivElement>();
+  const svg = useRef<SVGSVGElement | null>(null);
+  const [hi, setHi] = useState<{ t: string; d: string | null } | null>(null);
+  const model = snap.model;
+  const m = { l: 168, r: 56, t: 34, b: 24 };
+  const x = scaleLinear().domain([0.8, 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
+  const y = scaleBand<string>().domain([...TARGETS]).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.3);
+  const districts = model.test_districts;
+  const title = t("calib_title", lang);
+  return (
+    <ChartFrame
+      title={
+        <Term label={t("more_about", lang, { term: title })} about={t("calib_about", lang)}>
+          {title}
+        </Term>
+      }
+      className="h-full"
+      menu={
+        <ChartMenu
+          title={title}
+          name="calibration"
+          svg={svg}
+          table={{ columns: ["target", "both districts", ...districts], rows: TARGETS.map((k) => [t(`t_${k}`, lang), model.coverage[k].value, ...districts.map((d) => model.coverage_by_district[k][d].value)]) }}
+        />
+      }
+    >
+      <div ref={box} className="absolute inset-0">
+        {w > 0 && (
+          <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
+            {[0.8, 0.85, 0.95, 1].map((v) => (
+              <text key={v} x={x(v)} y={h - 6} textAnchor="middle" className="fill-muted text-caption">
+                {fmt.pct(v)}
+              </text>
+            ))}
+            <line x1={x(0.9)} x2={x(0.9)} y1={m.t - 8} y2={h - m.b} stroke={CSSV.gold} strokeWidth={1.5} strokeDasharray="5 4" />
+            <Label x={x(0.9)} y={m.t - 14} anchor="middle" tone="muted">
+              {t("target_90", lang)}
+            </Label>
+            {TARGETS.map((k) => {
+              const cy = (y(k) ?? 0) + y.bandwidth() / 2;
+              const all = model.coverage[k].value;
+              return (
+                <g key={k}>
+                  <line x1={m.l} x2={w - m.r} y1={cy} y2={cy} stroke={CSSV.hairline} />
+                  <text x={ur ? m.l - 16 : 0} y={cy + 5} textAnchor={ur ? "end" : "start"} className={`fill-ink text-body ${ur ? "urdu" : ""}`} fontWeight={600}>
+                    {rtl(t(`t_${k}`, lang))}
+                  </text>
+                  {districts.map((d) => {
+                    const v = model.coverage_by_district[k][d].value;
+                    return (
+                      <circle key={d} cx={x(v)} cy={cy} r={5} fill={CSSV.neutral} stroke={CSSV.page} strokeWidth={2} onPointerEnter={() => setHi({ t: k, d })} onPointerLeave={() => setHi(null)} />
+                    );
+                  })}
+                  <circle cx={x(all)} cy={cy} r={8} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} onPointerEnter={() => setHi({ t: k, d: null })} onPointerLeave={() => setHi(null)} />
+                  <Label x={x(all)} y={cy - 14} anchor="middle" tone="ink" weight={600} size="label">
+                    {fmt.pct(all)}
+                  </Label>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+        <Tip show={hi != null} x={hi ? x(hi.d ? model.coverage_by_district[hi.t][hi.d].value : model.coverage[hi.t].value) : 0} y={hi ? (y(hi.t) ?? 0) + y.bandwidth() : 0} w={w}>
+          {hi && (
+            <>
+              <div className="mb-1 font-semibold text-ink">{t(`t_${hi.t}` as "t_ssm", lang)}</div>
+              <TipRow color={CSSV.water} label={t("all_districts", lang)} value={fmt.pct(model.coverage[hi.t].value, 1)} />
+              {districts.map((d) => (
+                <TipRow key={d} color={CSSV.neutral} label={localName(d, lang)} value={fmt.pct(model.coverage_by_district[hi.t][d].value, 1)} />
+              ))}
+            </>
+          )}
+        </Tip>
+      </div>
+    </ChartFrame>
+  );
+}
+
+function Skill() {
+  const { snap } = useData();
+  const { lang } = useUi();
+  const [box, { w, h }] = useBox<HTMLDivElement>();
+  const svg = useRef<SVGSVGElement | null>(null);
+  const rows = Object.entries(snap.model.ablation)
+    .filter(([, v]) => v.ssm_skill)
+    .map(([k, v]) => ({ k, v: v.ssm_skill.value }));
+  const m = { l: 190, r: 104, t: 6, b: 6 };
+  const x = scaleLinear().domain([0, Math.max(...rows.map((r) => r.v)) * 1.05]).range([m.l, Math.max(m.l + 10, w - m.r)]);
+  const y = scaleBand<string>().domain(rows.map((r) => r.k)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.38);
+  const title = t("skill_title", lang);
+  return (
+    <ChartFrame
+      title={
+        <Term label={t("more_about", lang, { term: title })} about={t("skill_about", lang)}>
+          {title}
+        </Term>
+      }
+      className="h-full"
+      menu={<ChartMenu title={title} name="forecast-skill" svg={svg} table={{ columns: ["model", "surface-moisture skill"], rows: rows.map((r) => [VARIANT_NAME[r.k]?.[lang] ?? r.k, r.v]) }} />}
+    >
+      <div ref={box} className="absolute inset-0">
+        {w > 0 && (
+          <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
+            {rows.map((r) => {
+              const on = r.k === "pi_fusion";
+              const cy = (y(r.k) ?? 0) + y.bandwidth() / 2;
+              return (
+                <g key={r.k}>
+                  <text x={lang === "ur" ? m.l - 12 : 0} y={cy + 4} textAnchor={lang === "ur" ? "end" : "start"} className={`text-label ${on ? "fill-ink" : "fill-muted"}`} fontWeight={on ? 600 : 400}>
+                    {rtl(VARIANT_NAME[r.k]?.[lang] ?? r.k)}
+                  </text>
+                  <path d={barRight(m.l, cy - 8, Math.max(2, x(r.v) - m.l), 16)} fill={on ? CSSV.water : CSSV.neutral} />
+                  <Label x={x(r.v) + 8} y={cy + 4} tone={on ? "ink" : "muted"} weight={on ? 600 : 400}>
+                    {fmt.two(r.v)}
+                  </Label>
+                  {on && (
+                    <Label x={x(r.v) + 44} y={cy + 4} tone="ink" weight={600}>
+                      {t("deployed", lang)}
+                    </Label>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        )}
+      </div>
+    </ChartFrame>
+  );
+}
+
+function ValueAcross() {
+  const { snap, assumptions } = useData();
+  const { lang } = useUi();
+  const [box, { w, h }] = useBox<HTMLDivElement>();
+  const svg = useRef<SVGSVGElement | null>(null);
+  const [hi, setHi] = useState<number | null>(null);
+  const rows = [...snap.sensitivity].sort((a, b) => Math.abs(b.high.value - b.low.value) - Math.abs(a.high.value - a.low.value));
+  const m = { l: 232, r: 70, t: 22, b: 6 };
+  const max = Math.max(...rows.flatMap((r) => [r.low.value, r.high.value]));
+  const x = scaleLinear().domain([0, max * 1.04]).range([m.l, Math.max(m.l + 10, w - m.r)]);
+  const y = scaleBand<number>().domain(rows.map((_, i) => i)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.2);
+  const title = t("tornado_title", lang);
+  return (
+    <ChartFrame
+      title={title}
+      className="h-full"
+      menu={
+        <ChartMenu
+          title={title}
+          name="value-across-assumptions"
+          svg={svg}
+          table={{ columns: ["assumption", "low setting", "high setting", "value at low (Rs/acre)", "value at high (Rs/acre)"], rows: rows.map((r) => [r.label[lang], r.low_value, r.high_value, r.low.value, r.high.value]) }}
+        />
+      }
+    >
+      <div ref={box} className="absolute inset-0">
+        {w > 0 && (
+          <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
+            <line x1={x(0)} x2={x(0)} y1={m.t - 6} y2={h - m.b} stroke={CSSV.muted} strokeWidth={1} />
+            <Label x={x(0)} y={m.t - 10} anchor="middle">
+              Rs 0
+            </Label>
+            {rows.map((r, i) => {
+              const a = Math.min(r.low.value, r.high.value);
+              const b = Math.max(r.low.value, r.high.value);
+              const cy = (y(i) ?? 0) + y.bandwidth() / 2;
+              return (
+                <g key={r.assumption} onPointerEnter={() => setHi(i)} onPointerLeave={() => setHi(null)}>
+                  {/* each row is also the assumption itself: its value in the replay and the range tested */}
+                  <text x={lang === "ur" ? m.l - 16 : 0} y={cy - 3} textAnchor={lang === "ur" ? "end" : "start"} className="fill-ink text-label">
+                    {rtl(r.label[lang])}
+                  </text>
+                  <text x={lang === "ur" ? m.l - 16 : 0} y={cy + 13} textAnchor={lang === "ur" ? "end" : "start"} className="fill-muted text-caption">
+                    {rtl(t("assumption_line", lang, { v: assumption(assumptions, r.assumption) ?? "…", lo: r.low_value, hi: r.high_value }))}
+                  </text>
+                  <rect x={x(a)} y={cy - 4} width={Math.max(2, x(b) - x(a))} height={8} rx={4} fill={CSSV.water} opacity={0.32} />
+                  <circle cx={x(r.low.value)} cy={cy} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
+                  <circle cx={x(r.high.value)} cy={cy} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
+                  <Label x={x(b) + 10} y={cy + 4} tone="ink" weight={600}>
+                    {fmt.pkr(b)}
+                  </Label>
+                </g>
+              );
+            })}
+          </svg>
+        )}
+        <Tip show={hi != null} x={hi != null ? x(Math.max(rows[hi].low.value, rows[hi].high.value)) : 0} y={hi != null ? (y(hi) ?? 0) + y.bandwidth() : 0} w={w}>
+          {hi != null && (
+            <>
+              <div className="mb-1 font-semibold text-ink">{rows[hi].label[lang]}</div>
+              <TipRow label={`${t("low", lang)} ${rows[hi].low_value}`} value={fmt.pkr(rows[hi].low.value)} />
+              <TipRow label={`${t("high", lang)} ${rows[hi].high_value}`} value={fmt.pkr(rows[hi].high.value)} />
+            </>
+          )}
+        </Tip>
+      </div>
+    </ChartFrame>
+  );
+}
+
+function Freshness() {
+  const { snap } = useData();
+  const { lang, setSheet } = useUi();
+  const ur = lang === "ur";
+  const rows: [string, string][] = [
+    [t("s1_pass", lang), snap.sar.date ? dateLabel(snap.sar.date, lang) : "–"],
+    [t("s2_view", lang), snap.imagery?.date ? dateLabel(snap.imagery.date, lang) : "–"],
+    [t("forecast_issued", lang), `${dateLabel(snap.farm.issued, lang)}, ${timeLabel(snap.farm.issued)}`],
+  ];
+  return (
+    <section aria-label={t("freshness_title", lang)}>
+      <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("freshness_title", lang)}</h3>
+      <dl className="mt-3 flex flex-col">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-4 border-b border-hairline py-3 last:border-b-0">
+            <dt className={`text-label text-muted ${ur ? "urdu" : ""}`}>{label}</dt>
+            <dd className="text-label font-semibold text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" onClick={() => setSheet("results")} className="mt-4 h-9 rounded-pill bg-ink px-4 text-label font-semibold text-page transition-opacity hover:opacity-90">
+        <span className={ur ? "urdu leading-none" : ""}>{t("all_results", lang)}</span>
+      </button>
+    </section>
+  );
+}

@@ -38,3 +38,6 @@ frontend/.next/
 # v2 results registry lock file (transient)
 results/*.lock
 .hypothesis/
+
+# MapLibre worker copied at build time (scripts/copy-assets.mjs)
+frontend/public/maplibre/

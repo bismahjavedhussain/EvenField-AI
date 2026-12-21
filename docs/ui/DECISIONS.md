@@ -49,7 +49,7 @@ Stress-days, wheat at risk against usual practice, and anything against the dete
 - **Inter wins on likeness.** With its optical-size axis and `font-optical-sizing: auto`, Inter uses its display cut at large sizes. Its numerals are tighter and finer, and its rhythm is closest to SF Pro, which Apple devices render natively, so the interface reads the same on every platform.
 - **Geist diverges.** It is wider and more geometric, a developer-tool voice that would make Apple and non-Apple devices look different.
 
-The stack is `-apple-system, BlinkMacSystemFont, Inter, "Noto Sans", sans-serif`. `system-ui` and Segoe UI are left out, so that Windows gets Inter rather than its own system face. Inter is self-hosted with `next/font/local` from the OFL file in the Google Fonts repository (`Inter[opsz,wght].ttf`), so the build needs no network.
+The stack is `-apple-system, BlinkMacSystemFont, Inter, sans-serif`. `system-ui` and Segoe UI are left out, so that Windows gets Inter rather than its own system face. Inter is self-hosted with `next/font/local`, so the build needs no network. The source is the OFL file in the Google Fonts repository (`Inter[opsz,wght].ttf`), subset to Latin and the interface's symbols with both axes kept, as a 120 KB WOFF file.
 
 **U02. Palette and ramp.** As in `DESIGN_PLAN.md`; every token was computed in OKLCH and checked:
 - ink, muted and water text all clear 4.5 : 1 on paper and on the page in both themes;
@@ -57,3 +57,25 @@ The stack is `-apple-system, BlinkMacSystemFont, Inter, "Noto Sans", sans-serif`
 - the block ramp's lightness rises in even steps (0.43 to 0.88), so it reads without colour vision.
 
 **R03. Gate cadence.** The full gate (`scripts/run_gate.py --full`: pytest with the snapshot consistency test, ruff check and format, `verify_phase1.py` to `verify_v2.py`, typecheck and build) runs whenever Python or exported data change (step 2) and before the final push. Commits that change only `frontend/` or `docs/ui/` run `run_gate.py --frontend` (pytest, including the snapshot consistency test, ruff, typecheck, build): the verify scripts read no file those commits touch, so their last green run still holds for them.
+
+## Build (steps 4 to 8)
+
+**U03. The assumptions live in the value-per-acre chart.** Accuracy's separate assumptions list did not fit beside data freshness at 1440 × 900 and scrolled inside its cell. Each assumption is now named on its own row of the value-per-acre chart, with its value and the range tested ("assumed 0.6, tested 0.45 to 0.75"). The list and the chart showed the same six assumptions, so merging them lets each appear once, beside its effect, and keeps the tab at four elements.
+
+**U04. The farm's composition.**
+- *Camera.* The camera looks across the farm's long axis (from the patch centroids), turned 22° into three-quarter view, at a 50° pitch. A long farm then fills a wide stage instead of being limited by height. The fit projects the farm's real outline, and columns 40 m tall, through the tilted camera, then refines zoom and centre, so it holds from the wide Overview stage to one pane of the compare split.
+- *Light.* A warm sun from behind the viewer's left and a cool sky fill from the right, both set from the camera's bearing, so the blocks' left and front faces are lit and their right faces fall into shade.
+- *Scene.* The Sentinel-2 scene is processed once in the browser. Outside the farm it is desaturated (30 % of its saturation) and fades to transparent between 40 m and 380 m beyond the boundary, and always 120 m inside the image's own edge, so no camera angle can show an image edge. Each pane's map also fades towards the pane's sides; the blocks are never masked.
+- *Ready flag.* The farm counts as arrived once its blocks have risen and its scene's image source has loaded, so the ready flag the screenshots wait for means the farm is complete on screen.
+
+**U05. The compare split mirrors in Urdu.** In English, flooding on demand is on the left and EvenField on the right. In Urdu, which reads right to left, the panes and their corner labels swap. Chart time axes stay left to right in both languages.
+
+**U06. Tabular figures on numbers only.** Inter's tabular feature also widens the hyphen, which opened gaps in prose ("Rabi 2025 - 26", "Root - zone"). Body text therefore keeps proportional figures. Every number shown as data uses tabular figures through the `tabular-nums` class: stats, chart labels and gridline values, tooltip values, table cells, values that tween, and the dates beside sliders.
+
+**U07. Nastaliq for the Arabic script only.** Noto Nastaliq Urdu includes its own serif Latin letters and digits. Its `@font-face` is therefore limited to the Arabic-script ranges (`unicode-range`), and the face leads both font stacks. Urdu always sets in Nastaliq, including in SVG chart labels and on Apple devices, whose system font would otherwise supply a Naskh face. Latin text and digits always come from SF Pro or Inter. The file still loads only when Urdu text appears.
+
+**U08. This week's columns.** The right column spans both rows. "Tonight" sits beside the farm, and the chance-of-stress strip sits at the bottom beside the plan timeline, where both read per unit and day. Two earlier arrangements failed:
+- A full-width timeline under both columns made the right column taller than its row, in English at 1366 × 768 and in Urdu at every size.
+- Stacking both panels at the top left a band of empty space at 1440 × 900.
+
+**U09. A compact step for short screens.** Below 820 px of height, the numeral, display and stat roles step down one notch, Urdu included, so the five tabs fit 1366 × 768 without scrolling. The roles, weights and hierarchy do not change, and no component sets its own size.

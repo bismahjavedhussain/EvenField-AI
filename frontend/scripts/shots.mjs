@@ -30,12 +30,14 @@ const DEST = resolve(ROOT, opt("out", BEFORE ? "../docs/ui/before" : "../outputs
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".geojson": "application/geo+json",
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".ttf": "font/ttf",
+  ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".ico": "image/x-icon",
@@ -144,7 +146,8 @@ function plan() {
           shots.push({ name: `${tab}_${w}x${h}_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w, h, theme, lang });
   const state = (name, query, actions) => ({ name: `state_${name}`, query, w: 1440, h: 900, theme: "light", lang: "en", actions });
   shots.push(
-    state("compare_open", "/?tab=compare", [{ click: "[data-shot=compare-split]" }]),
+    // Compare always opens split; the state shot drags the divider to a new place and picks another day.
+    state("compare_open", "/?tab=compare&cday=60", [{ drag: "[data-shot=divider]", dx: -120 }]),
     state("tonight_in_use", "/?tab=week", [{ click: "[data-shot=energy-grid]" }, { click: "[data-shot=canal-toggle]" }]),
     state("message_sheet", "/?tab=week", [{ click: "[data-shot=open-message]" }]),
     state("season_playing", "/?tab=season", [{ click: "[data-shot=play-season]" }, { wait: 2600 }]),
@@ -177,6 +180,18 @@ async function main() {
     }
     for (const a of s.actions ?? []) {
       if (a.click) await page.click(a.click, { timeout: 5000 }).catch((e) => errors.push(`click ${a.click}: ${String(e).slice(0, 120)}`));
+      if (a.drag) {
+        const box = await page.locator(a.drag).boundingBox().catch(() => null);
+        if (!box) errors.push(`drag ${a.drag}: not found`);
+        else {
+          const cx = box.x + box.width / 2;
+          const cy = box.y + box.height / 2;
+          await page.mouse.move(cx, cy);
+          await page.mouse.down();
+          await page.mouse.move(cx + a.dx, cy, { steps: 8 });
+          await page.mouse.up();
+        }
+      }
       await page.waitForTimeout(a.wait ?? 700);
     }
     if (s.scrollTo) {
