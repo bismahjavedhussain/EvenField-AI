@@ -2,7 +2,7 @@
 
 Branch `ui-redesign`, started from `v2`. The previous interface is preserved at tag `ui-before-redesign` (see [RESTORE.md](RESTORE.md)). Decisions are in [DECISIONS.md](DECISIONS.md).
 
-current_step: 8
+current_step: 9 (complete)
 
 ## Step 1. Preserve the current version and capture it
 - [x] Commit the uncommitted restyle to `archive/ui-before-redesign` and push it (a52c191)
@@ -49,10 +49,10 @@ current_step: 8
 
 ## Step 8. QA rounds
 - [x] Round 1 (quick set; findings and fixes in QA_LOG.md)
-- [ ] Round 2
-- [ ] Round 3 (compared with `docs/ui/before/`; one element removed per tab)
+- [x] Round 2 (full set; Urdu and 1366 × 768 fixes)
+- [x] Round 3 (compared with `docs/ui/before/`; one element removed per tab)
 
 ## Step 9. Finish
-- [ ] README screenshots updated
-- [ ] `docs/ui/REDESIGN_REPORT.md`
-- [ ] Run marked complete; branch pushed; draft pull request into `v2`
+- [x] README screenshots updated (`docs/assets/ui_*.png`, README section rendered from its template)
+- [x] `docs/ui/REDESIGN_REPORT.md`
+- [x] Run marked complete; branch pushed; draft pull request into `v2`
