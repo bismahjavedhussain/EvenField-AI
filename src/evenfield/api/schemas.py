@@ -318,6 +318,8 @@ class SnapshotV2(BaseModel):
     season: SeasonV2
     scenarios: list[ScenarioV2]
     sensitivity: list[SensitivityV2]
+    # figures derived from existing results for the interface (registry keys derived.*), nested by key path
+    derived: dict[str, Any] = Field(default_factory=dict)
     model: dict[str, Any]
     sar: dict[str, Any]
     advisory: dict[str, str]

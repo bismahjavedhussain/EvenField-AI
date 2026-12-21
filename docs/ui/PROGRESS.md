@@ -2,7 +2,7 @@
 
 Branch `ui-redesign`, started from `v2`. The previous interface is preserved at tag `ui-before-redesign` (see [RESTORE.md](RESTORE.md)). Decisions are in [DECISIONS.md](DECISIONS.md).
 
-current_step: 1
+current_step: 3
 
 ## Step 1. Preserve the current version and capture it
 - [x] Commit the uncommitted restyle to `archive/ui-before-redesign` and push it (a52c191)
@@ -12,15 +12,15 @@ current_step: 1
 - [x] The current interface captured into `docs/ui/before/` (3D canvas checked non-blank)
 
 ## Step 2. Results review
-- [ ] Comparison table against usual practice (B2), this farm's actual season (F) and the v1 rule (B3)
-- [ ] Derived figures added to the exporter under `derived.*` keys, exported and tested
-- [ ] `docs/ui/RESULTS_REVIEW.md` written (wins, non-wins with causes and backend fixes, inconsistencies)
-- [ ] Headline set fixed in DECISIONS.md
+- [x] Comparison table against usual practice (B2), this farm's actual season (F) and the v1 rule (B3)
+- [x] Derived figures added to the exporter under `derived.*` keys, exported and tested
+- [x] `docs/ui/RESULTS_REVIEW.md` written (wins, non-wins with causes and backend fixes, inconsistencies)
+- [x] Headline set fixed in DECISIONS.md
 
 ## Step 3. Design plan
-- [ ] `docs/ui/DESIGN_PLAN.md` (colour, type, layout wireframes, motion, principles)
-- [ ] Inter and Geist compared at hero, number and label sizes; choice recorded
-- [ ] Plan reviewed against the generic defaults; changes recorded
+- [x] `docs/ui/DESIGN_PLAN.md` (colour, type, layout wireframes, motion, principles)
+- [x] Inter and Geist compared at hero, number and label sizes; choice recorded
+- [x] Plan reviewed against the generic defaults; changes recorded
 
 ## Step 4. Design system
 - [ ] Tokens for both themes, type scale, spacing, radii, elevation, motion
