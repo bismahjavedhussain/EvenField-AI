@@ -2,7 +2,7 @@
 
 // The top bar: the wordmark, the farm switcher (every farm the model can run on, and adding one), the issue date of
 // the week plan, the tab bar in the centre, a quiet data-freshness indicator, the language switch and the theme switch.
-import { CalendarDays, ChevronDown, Moon, Plus, Sun } from "lucide-react";
+import { CalendarDays, ChevronDown, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Popover } from "./ui/Overlay";
 import Segmented from "./ui/Segmented";
@@ -48,6 +48,7 @@ export default function TopBar() {
       {data ? (
         <Segmented<Tab>
           role="tablist"
+          accent
           label={t("tabs_label", lang)}
           value={tab}
           onChange={setTab}
@@ -94,7 +95,7 @@ function ThemeSwitch({ lang }: { lang: Lang }) {
   );
 }
 
-function statusLabel(f: FarmEntry, lang: Lang): string {
+export function statusLabel(f: FarmEntry, lang: Lang): string {
   if (f.running) return t("farm_running", lang);
   if (f.status === "ready") return f.dates.length === 1 ? t("farm_ready_one", lang) : t("farm_ready", lang, { n: f.dates.length });
   return t("farm_not_run", lang);
@@ -107,68 +108,23 @@ function farmShort(f: FarmEntry, lang: Lang): string {
 }
 
 function FarmSwitcher() {
-  const { farms, farm } = useCatalogue();
-  const { lang, setFarmId, setSheet } = useUi();
+  const { farm } = useCatalogue();
+  const { lang, setSheet } = useUi();
   const ur = lang === "ur";
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLButtonElement | null>(null);
+  // the farm panel (components/FarmPanel.tsx): every farm, filtered by crop and area
   return (
-    <>
-      <button
-        ref={ref}
-        type="button"
-        aria-expanded={open}
-        aria-label={`${t("farms_title", lang)}: ${farmName(farm, lang)}`}
-        title={farmName(farm, lang)}
-        data-shot="farm-switcher"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-label font-semibold text-ink transition-colors hover:bg-fill"
-      >
-        <span className={`truncate ${ur ? "urdu leading-none" : ""}`}>{farmShort(farm, lang)}</span>
-        <ChevronDown size={14} strokeWidth={2.25} className="shrink-0 text-muted" />
-      </button>
-      <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={t("farms_title", lang)} width={420}>
-        <div className="-m-2 flex max-h-[60vh] flex-col overflow-y-auto">
-          {farms.map((f) => {
-            const on = f.id === farm.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                aria-current={on}
-                onClick={() => {
-                  setOpen(false);
-                  if (!on) setFarmId(f.id);
-                }}
-                className={`flex w-full items-center justify-between gap-4 rounded-chip px-3 py-2 text-start transition-colors hover:bg-fill ${on ? "bg-fill" : ""}`}
-              >
-                <span className="min-w-0">
-                  <span className={`block truncate text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{farmName(f, lang)}</span>
-                  <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>
-                    {t("farm_line", lang, { district: ur && f.district_ur ? f.district_ur : localName(f.district, lang), acres: fmt.one(f.acres) })}
-                  </span>
-                </span>
-                <span className={`shrink-0 text-caption ${f.status === "ready" ? "text-muted" : "text-ink"} ${ur ? "urdu" : ""}`}>{statusLabel(f, lang)}</span>
-              </button>
-            );
-          })}
-        </div>
-        {isLive && (
-          <button
-            type="button"
-            data-shot="add-farm"
-            onClick={() => {
-              setOpen(false);
-              setSheet("add-farm");
-            }}
-            className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-pill bg-fill text-label font-semibold text-ink transition-colors hover:bg-hairline"
-          >
-            <Plus size={14} strokeWidth={2.5} />
-            <span className={ur ? "urdu leading-none" : ""}>{t("add_farm", lang)}</span>
-          </button>
-        )}
-      </Popover>
-    </>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`${t("farms_title", lang)}: ${farmName(farm, lang)}`}
+      title={farmName(farm, lang)}
+      data-shot="farm-switcher"
+      onClick={() => setSheet("farms")}
+      className="flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-label font-semibold text-ink transition-colors hover:bg-fill"
+    >
+      <span className={`truncate ${ur ? "urdu leading-none" : ""}`}>{farmShort(farm, lang)}</span>
+      <ChevronDown size={14} strokeWidth={2.25} className="shrink-0 text-muted" />
+    </button>
   );
 }
 
@@ -293,7 +249,7 @@ function Freshness() {
         onClick={() => setOpen((v) => !v)}
         className="flex h-8 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink"
       >
-        <span className="size-1.5 rounded-pill bg-water" aria-hidden />
+        <span className="size-1.5 rounded-pill bg-crop-healthy" aria-hidden />
         <span className={ur ? "urdu leading-none" : ""}>{t("data_fresh", lang, { date: dateLabel(snap.imagery?.date ?? snap.farm.t0, lang) })}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={t("freshness", lang)} width={320} align="end">

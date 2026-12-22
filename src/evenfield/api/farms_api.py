@@ -3,6 +3,7 @@
 * ``GET /v1/farms``: every farm, what has been run for it, its issue dates and where its documents are;
 * ``POST /v1/farms``: add a farm from a boundary. Inside a data site it reads that site's data; elsewhere its data
   is downloaded on the first run (Planetary Computer, Open-Meteo, SoilGrids);
+* ``DELETE /v1/farms/{id}``: remove a farm added in live mode, with its local data and results;
 * ``POST /v1/farms/{id}/runs``: run the model (a background job): data, phenology, units, season replay, the week
   from each requested date, documents;
 * ``GET /v1/farm-jobs/{job_id}``: the job's status, current stage and log;
@@ -127,6 +128,28 @@ async def add_farm(body: FarmIn) -> dict[str, Any]:
     return farm.to_json()
 
 
+@router.delete("/v1/farms/{farm_id}", status_code=204)
+async def remove_farm(farm_id: str) -> Response:
+    """Remove a farm added in live mode, with its local data and results (the pilot and demonstration farms stay)."""
+    from evenfield.farms.catalogue import Catalogue
+
+    with _lock:
+        busy = any(j.farm_id == farm_id and j.status in ("queued", "running") for j in JOBS.values())
+    if busy:
+        raise HTTPException(
+            status_code=409, detail="the model is running on this farm; remove it when the run has ended"
+        )
+    try:
+        await asyncio.to_thread(Catalogue().remove, farm_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"unknown farm {farm_id}") from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    for key in [k for k in DOCS if k[0] == farm_id]:
+        DOCS.pop(key, None)
+    return Response(status_code=204)
+
+
 def _run(job: FarmJob, season: bool) -> None:
     from evenfield.farms.pipeline import run_farms
 
@@ -138,7 +161,9 @@ def _run(job: FarmJob, season: bool) -> None:
 
     job.status = "running"
     try:
-        run_farms([job.farm_id], {job.farm_id: job.dates}, season=season, workers=3, progress=progress)
+        # no static export: this API serves a run's documents from the farm's registry (_doc), while
+        # frontend/public/farms is the demo build's, written by `python -m evenfield.farms export`
+        run_farms([job.farm_id], {job.farm_id: job.dates}, season=season, workers=3, export=False, progress=progress)
         for key in [k for k in DOCS if k[0] == job.farm_id]:
             DOCS.pop(key, None)
         job.status, job.stage = "done", "done"

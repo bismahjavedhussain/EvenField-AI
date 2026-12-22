@@ -96,3 +96,37 @@ The pilot week's further analyses (the other policies, the value of information,
   - *Where the choice lives:* `data-theme` on `<html>`, remembered in the browser's local storage. A small script in `<head>` applies it before the first paint, so the page never flashes the other theme.
   - *What follows it:* the CSS tokens (the dark values appear twice in `globals.css`, for the system setting and for the switch, and `npm run lint` checks both against `lib/colors.ts`) and the 3D farm, through `useTheme()` in `lib/theme.ts`.
 - *Checks:* a screenshot state clicks the switch in a light browser and shows the page and the farm in dark. Every capture carries the switch, in English and Urdu, at three sizes.
+
+**M20. A farm's real boundary, drawn in the browser.**
+- *Request:* the owner asked to mark a farm by its real boundary. The add-farm sheet could only place a square of 12.5, 25 or 50 acres.
+- *Rule:* drawing is the default; placing a square remains the alternative.
+  - *Drawing:* the viewer clicks the field's corners in turn inside the site's dashed square, then clicks the first corner again to close the boundary. A dashed line follows the pointer to the next corner, Undo removes the last corner (or reopens a closed boundary) and Clear starts again.
+  - *Area:* the sheet shows it as the corners are placed. It is computed on a flat projection around the farm, within a fraction of a percent of the server's UTM figure: 14.0 against 14.04 acres on the test farm.
+  - *Limits:* a boundary that crosses itself, or one outside the API's 2 to 500 acres, cannot be added. Above 100 acres the sheet notes that one tube well often cannot water every unit within a week (COVERAGE.md).
+- *Live runs leave the demo build alone:* a run started from the browser no longer writes the static export. It had written the farm's documents into `frontend/public/farms/` and rewritten the tracked `index.json`, so a farm added in live mode would have shipped with the demo. The API serves a run's documents from the farm's registry, and the results of farms added in live mode stay local (`.gitignore`); only the demonstration farms' results belong to the repository. The coverage table and the static export (`python -m evenfield.farms export`) skip such farms too; the gate found the table listing a farm added locally. `tests/test_farms.py` checks that a browser run asks for no export.
+- *Check:* end to end in a browser: a five-cornered farm drawn on HAFI-01, added, run from the browser and read on every tab.
+
+**M21. Removing a farm added in live mode.**
+- *Request:* the owner asked how to take a farm they had added out of the list; nothing could.
+- *Rule:* `DELETE /v1/farms/{id}`, `python -m evenfield.farms remove`, and a trash button in the farm panel remove a farm added in live mode, with its local data (`data/farms/<id>/`) and results (`results/farms/<id>/`).
+  - *Confirmation:* the first click asks (Remove or Keep); only the second removes.
+  - *Refusals:* the pilot and the demonstration farms cannot be removed, since their results are part of the repository (403). A farm cannot be removed while the model runs on it (409).
+  - *Browser:* the API's CORS settings now allow DELETE.
+  - *Test:* `tests/test_farms.py`.
+
+**M22. A farm panel with crop and area filters.**
+- *Request:* the owner asked that farms show their crop and be separated by area and crop, whatever filter the user picks, in a side panel.
+- *Rule:* the farm's name in the top bar opens a sheet listing every farm.
+  - *Filters:* by crop (with counts), then by area: province, then district.
+  - *Layout:* farms are grouped by district, and each shows its crop and a status badge (planned, running, not run yet).
+  - *Actions:* the sheet also holds the remove button (M21) and "Add a farm". It replaces the farm popover.
+  - *Crops:* every farm is wheat so far; the crop filter is ready for the crops that follow.
+
+**M23. The owner's palette.**
+- *Request:* a livelier, more scannable palette, earthy with clear water, given as design tokens for light. It was applied with judgment where the brief stopped, and screenshots were reviewed before any commit.
+- *Rule:* the tokens and their roles are in DESIGN.md (Colour).
+  - *Values I derived:* the dark values; `fill` (between the page and the hairline); `irrigating` (sky-500 in the water family).
+  - *A deeper amber, `#b45309`, for the thin threshold lines,* because marigold is 2 : 1 on the page.
+  - *`water-text` for small water-coloured text,* because cobalt is 4.1 : 1 on white.
+  - *The stress ramp* now runs from deep crop green through marigold to terracotta. It keeps comfortable soil dark and stressed soil bright, and the blocks' height carries the same reading.
+  - *Lint:* `npm run lint` checks all 25 colour tokens in all three blocks (light, system dark, chosen dark).

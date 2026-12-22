@@ -28,9 +28,12 @@ def _signed(x: float, digits: int = 0) -> str:
 
 
 def rows() -> list[dict[str, Any]]:
-    """One row per farm with a finished season replay; the pilot first."""
+    """One row per farm with a finished season replay, the pilot first. Only the pilot and the demonstration farms: the
+    table goes into a committed document, and farms added in live mode stay local (docs/farms/DECISIONS.md, M20)."""
     out = []
     for f in Catalogue().list():
+        if f.kind not in ("pilot", "demo"):
+            continue
         if f.id == PILOT_ID:
             latest, units, wheat_like = Registry().latest(), int(Assumptions()["irrigation_units_k"]), True
         else:

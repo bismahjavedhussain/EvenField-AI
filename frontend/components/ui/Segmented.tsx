@@ -11,6 +11,7 @@ export interface SegOption<V extends string> {
   label: string;
   urdu?: boolean;
   shot?: string; // a data-shot hook for the screenshot script
+  dot?: string; // a colour (CSS) shown as a small dot before the label, e.g. each energy source's
 }
 
 export default function Segmented<V extends string>({
@@ -21,6 +22,7 @@ export default function Segmented<V extends string>({
   role = "radiogroup",
   size = "md",
   controls,
+  accent = false,
 }: {
   options: SegOption<V>[];
   value: V;
@@ -29,6 +31,7 @@ export default function Segmented<V extends string>({
   role?: "radiogroup" | "tablist";
   size?: "md" | "sm";
   controls?: (v: V) => string; // the id of the panel a tab controls
+  accent?: boolean; // the chosen segment in soft water with water text (the tab bar), instead of raised white
 }) {
   const pill = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -61,10 +64,13 @@ export default function Segmented<V extends string>({
             tabIndex={on ? 0 : -1}
             data-shot={o.shot}
             onClick={() => onChange(o.value)}
-            className={`relative ${h} whitespace-nowrap rounded-chip text-label transition-colors ${on ? "font-semibold text-ink" : "text-muted hover:text-ink"} ${o.urdu ? "urdu leading-none" : ""}`}
+            className={`relative ${h} whitespace-nowrap rounded-chip text-label transition-colors ${on ? `font-semibold ${accent ? "text-water-text" : "text-ink"}` : "text-muted hover:text-ink"} ${o.urdu ? "urdu leading-none" : ""}`}
           >
-            {on && <motion.span layoutId={pill} transition={T.tab} className="absolute inset-0 rounded-chip bg-surface shadow-float" />}
-            <span className="relative">{o.label}</span>
+            {on && <motion.span layoutId={pill} transition={T.tab} className={`absolute inset-0 rounded-chip ${accent ? "bg-water-soft" : "bg-surface shadow-float"}`} />}
+            <span className="relative flex items-center gap-2">
+              {o.dot && <span className="size-2 shrink-0 rounded-pill" style={{ background: o.dot }} aria-hidden />}
+              {o.label}
+            </span>
           </button>
         );
       })}

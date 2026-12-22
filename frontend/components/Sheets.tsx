@@ -3,6 +3,7 @@
 // The side sheets: the farmer's WhatsApp message, the full results table for every plan, a chart's data table, and
 // adding a farm (live mode).
 import AddFarm from "./AddFarm";
+import FarmPanel from "./FarmPanel";
 import { Sheet } from "./ui/Overlay";
 import { useOptionalData } from "@/lib/data-context";
 import { assetUrl } from "@/lib/data";
@@ -22,6 +23,9 @@ export default function Sheets() {
       </Sheet>
       <Sheet open={sheet === "results"} onClose={close} title={t("results_title", lang)} width={980}>
         <Results />
+      </Sheet>
+      <Sheet open={sheet === "farms"} onClose={close} title={t("farms_title", lang)} width={520}>
+        {sheet === "farms" && <FarmPanel />}
       </Sheet>
       <Sheet open={sheet === "add-farm"} onClose={close} title={t("add_farm", lang)} width={480}>
         {sheet === "add-farm" && <AddFarm />}

@@ -171,3 +171,40 @@ def test_the_coverage_results_table_is_current() -> None:
     if not [r for r in rows() if r["id"] != PILOT_ID]:
         pytest.skip("no farm has a finished season replay")
     assert write(check=True), "run: python -m evenfield.farms report"
+
+
+def test_a_run_from_the_browser_leaves_the_demo_build_alone(monkeypatch) -> None:
+    """A farm run through the API is served from its registry; the static export (frontend/public/farms and its
+    index.json) stays the demo build's, so a farm added in live mode never lands in the shipped demo."""
+    import evenfield.farms.pipeline as pipeline
+    from evenfield.api import farms_api
+
+    seen: dict = {}
+    monkeypatch.setattr(pipeline, "run_farms", lambda *args, **kwargs: seen.update(kwargs))
+    job = farms_api.FarmJob(job_id="j", farm_id="any-farm-000000", dates=["2026-03-10"])
+    farms_api._run(job, season=True)
+    assert job.status == "done" and seen.get("export") is False
+
+
+def test_only_a_farm_added_in_live_mode_can_be_removed(tmp_path, monkeypatch) -> None:
+    """Removing a farm takes it out of the catalogue with its local data and results; the pilot and the demonstration
+    farms cannot be removed, since their results are part of the repository."""
+    from evenfield.farms import catalogue as cat
+
+    monkeypatch.setattr(cat, "FARMS_DIR", tmp_path / "farms")
+    monkeypatch.setattr(cat, "RESULTS_DIR", tmp_path / "results")
+    c = cat.Catalogue(tmp_path / "catalogue.json")
+    g = {"type": "Polygon", "coordinates": [[[73.0, 31.0], [73.003, 31.0], [73.003, 31.003], [73.0, 31.0]]]}
+    farm = c.add(
+        cat.Farm(id="mine-000000", name="Mine", district="d", province="Punjab", boundary=g, source={}, kind="user")
+    )
+    for folder in (tmp_path / "farms" / farm.id, tmp_path / "results" / farm.id):
+        folder.mkdir(parents=True)
+        (folder / "registry.jsonl").write_text("{}\n", encoding="utf-8")
+    c.remove(farm.id)
+    assert farm.id not in cat.Catalogue(tmp_path / "catalogue.json").farms
+    assert not (tmp_path / "farms" / farm.id).exists() and not (tmp_path / "results" / farm.id).exists()
+    with pytest.raises(PermissionError):
+        c.remove(PILOT_ID)
+    with pytest.raises(KeyError):
+        c.remove("no-such-farm")

@@ -119,7 +119,7 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
         app.add_middleware(
             CORSMiddleware,
             allow_origins=origins,
-            allow_methods=["GET", "POST"],
+            allow_methods=["GET", "POST", "DELETE"],  # DELETE: removing a farm added in live mode
             allow_headers=["*"],
             expose_headers=["X-Bounds", "X-Date"],
         )

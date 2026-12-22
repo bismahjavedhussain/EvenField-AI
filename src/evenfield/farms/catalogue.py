@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,6 +28,7 @@ from evenfield.core.config import PROJECT_ROOT
 from evenfield.core.projection import reproject
 
 FARMS_DIR = PROJECT_ROOT / "data" / "farms"
+RESULTS_DIR = PROJECT_ROOT / "results" / "farms"  # each farm's registry (evenfield.farms.context)
 CATALOGUE = FARMS_DIR / "catalogue.json"
 DEMO_FARMS = PROJECT_ROOT / "configs" / "farms" / "demo_farms.geojson"
 SITES = PROJECT_ROOT / "configs" / "sites" / "phase2_sites.geojson"
@@ -164,6 +166,18 @@ class Catalogue:
         farm.created = farm.created or datetime.now(UTC).isoformat(timespec="seconds")
         self.farms[farm.id] = farm
         self.save()
+        return farm
+
+    def remove(self, farm_id: str) -> Farm:
+        """Take a farm added in live mode out of the catalogue, with its local data and results. The pilot and the
+        demonstration farms stay: their results are part of the repository."""
+        farm = self.get(farm_id)
+        if farm.kind != "user":
+            raise PermissionError(f"{farm.name} is a {farm.kind} farm; only farms added in live mode can be removed")
+        del self.farms[farm_id]
+        self.save()
+        for folder in (FARMS_DIR / farm_id, RESULTS_DIR / farm_id):
+            shutil.rmtree(folder, ignore_errors=True)
         return farm
 
     def list(self) -> list[Farm]:

@@ -157,9 +157,10 @@ def index() -> dict[str, Any]:
 
 
 def write_index(path: Path = STATIC / "index.json") -> Path:
-    """The static farm list for the demo build: only farms with documents (plus the pilot)."""
+    """The static farm list for the demo build: the pilot and the demonstration farms with documents (farms added in
+    live mode stay local: docs/farms/DECISIONS.md, M20)."""
     data = index()
-    data["farms"] = [f for f in data["farms"] if f["status"] == "ready"]
+    data["farms"] = [f for f in data["farms"] if f["status"] == "ready" and f["kind"] in ("pilot", "demo")]
     for f in data["farms"]:
         f.pop("boundary", None)  # the documents carry the boundary; the list stays small
     path.parent.mkdir(parents=True, exist_ok=True)

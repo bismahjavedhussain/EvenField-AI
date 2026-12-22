@@ -27,7 +27,7 @@ async function getJson<T>(url: string, signal?: AbortSignal, init?: RequestInit)
     }
     throw new Error(detail || `${url} ${res.status}`);
   }
-  return (await res.json()) as T;
+  return (res.status === 204 ? undefined : await res.json()) as T; // 204: done, nothing to return
 }
 
 /** One farm of the catalogue, with what has been run for it. */
@@ -40,6 +40,7 @@ export interface FarmEntry {
   province: string;
   acres: number;
   kind: "pilot" | "demo" | "user";
+  crop?: string; // "wheat" so far; the farm panel filters by it
   note?: string;
   center: [number, number];
   status: string; // "ready" | "season only" | "not run" | "needs data"
@@ -120,3 +121,5 @@ export interface Site {
 export const loadSites = () => getJson<{ sites: Site[] }>(`${API}/v1/sites`).then((d) => d.sites);
 export const addFarm = (body: { name: string; boundary: GeoJSON.Polygon; energy: string; district?: string; province?: string }) =>
   post<FarmEntry>(`${API}/v1/farms`, body);
+/** Removes a farm added in live mode, with its local data and results (the pilot and the demonstration farms stay). */
+export const removeFarm = (farmId: string) => getJson<void>(`${API}/v1/farms/${encodeURIComponent(farmId)}`, undefined, { method: "DELETE" });

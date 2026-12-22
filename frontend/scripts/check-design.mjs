@@ -63,7 +63,7 @@ for (const [theme, cssBlock, tsName] of [
   ["dark", darkCss, "dark"],
   ["dark, chosen", chosenDarkCss, "dark"],
 ]) {
-  for (const m of tsTheme(tsName).matchAll(/(\w+): "(#[0-9a-f]{6})"/g)) {
+  for (const m of tsTheme(tsName).matchAll(/"?([\w-]+)"?: "(#[0-9a-f]{6})"/g)) {
     const v = cssBlock.match(new RegExp(`--${m[1]}:\\s*(#[0-9a-f]{6})`))?.[1];
     if (v !== m[2]) problems.push(`token drift (${theme}): lib/colors.ts ${m[1]} = ${m[2]}, app/globals.css --${m[1]} = ${v ?? "missing"}`);
   }

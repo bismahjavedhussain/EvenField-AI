@@ -36,7 +36,7 @@ The UI has two modes:
   - for the pilot farm, `public/demo/`.
 
   `python -m evenfield.farms export` writes the farms; `python scripts/export_snapshot_v2.py` writes the pilot. Every number comes from the farm's registry.
-- **Live mode:** set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` before building, and run the FastAPI service (`uvicorn evenfield.api.main:app`). The farm list comes from `GET /v1/farms`. You can add a farm on a data site from the farm list, run the model on it (`POST /v1/farms/{id}/runs`, a background job with stages), and plan a week from any date in its season.
+- **Live mode:** set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` before building, and run the FastAPI service (`uvicorn evenfield.api.main:app`). The farm list comes from `GET /v1/farms`. You can add a farm from the farm panel, drawing its boundary on a data site's satellite image (or placing a square), remove one you added, run the model on it (`POST /v1/farms/{id}/runs`, a background job with stages), and plan a week from any date in its season.
 
 URL parameters make views reproducible:
 - `farm`: a farm id from the farm list (for example `hafizabad-demo`), and `date`: its issue date;
@@ -56,7 +56,7 @@ The theme is not in the URL. It follows the system setting until the viewer pick
 `npm run shots` serves `out/` and captures every tab with Playwright's Chromium, using software WebGL:
 - at 1440 × 900, 1920 × 1080 and 1366 × 768;
 - in English and Urdu, light and dark;
-- plus seven states: compare in use, the "Tonight" panel in use, the message sheet open, the season playing, the farm list open, the date picker open, and the theme switched to dark in a light browser;
+- plus eight states: compare in use, the "Tonight" panel in use, the message sheet open, the season playing, the farm panel open, the farm panel filtered to Sindh, the date picker open, and the theme switched to dark in a light browser;
 - with `--farms a-demo,b-demo`, those demonstration farms on every tab.
 
 It writes the captures and a `report.json` to `../outputs/ui/shots/latest/`. It fails if a 3D canvas is blank or the console logs an error. Other modes:

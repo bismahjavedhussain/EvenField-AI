@@ -75,6 +75,10 @@ The minimum depth was not among the six sensitivity runs (correction after the W
 - **Second case.** Water that fitted when applied drains after later rain, with the same evaporation effect.
 - **Size.** In both cases depletion can end slightly higher than without the water. The bound is the exposed fraction times TEW, a few millimetres; the cases found added 0.09 mm and about 6 mm. They occur only near field capacity, far from the stress line.
 - **What holds.** For water the root zone keeps (no extra deep percolation over the horizon), depletion and every stress probability are monotone, and the tests check exactly that domain. A separate test documents the drainage case and its bound.
+- **Third case, found later (2026-12-23).** Even water the root zone keeps can raise later depletion a little. The added water lowers both the surface layer's depletion (so it evaporates more) and the root zone's (so the crop transpires more), and the balance draws both from the root zone.
+  - *How rare:* over 392,378 random comparisons (60,000 rollouts from the property test's generator), later depletion rose in 14, by at most 44 % of the water added (1.6 mm at worst).
+  - *The test now:* it checks that a storable watering never raises later depletion by more than half its depth, and that stress can flip only within that margin. The earlier, stricter version failed by chance about once in seven runs of 400 cases.
+  - *The scheduler:* a rise this rare and small leaves the plans unchanged.
 - **The scheduler.** It keeps planned storage within each day's deficit (r <= D).
 
 **D21. RAW convention in v2.** v2 reports the FAO-56 stress line with p adjusted for the day's crop ET (Table 22 footnote), taken from each sample's no-plan rollout. That is the threshold at which the simulator's Ks falls below 1. v1 displayed p0 x TAW without the adjustment. On 10 Mar 2026 the adjusted line averages about 93 mm, against v1's 89 mm.

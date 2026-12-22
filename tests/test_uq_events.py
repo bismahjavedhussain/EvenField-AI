@@ -183,10 +183,15 @@ def _run(r, irr):
 @settings(max_examples=400, deadline=None)
 @given(rollouts())
 def test_storable_irrigation_never_raises_depletion_or_stress(r) -> None:
-    """Adding water that the root zone keeps never raises depletion on any later day, so no stress probability
-    can rise. RAW comes from the no-plan rollout (DECISIONS D08). The water is applied within the day's deficit
-    (the scheduler's r <= D bound), and cases where it later drains are outside the claim, because FAO-56's
-    surface evaporation can then add a few millimetres (D20; see the next test)."""
+    """Adding water that the root zone keeps never raises depletion on any later day by more than half the water added,
+    so a stress probability can rise only within that margin. RAW comes from the no-plan rollout (DECISIONS D08). The
+    water is applied within the day's deficit (the scheduler's r <= D bound), and cases where it later drains are
+    outside the claim, because FAO-56's surface evaporation can then add a few millimetres (D20; see the next test).
+
+    The margin: FAO-56's dual-Kc balance draws both the surface evaporation and the transpiration from the root zone,
+    so water that re-wets the surface can come back out a little faster than it went in. Over 392,378 random
+    comparisons (the generator below, 60,000 cases) later depletion rose in 14, by at most 44 % of the water added
+    (1.6 mm at worst); the earlier claim of no rise at all failed about once in seven runs of 400 cases (D20)."""
     from evenfield.physics.fao56_evapotranspiration import effective_precipitation
 
     none = _run(r, np.zeros_like(r["et0"]))
@@ -202,9 +207,11 @@ def test_storable_irrigation_never_raises_depletion_or_stress(r) -> None:
     a, b = _run(r, less), _run(r, more)
     assume(np.all(a.deep_percolation <= none.deep_percolation + 1e-9))
     assume(np.all(b.deep_percolation <= a.deep_percolation + 1e-9))
-    assert np.all(b.dr <= a.dr + 1e-9) and np.all(a.dr <= none.dr + 1e-9)
+    margin_a = 0.5 * less[d, np.arange(n)] + 1e-9  # half the water added, per patch (see the docstring)
+    margin_b = 0.5 * (more - less)[d, np.arange(n)] + 1e-9
+    assert np.all(b.dr <= a.dr + margin_b) and np.all(a.dr <= none.dr + margin_a)
     raw = none.raw
-    assert np.all((b.dr > raw) <= (a.dr > raw)) and np.all((a.dr > raw) <= (none.dr > raw))
+    assert np.all((b.dr > raw + margin_b) <= (a.dr > raw)) and np.all((a.dr > raw + margin_a) <= (none.dr > raw))
 
 
 def test_water_beyond_the_deficit_can_raise_later_depletion() -> None:

@@ -7,13 +7,13 @@ EvenField used to run its v2 pipeline for one pilot farm and one issue date. Now
 - its season replay against every comparison;
 - its hour-by-hour plan from the chosen date.
 
-With the EvenField server, a user can also add a farm and run the model on it from the browser. The same work fixes the five backend inconsistencies found in the results review ([RESULTS_REVIEW.md](../ui/RESULTS_REVIEW.md), Part 3, items 1–3, 5 and 6; item 4, negative headline figures, was handled in the interface). It also answers how many farms the system can and should cover ([COVERAGE.md](COVERAGE.md)).
+With the EvenField server, a user can also add a farm, drawing its real boundary on the satellite image, and run the model on it from the browser. The same work fixes the five backend inconsistencies found in the results review ([RESULTS_REVIEW.md](../ui/RESULTS_REVIEW.md), Part 3, items 1–3, 5 and 6; item 4, negative headline figures, was handled in the interface). It also answers how many farms the system can and should cover ([COVERAGE.md](COVERAGE.md)).
 
-The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M19, in [DECISIONS.md](DECISIONS.md).
+The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M23, in [DECISIONS.md](DECISIONS.md).
 
-| Pick a farm | Its own dashboard |
+| Pick a farm in the farm panel | Its own dashboard |
 |---|---|
-| ![The farm list in the top bar: each farm with its district, size and how many weeks have been planned](../assets/farms_list.png) | ![The Faisalabad demonstration farm's Overview: 29 % less water than flooding on demand, 99.0 % of the expected wheat secured](../assets/farms_faisalabad.png) |
+| ![The farm panel: every farm with its district, size, crop and status, filtered by crop and area](../assets/farms_list.png) | ![The Faisalabad demonstration farm's Overview: 29 % less water than flooding on demand, 99.0 % of the expected wheat secured](../assets/farms_faisalabad.png) |
 
 ## The five inconsistencies
 
@@ -79,6 +79,7 @@ In short, from [COVERAGE.md](COVERAGE.md):
   - month labels overlapped when a farm's season starts at the end of a month.
 - Live mode was run end to end: a farm added through the dashboard's form, the model run from the browser (about 6 minutes for 25 acres) and its dashboard served by the API.
 - A last run of live mode in a browser found that the pilot's own document was refused (`?schema=2` failed the API's validation). That is fixed and now tested, and a refused request reads as a sentence, not "[object Object]".
+- A farm drawn in the browser was run end to end (M20): five corners on HAFI-01, 14.0 acres as drawn against 14.04 by the server, 36 patches and one irrigation unit. Its season replay and week plan took 141 s, and every tab then showed its own figures. The run found two sentences that assumed several units or an earlier unit; both now read correctly for any farm.
 
 ## Limits
 

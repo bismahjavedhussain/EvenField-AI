@@ -89,7 +89,7 @@ export function Label({ x, y, children, anchor = "start", tone = "muted", weight
       x={x}
       y={y}
       textAnchor={anchor}
-      className={`tabular-nums ${size === "label" ? "text-label" : "text-caption"} ${tone === "ink" ? "fill-ink" : tone === "water" ? "fill-water" : "fill-muted"}`}
+      className={`tabular-nums ${size === "label" ? "text-label" : "text-caption"} ${tone === "ink" ? "fill-ink" : tone === "water" ? "fill-water-text" : "fill-muted"}`}
       fontWeight={weight}
       stroke={CSSV.page}
       strokeWidth={4}

@@ -161,7 +161,7 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
                 {monthLabel(ym, lang)}
               </text>
             ))}
-            <path d={gap} fill={CSSV.water} fillOpacity={0.1} />
+            <path d={gap} fill={CSSV["water-soft"]} />
             <MorphPath d={path(a.cum_water_m3)} stroke={CSSV.neutral} strokeWidth={2} />
             <MorphPath d={path(b.cum_water_m3)} stroke={CSSV.water} strokeWidth={2.5} />
             {/* the saving: the gap at the season's end, bracketed and labelled */}

@@ -296,7 +296,7 @@ function FarmInputs() {
           </div>
         ))}
       </dl>
-      {ph?.wheat_like === false && <p className={`mt-3 text-label text-ink ${ur ? "urdu" : ""}`}>{t("f_not_wheat", lang)}</p>}
+      {ph?.wheat_like === false && <p className={`mt-3 rounded-chip bg-badge-warn-bg px-3 py-2 text-label text-badge-warn-text ${ur ? "urdu" : ""}`}>{t("f_not_wheat", lang)}</p>}
       {snap.farm.note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t(snap.farm.kind === "demo" ? "f_note_demo" : "f_note_user", lang)}</p>}
     </section>
   );

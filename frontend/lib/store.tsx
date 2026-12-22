@@ -9,7 +9,7 @@ import type { Lang, Variant } from "./types";
 
 export const TABS = ["overview", "week", "season", "compare", "accuracy"] as const;
 export type Tab = (typeof TABS)[number];
-export type Sheet = null | "message" | "results" | "add-farm" | { kind: "table"; title: string; columns: string[]; rows: (string | number)[][] };
+export type Sheet = null | "message" | "results" | "farms" | "add-farm" | { kind: "table"; title: string; columns: string[]; rows: (string | number)[][] };
 export type Playing = null | "week" | "season";
 
 export interface UiState {

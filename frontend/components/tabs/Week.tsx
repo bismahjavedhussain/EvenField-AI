@@ -121,7 +121,11 @@ function Tonight() {
           </div>
           <p className={`mt-6 text-body text-ink ${ur ? "urdu" : ""}`}>
             <Term label={t("tab_week", lang)} about={t("on_time_about", lang, { hours: fmt.int(snap.plans_usual.diesel.totals.pump_hours?.value ?? 0), share: fmt.pct(assumption(assumptions, "unit_stress_area_share") ?? 0.1, 0) })}>
-              {onTime >= nUnits ? t("all_on_time", lang, { n: count(nUnits, lang) }) : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
+              {nUnits === 1
+                ? t(onTime >= 1 ? "one_on_time" : "one_late", lang)
+                : onTime >= nUnits
+                  ? t("all_on_time", lang, { n: count(nUnits, lang) })
+                  : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
             </Term>{" "}
             {late.map((u) => {
               const a = acts.find((x) => x.unit_id === u.id);
@@ -129,7 +133,10 @@ function Tonight() {
               const prev = [...new Set(acts.filter((x) => Date.parse(x.start) < Date.parse(a.start)).map((x) => x.unit_id))];
               return (
                 <span key={u.id}>
-                  {t("late_unit", lang, { unit: u.id, when: whenLong(a.start, lang), prev: listLabel(prev, lang) })}{" "}
+                  {/* a late unit that starts first has no units before it to name */}
+                  {prev.length
+                    ? t("late_unit", lang, { unit: u.id, when: whenLong(a.start, lang), prev: listLabel(prev, lang) })
+                    : t("late_unit_first", lang, { unit: u.id, when: whenLong(a.start, lang) })}{" "}
                 </span>
               );
             })}
@@ -142,7 +149,7 @@ function Tonight() {
             label={t("energy_source", lang)}
             value={energy}
             onChange={(e) => setEnergy(e as Variant)}
-            options={(["diesel", "grid", "solar"] as Variant[]).map((e) => ({ value: e, label: t(e, lang), urdu: ur, shot: `energy-${e}` }))}
+            options={(["diesel", "grid", "solar"] as Variant[]).map((e) => ({ value: e, label: t(e, lang), urdu: ur, shot: `energy-${e}`, dot: `var(--energy-${e})` }))}
           />
           <label className="flex items-center gap-2">
             <Toggle checked={canal} onChange={setCanal} label={t("canal_turn", lang)} shot="canal-toggle" />
@@ -197,7 +204,7 @@ function ChanceStrip() {
                 <span
                   key={d}
                   className="h-6 rounded-chip ring-1 ring-hairline ring-inset"
-                  style={{ background: Number.isFinite(p) ? `color-mix(in oklab, var(--gold) ${Math.round(Math.min(1, p * 1.2) * 100)}%, var(--fill))` : undefined }}
+                  style={{ background: Number.isFinite(p) ? `color-mix(in oklab, var(--stress-mild) ${Math.round(Math.min(1, p * 1.2) * 100)}%, var(--fill))` : undefined }}
                   onPointerEnter={(e) => {
                     const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
                     const c = e.currentTarget.getBoundingClientRect();
@@ -263,7 +270,7 @@ function PlanTimeline() {
         {w > 0 && (
           <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
             {nights.map(([a, b]) => (
-              <rect key={a} x={x(a)} y={m.t} width={x(b) - x(a)} height={order.length * rowH} fill={CSSV.fill} />
+              <rect key={a} x={x(a)} y={m.t} width={x(b) - x(a)} height={order.length * rowH} fill={CSSV["night-idle"]} fillOpacity={0.5} />
             ))}
             {ticks.map(({ d, hr }) => (
               <line key={d} x1={x(hr)} x2={x(hr)} y1={m.t} y2={m.t + order.length * rowH} stroke={CSSV.hairline} />
@@ -344,7 +351,7 @@ function Legend({ lang, canal }: { lang: Lang; canal: boolean }) {
     <div className="mt-2 flex items-center gap-4 text-caption text-muted">
       {item("bg-water", t("tube_well", lang))}
       {canal && item("bg-canal", t("canal_turn", lang))}
-      {item("bg-fill ring-1 ring-hairline", t("night", lang))}
+      {item("bg-night-idle/50", t("night", lang))}
     </div>
   );
 }

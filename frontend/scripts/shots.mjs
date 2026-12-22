@@ -1,6 +1,6 @@
 // Screenshots of the command centre with Playwright's Chromium (software WebGL through SwiftShader).
 //
-//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, plus the four states
+//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, plus the interaction states
 //   npm run shots -- --quick            1440 x 900 only, English, light and dark
 //   npm run shots -- --before           the interface before the redesign (no tabs), into docs/ui/before
 //   npm run shots -- --out <dir>        output folder (default: ../outputs/ui/shots/latest, which git ignores)
@@ -177,6 +177,8 @@ function plan() {
     state("season_playing", "/?tab=season", [{ click: "[data-shot=play-season]" }, { wait: 2600 }]),
     state("farm_list_open", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
     state("date_picker_open", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
+    // the farm panel filtered to one area
+    state("farm_panel_sindh", "/?farm=sanghar-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-province-Sindh]" }]),
     // the theme switch in a light browser: the page and the 3D farm should both turn dark
     state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
   );

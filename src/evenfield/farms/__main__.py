@@ -3,6 +3,7 @@
 python -m evenfield.farms list
 python -m evenfield.farms demo                              # place the demonstration farms
 python -m evenfield.farms add --name "My farm" --boundary farm.geojson [--district D --province P] [--energy grid]
+python -m evenfield.farms remove FARM                       # a farm you added, with its local data and results
 python -m evenfield.farms run FARM [FARM ...] [--date 2026-03-10 ... | --date auto] [--no-season] [--no-export] [--workers 3]
 python -m evenfield.farms export                            # dashboard documents and the static farm list
 python -m evenfield.farms report [--check]                  # the results table in docs/farms/COVERAGE.md
@@ -28,6 +29,8 @@ def main() -> int:
     add.add_argument("--district")
     add.add_argument("--province")
     add.add_argument("--energy", default="diesel", choices=["diesel", "grid", "solar"])
+    rm = sub.add_parser("remove")
+    rm.add_argument("farm")
     run = sub.add_parser("run")
     run.add_argument("farms", nargs="+")
     run.add_argument(
@@ -77,6 +80,12 @@ def main() -> int:
         )
         Catalogue().add(farm)
         print(f"added {fid} ({farm.acres:.1f} acres, {farm.source})")
+    elif args.cmd == "remove":
+        try:
+            farm = Catalogue().remove(args.farm)
+        except (KeyError, PermissionError) as exc:
+            ap.error(str(exc))
+        print(f"removed {farm.id} ({farm.name}) with its local data and results")
     elif args.cmd == "run":
         dates: dict[str, list[str]] = {f: [d for d in args.date if d != "auto"] for f in args.farms}
         if "auto" in args.date:
@@ -96,9 +105,9 @@ def main() -> int:
         from evenfield.farms.context import FarmContext
         from evenfield.farms.export import season_ready, weeks, write_static
 
-        for f in Catalogue().list():
+        for f in Catalogue().list():  # the demo build: the demonstration farms (farms added in live mode stay local)
             ctx = FarmContext(f)
-            if ctx.kind != "pilot" and season_ready(ctx) and weeks(ctx):
+            if f.kind == "demo" and season_ready(ctx) and weeks(ctx):
                 print(write_static(ctx, pipeline.STATIC))
         print(pipeline.write_index())
     elif args.cmd == "report":
