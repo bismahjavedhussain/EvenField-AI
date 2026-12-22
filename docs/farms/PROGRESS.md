@@ -2,7 +2,7 @@
 
 Branch `farms` (from `ui-redesign`). Plan: [PLAN.md](PLAN.md). Decisions: [DECISIONS.md](DECISIONS.md).
 
-current_step: push and the draft pull request into `ui-redesign`
+current_step: complete; draft pull request #3 awaits the owner's review (not to be merged before then)
 
 ## F1. The five inconsistencies (pilot farm)
 - [x] One stress flag per unit and day (`unit_stress_area_share`); both stress metrics derived from it (replay, week accounting, named event `unit_stressed`, tests)
@@ -45,4 +45,4 @@ current_step: push and the draft pull request into `ui-redesign`
   - This week reads `served_threshold` (M05) and lists the units that start late in the order they start ("after U1, U2 and U4")
   - month labels on Overview and Season no longer overlap when a farm's season starts at the end of a month (Faisalabad: "Nov" over "Dec")
 - [x] Full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 954 s
-- [ ] Push and the draft pull request into `ui-redesign`
+- [x] Pushed; draft pull request #3 (`farms` into `ui-redesign`): https://github.com/bismahjavedhussain/EvenField-AI/pull/3
