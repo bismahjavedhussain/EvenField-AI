@@ -348,7 +348,7 @@ The command centre is not tied to the pilot farm. Pick a farm and an issue date 
 
 <p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm list in the top bar: each farm with its district, size and how many weeks have been planned"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
 
-The static build ships the pilot and ten demonstration farms, one per district in the data. Each is placed where the crop map shows wheat and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). With the EvenField server you can also add a farm on a data site or upload a boundary, then run the model on it from the browser. A background job reports each stage as it runs.
+The static build ships the pilot and ten demonstration farms, one per district in the data. Each is placed where the crop map shows wheat and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). With the EvenField server you can also add a farm from the browser, by placing it on one of the 30 data sites (squares whose satellite, weather and soil data are already prepared), and run the model on it there. A background job reports each stage as it runs. A farm anywhere else is added with its boundary through the API or `python -m evenfield.farms add`, giving its district and province; its data is then downloaded.
 
 ```bash
 python -m evenfield.farms list                        # the farm catalogue and what has been run

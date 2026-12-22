@@ -280,7 +280,10 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
         field_id: str,
         request: Request,
         energy: Literal["diesel", "grid", "solar"] = "diesel",
-        schema: Literal[1, 2] = Query(1, description="1: the v1 document; 2: evenfield.snapshot/2 (v2 plans, season)"),
+        # an int bounded to 1..2, not Literal[1, 2]: the query string carries "2", which a Literal of ints rejects
+        schema: int = Query(
+            1, ge=1, le=2, description="1: the v1 document; 2: evenfield.snapshot/2 (v2 plans, season)"
+        ),
     ) -> dict[str, Any]:
         """Everything the command centre renders for the latest analysis (patches, scenarios, plans, HUD)."""
         from evenfield.api.snapshot import build_snapshot
@@ -298,7 +301,8 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
 
         try:
             snap2, files = await asyncio.to_thread(build_snapshot_v2, snap, f"/v1/fields/{field_id}/v2/")
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, KeyError) as exc:
+            # no v2 outputs, or outputs for another field (their patches are not this field's): not run for this field
             raise HTTPException(status_code=409, detail=f"run the v2 pipeline for this field first ({exc})") from exc
         v2_files[field_id] = files
         if snap2.get("imagery"):

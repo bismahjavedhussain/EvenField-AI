@@ -44,5 +44,10 @@ current_step: complete; draft pull request #3 awaits the owner's review (not to 
   - Compare's frontier labels, placed so that each reads as its own point's label, with leaders in tight clusters (M18). On the pilot, "v1 rule" and "Perfect foresight" had swapped places after M16
   - This week reads `served_threshold` (M05) and lists the units that start late in the order they start ("after U1, U2 and U4")
   - month labels on Overview and Season no longer overlap when a farm's season starts at the end of a month (Faisalabad: "Nov" over "Dec")
-- [x] Full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 954 s
 - [x] Pushed; draft pull request #3 (`farms` into `ui-redesign`): https://github.com/bismahjavedhussain/EvenField-AI/pull/3
+- [x] Live mode run in a browser (the API, and a production build pointed at it), with the fixes it found:
+  - the pilot's document was refused (HTTP 422): `?schema=2` arrives as the string "2", which a `Literal[1, 2]` of ints rejects. The parameter is now an integer from 1 to 2; a field without v2 outputs gets 409 rather than a server error; `tests/test_phase4.py` asks for it as the browser does
+  - an API error showed as "[object Object]"; it now reads as the API's message
+  - a number and its unit symbol (%, Rs, m³, kg, mm) are joined by a no-break space, so no line ends on "4" with "%" on the next (Sanghar's headline)
+  - the README's farms section claimed a boundary could be uploaded from the browser; only the API and `python -m evenfield.farms add` take one
+- [x] Screenshots again (117 captures, all ten farms) and the full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 895 s; pushed to pull request #3

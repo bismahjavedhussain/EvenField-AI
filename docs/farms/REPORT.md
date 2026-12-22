@@ -78,6 +78,7 @@ In short, from [COVERAGE.md](COVERAGE.md):
   - the This week tab used 0.5 directly instead of `served_threshold`, and listed the units that start late out of order;
   - month labels overlapped when a farm's season starts at the end of a month.
 - Live mode was run end to end: a farm added through the dashboard's form, the model run from the browser (about 6 minutes for 25 acres) and its dashboard served by the API.
+- A last run of live mode in a browser found that the pilot's own document was refused (`?schema=2` failed the API's validation). That is fixed and now tested, and a refused request reads as a sentence, not "[object Object]".
 
 ## Limits
 

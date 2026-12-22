@@ -18,7 +18,10 @@ async function getJson<T>(url: string, signal?: AbortSignal, init?: RequestInit)
   if (!res.ok) {
     let detail = await res.text();
     try {
-      detail = (JSON.parse(detail) as { detail?: string }).detail ?? detail;
+      // the API sends a sentence, or for a rejected request a list of {loc, msg}
+      const body = JSON.parse(detail) as { detail?: string | { msg?: string }[] };
+      if (typeof body.detail === "string") detail = body.detail;
+      else if (Array.isArray(body.detail)) detail = body.detail.map((d) => d.msg ?? JSON.stringify(d)).join("; ");
     } catch {
       /* plain text */
     }

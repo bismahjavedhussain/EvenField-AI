@@ -57,18 +57,21 @@ export function hoursSince(iso: string, from: string): number {
 const minus = (s: string) => s.replace(/^-/, "−"); // a true minus sign
 const n = (x: number, d = 0) => minus(x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
+/** A no-break space between a number and its unit, so that a sentence never ends a line on "4" and starts the next on "%". */
+export const NB = "\u00a0";
+
 export const fmt = {
   int: (x: number) => n(Math.round(x)),
   one: (x: number) => n(x, 1),
   two: (x: number) => n(x, 2),
   num: (x: number, d = 0) => n(x, d),
-  pct: (share: number, d = 0) => `${n(100 * share, d)} %`,
-  pctOf: (pct: number, d = 0) => `${n(pct, d)} %`,
-  pkr: (x: number) => `Rs ${n(Math.round(x))}`,
-  m3: (x: number) => `${n(Math.round(x))} m³`,
-  kg: (x: number) => `${n(Math.round(x))} kg`,
+  pct: (share: number, d = 0) => `${n(100 * share, d)}${NB}%`,
+  pctOf: (pct: number, d = 0) => `${n(pct, d)}${NB}%`,
+  pkr: (x: number) => `Rs${NB}${n(Math.round(x))}`,
+  m3: (x: number) => `${n(Math.round(x))}${NB}m³`,
+  kg: (x: number) => `${n(Math.round(x))}${NB}kg`,
   /** a frequency over the joint samples: beyond 1 % and 99 % it is a bound, not a certainty */
-  prob: (x: number) => (x < 0.01 ? "< 1 %" : x > 0.99 ? "> 99 %" : `${Math.round(100 * x)} %`),
+  prob: (x: number) => (x < 0.01 ? `<${NB}1${NB}%` : x > 0.99 ? `>${NB}99${NB}%` : `${Math.round(100 * x)}${NB}%`),
   /** axis ticks: 60k */
   tick: (x: number) => (Math.abs(x) >= 10000 ? `${n(x / 1000)}k` : n(x)),
 };
