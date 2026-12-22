@@ -39,6 +39,8 @@ Each entry records a choice made during the redesign, why, and what it affects. 
 - H08 the scenarios (value and water saved positive in all three);
 - H09 this week's plan, stated as what it achieves (three of four units watered before they stress; U4 starts Friday 09:00).
 
+The figures in brackets are those of the redesign. After the farms work (docs/farms/DECISIONS.md, M02 and M16) the pilot farm's results were re-run, and the dashboard shows the current values from the registry. Two statements changed: H06's assumption runs are now ten, each compared with the main run; and H07 is now a trade, not a step on both axes: since the planner waters before the irrigation cut-off, EvenField uses more water than the v1 rule, for much less wheat at risk. The frontier arrow still runs from the v1 rule to EvenField, and `tests/test_ui_derived.py` checks only that EvenField has less wheat at risk.
+
 Stress-days, wheat at risk against usual practice, and anything against the deterministic plan or the oracle stay off the headlines. They appear with their signs in the full results table on the Accuracy tab.
 
 **R10. The comparisons' names.** B2 is "flooding whenever any part needs water" (short form: "flooding on demand"). F is "this farm's actual season" (the season as estimated from radar-detected irrigation; its note says radar may miss events). B3 is "the v1 rule". Policy codes such as B2 and B5 appear only in the full results table.

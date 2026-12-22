@@ -22,6 +22,12 @@ Terminal value. A 7-day objective would ignore the water left in the root zone a
 depletion left on the last day is therefore charged at the cost of pumping that water later (``terminal_cost``,
 PKR per mm-acre; zero near maturity). Deferring a refill pays only when rain is likely to replace it.
 
+End of the season. Once the plan reaches the irrigation cut-off, no later plan can water, so the depletion left on
+the last day must carry the crop to maturity. The days after the horizon are then scored like the days inside it:
+in blocks of up to four days, each at its midpoint, depletion grows by the last day's crop ET with no rain, against
+the last day's stress line, with the last day's loss weight (``tail_days``, ``tail_mid``; docs/farms/DECISIONS.md, M16).
+The terminal value is then zero, since the water cannot be replaced.
+
 Stress groups. Each unit's patches are split into K groups by how far their depletion sits from the unit mean.
 Each group is scored at its own offset, z[u,k,d,s] >= D[u,d,s] + dev[u,k,s] - RAW[u,k,d,s], weighted by its
 area share. A unit whose average is below RAW while half its patches are above it then still counts as
@@ -72,6 +78,12 @@ class ScheduleProblem:
     group_dev: np.ndarray | None = None  # (U, K, S) depletion of each stress group minus the unit mean (mm)
     group_raw: np.ndarray | None = None  # (U, K, D, S) stress line of each group (mm)
     group_share: np.ndarray | None = None  # (U, K) area share of each group in its unit
+    tail_days: np.ndarray | None = None  # (B,) days in each block after the horizon, up to maturity (after the cut-off)
+    tail_mid: np.ndarray | None = None  # (B,) each block's midpoint, in days after the plan's last day
+
+    @property
+    def n_tail(self) -> int:
+        return 0 if self.tail_days is None else len(self.tail_days)
 
     @property
     def n_units(self) -> int:
@@ -158,6 +170,8 @@ def solve(p: ScheduleProblem) -> Schedule:
     groups = p.group_dev is not None
     n_k = p.group_dev.shape[1] if groups else 1
     z = v.add((n_u, n_k, n_d, n_s), 0, np.inf)
+    n_b = p.n_tail
+    zt = v.add((n_u, n_k, n_b, n_s), 0, np.inf) if n_b else None  # stress after the horizon, to maturity
     cautious = p.risk == "cautious"
     if cautious:
         eta_c = v.add((), -np.inf, np.inf)
@@ -178,6 +192,11 @@ def solve(p: ScheduleProblem) -> Schedule:
     share = p.group_share if groups else np.ones((n_u, 1))
     zcoef = loss_coef[:, None, :, :] * share[:, :, None, None]  # (U, K, D, S)
     c[z] = zcoef / n_s
+    if n_b:  # each block counts its days at the last day's loss weight
+        tcoef = (
+            loss_coef[:, None, -1, None, :] * share[:, :, None, None] * p.tail_days[None, None, :, None]
+        )  # (U,K,B,S)
+        c[zt] = tcoef / n_s
     c[x] = (sup.rates.cost_pkr_per_h + p.groundwater_price * sup.pump_m3h[pump_h])[None, :] + 1e-3 * pump_h[None, :]
     c[y] = 1e-3 * canal_h[None, :]  # canal water is free; a tiny time preference breaks ties toward early hours
     c[k] = p.switch_cost
@@ -216,6 +235,12 @@ def solve(p: ScheduleProblem) -> Schedule:
                     dev = p.group_dev[u, kk, s] if groups else 0.0
                     raw_g = p.group_raw[u, kk, d, s] if groups else p.raw[u, d, s]
                     rows.add([z[u, kk, d, s], dd[u, d, s]], [1.0, -1.0], dev - raw_g, np.inf)
+            for kk in range(n_k if n_b else 0):  # after the horizon: no water, the last day's ET and stress line
+                dev = p.group_dev[u, kk, s] if groups else 0.0
+                raw_g = p.group_raw[u, kk, n_d - 1, s] if groups else p.raw[u, n_d - 1, s]
+                for b in range(n_b):
+                    grow = p.tail_mid[b] * p.etc[u, n_d - 1, s]
+                    rows.add([zt[u, kk, b, s], dd[u, n_d - 1, s]], [1.0, -1.0], dev + grow - raw_g, np.inf)
     for u in range(n_u):  # switches: a new run of unit u starts
         for j, h in enumerate(pump_h):
             if j > 0 and pump_h[j - 1] == h - 1:
@@ -226,6 +251,9 @@ def solve(p: ScheduleProblem) -> Schedule:
         for s in range(n_s):
             cols = np.concatenate([[xi[s], eta_c], z[:, :, :, s].ravel()])
             vals = np.concatenate([[1.0, 1.0], -zcoef[:, :, :, s].ravel()])
+            if n_b:
+                cols = np.concatenate([cols, zt[:, :, :, s].ravel()])
+                vals = np.concatenate([vals, -tcoef[:, :, :, s].ravel()])
             rows.add(cols, vals, 0.0, np.inf)
 
     a_mat = coo_matrix((rows.v, (rows.r, rows.c)), shape=(len(rows.lb), v.n)).tocsr()
@@ -249,6 +277,7 @@ def solve(p: ScheduleProblem) -> Schedule:
     xs[:, pump_h] = np.round(sol[x])
     ys[:, canal_h] = np.round(sol[y])
     exp_loss = float((zcoef * sol[z]).sum() / n_s)
+    tail_loss = float((tcoef * sol[zt]).sum() / n_s) if n_b else 0.0
     parts = {
         "expected_loss_pkr": exp_loss,
         "expected_loss_maunds": exp_loss / p.price_wheat,
@@ -256,6 +285,7 @@ def solve(p: ScheduleProblem) -> Schedule:
         "groundwater_pkr": float(p.groundwater_price * (xs * sup.pump_m3h[None]).sum()),
         "switches": float(sol[k].sum()),
         "terminal_pkr": float(p.terminal_cost * (acres[:, None] * sol[dd[:, n_d - 1, :]]).sum() / n_s),
+        "tail_loss_pkr": tail_loss,
     }
     if cautious:
         parts["cvar_pkr"] = float(sol[eta_c] + sol[xi].sum() / ((1.0 - p.cvar_alpha) * n_s))

@@ -1,8 +1,10 @@
 "use client";
 
-// The side sheets: the farmer's WhatsApp message, the full results table for every plan, and a chart's data table.
+// The side sheets: the farmer's WhatsApp message, the full results table for every plan, a chart's data table, and
+// adding a farm (live mode).
+import AddFarm from "./AddFarm";
 import { Sheet } from "./ui/Overlay";
-import { useData } from "@/lib/data-context";
+import { useOptionalData } from "@/lib/data-context";
 import { assetUrl } from "@/lib/data";
 import { fmt } from "@/lib/format";
 import { POLICY_NAME, t } from "@/lib/i18n";
@@ -20,6 +22,9 @@ export default function Sheets() {
       </Sheet>
       <Sheet open={sheet === "results"} onClose={close} title={t("results_title", lang)} width={980}>
         <Results />
+      </Sheet>
+      <Sheet open={sheet === "add-farm"} onClose={close} title={t("add_farm", lang)} width={480}>
+        {sheet === "add-farm" && <AddFarm />}
       </Sheet>
       <Sheet open={typeof sheet === "object" && sheet != null} onClose={close} title={typeof sheet === "object" && sheet ? sheet.title : ""} width={640}>
         {typeof sheet === "object" && sheet && (
@@ -52,16 +57,19 @@ export default function Sheets() {
 }
 
 function Message() {
-  const { snap } = useData();
+  const data = useOptionalData();
   const { lang, setSheet, setTab, setFocusUnit } = useUi();
+  if (!data) return null;
+  const { snap } = data;
   const ur = lang === "ur";
   const lines = snap.advisory[lang].split("\n");
-  const first = [...snap.plans.diesel.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
+  const plan = snap.plans[snap.farm.energy ?? "diesel"] ?? snap.plans.diesel;
+  const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
   return (
     <div className="flex flex-col gap-4" dir={ur ? "rtl" : "ltr"}>
       <div className="rounded-panel bg-fill p-3">
         {/* the cards are 1080 x 1350 (WhatsApp portrait); the size reserves the space */}
-        <img src={assetUrl(snap.cards[lang])} alt={t("message_title", lang)} width={1080} height={1350} className="h-auto w-full rounded-group" />
+        {snap.cards[lang] && <img src={assetUrl(snap.cards[lang])} alt={t("message_title", lang)} width={1080} height={1350} className="h-auto w-full rounded-group" />}
         <div className={`mt-3 flex flex-col gap-1 px-1 text-body text-ink ${ur ? "urdu" : ""}`}>
           {lines.map((ln, i) => (
             <p key={i} className={i === 0 ? "font-semibold" : ""}>
@@ -97,8 +105,10 @@ function Message() {
 }
 
 function Results() {
-  const { snap } = useData();
+  const data = useOptionalData();
   const { lang } = useUi();
+  if (!data) return null;
+  const { snap } = data;
   const tot = snap.season.totals;
   const ys = snap.derived.yield_secured;
   const cols: [string, (p: string) => string][] = [

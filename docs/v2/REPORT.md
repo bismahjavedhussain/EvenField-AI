@@ -10,11 +10,11 @@
 |---|---|
 | WP0 | v1 preserved: tag `v1-final`, verified bundle and full data backup, [RESTORE_V1.md](../RESTORE_V1.md), gate timings |
 | WP1 | [code review](CODE_REVIEW.md): why the v1 zone cards and timeline disagreed, every displayed number traced |
-| WP2 | results registry (`results/registry.jsonl`, append-only with run id, git SHA and config hash); `configs/assumptions.yaml` with 55 validated defaults |
+| WP2 | results registry (`results/registry.jsonl`, append-only with run id, git SHA and config hash); `configs/assumptions.yaml` with 57 validated defaults |
 | WP3 | joint samples (analog weather with Schaake shuffle, Gaussian copula, FAO-56 physics, ECC), named probabilities in English and Urdu, property tests, held-out comparison |
 | WP4 | 48 killas and contiguous irrigation units for k = 1 to 4 |
 | WP5 | hourly supply, the MILP scheduler, policies B0 to B5 and the oracle, full-simulator accounting, the pilot week in six supply variants |
-| WP6 | the Rabi 2025-26 replay (129 days), scenarios S04, S08 and S10, six-way sensitivity |
+| WP6 | the Rabi 2025-26 replay (129 days), scenarios S04, S08, S10, S11 and S12, sensitivity on five assumptions |
 | WP7 | `evenfield.snapshot/2`, `GET /v1/fields/{id}/snapshot?schema=2`, advisories and map cards in hours per killa |
 | WP8-WP9 | the command centre: units on the map, compare view, plan Gantt, season playback, KPI strip, cards, six analytics charts, Urdu |
 | WP10 | this paper, README section and model-card addendum, all rendered from the registry (`scripts/render_docs.py`) |
@@ -25,18 +25,18 @@
 
 | Result | Value | Registry key |
 |---|---|---|
-| Season water saved, EvenField against usual practice | 13,652 m³ (19.9 %) | `season.b5_vs_b2.water_m3`, `.water_pct` |
-| Season diesel saved | 281 L, Rs 88,360 | `season.b5_vs_b2.diesel_l`, `.energy_pkr` |
-| Season CO₂ avoided | 754 kg | `season.b5_vs_b2.co2_kg` |
-| Days with no unit stressed | 100 % (usual practice 99 %) | `season.b5_vs_b2.days_all_units_served_b5`, `_b2` |
-| Wheat protected against usual practice | −0.020 maunds/acre | `season.b5_vs_b2.wheat_maunds_per_acre` |
-| Net season value against usual practice | Rs 1,926 per acre | `season.b5_vs_b2.rupees_per_acre` |
-| Net value over paired sampling seeds | Rs 1,926 to Rs 2,046 per acre | `season.seeds.b5_vs_b2.rupees_per_acre.*` |
-| Against the farmer's observed practice (F) | 13,357 m³ more water, 4.17 maunds/acre protected, Rs 12,639 per acre (an upper bound: radar can miss events) | `season.b5_vs_f.*` |
-| EvenField against the deterministic plan (B4) | −Rs 250 per acre | `season.b5_vs_b4.rupees_per_acre` |
-| EvenField against the oracle bound | −Rs 453 per acre | `season.b5_vs_oracle.rupees_per_acre` |
-| Scenario value range | Rs 775 (S08) to Rs 4,544 (S04) per acre | `scenario.S0x.b5_vs_b2.rupees_per_acre` |
-| Sensitivity base and widest range | Rs 1,692; canal turn Rs 2,263 to Rs 5,626 | `sensitivity.*` |
+| Season water saved, EvenField against usual practice | 6,724 m³ (9.8 %) | `season.b5_vs_b2.water_m3`, `.water_pct` |
+| Season diesel saved | 139 L, Rs 43,520 | `season.b5_vs_b2.diesel_l`, `.energy_pkr` |
+| Season CO₂ avoided | 371 kg | `season.b5_vs_b2.co2_kg` |
+| Days with no unit stressed | 84 % (usual practice 93 %) | `season.b5_vs_b2.days_all_units_served_b5`, `_b2` |
+| Wheat protected against usual practice | −0.009 maunds/acre | `season.b5_vs_b2.wheat_maunds_per_acre` |
+| Net season value against usual practice | Rs 951 per acre | `season.b5_vs_b2.rupees_per_acre` |
+| Net value over paired sampling seeds | Rs 870 to Rs 992 per acre | `season.seeds.b5_vs_b2.rupees_per_acre.*` |
+| Against the farmer's observed practice (F) | 20,285 m³ more water, 4.18 maunds/acre protected, Rs 11,664 per acre (an upper bound: radar can miss events) | `season.b5_vs_f.*` |
+| EvenField against the deterministic plan (B4) | −Rs 198 per acre | `season.b5_vs_b4.rupees_per_acre` |
+| EvenField against the oracle bound | Rs 131 per acre | `season.b5_vs_oracle.rupees_per_acre` |
+| Scenario value range | Rs 1,004 (S08) to Rs 5,178 (S12) per acre | `scenario.S*.b5_vs_b2.rupees_per_acre` |
+| Sensitivity: main run and widest range | Rs 951; storage efficiency Rs 773 to Rs 2,382 | `sensitivity.*` |
 | Pilot week, diesel: expected wheat loss, EvenField and usual practice | 0.422 and 0.431 maunds/acre, same water | `pilot.diesel.B5.*`, `pilot.diesel.B2.*` |
 | Pilot week, grid: water and energy | 5,094 against 5,705 m³; Rs 13,751 against Rs 15,401 | `pilot.grid.B5.*`, `pilot.grid.B2.*` |
 | EVPI, pilot week (upper bound) | Rs 6,054 for the farm-week | `pilot.evpi_pkr` |

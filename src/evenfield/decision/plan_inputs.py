@@ -105,6 +105,28 @@ def terminal_cost(supply: Supply, a: Assumptions, t0: str | pd.Timestamp, maturi
     return float(float(a["terminal_value_fraction"]) * replace * np.clip(days_left / 21.0, 0.0, 1.0))
 
 
+def tail_blocks(supply: Supply, a: Assumptions, maturity: str | pd.Timestamp | None) -> tuple[np.ndarray, np.ndarray]:
+    """Days from the plan's last day to maturity, as (days, midpoint offset) of blocks of at most four days.
+
+    Only once the plan reaches the irrigation cut-off: no later plan can water, so whatever depletion the plan leaves
+    must carry the crop to maturity, and the stress on those days is counted like the stress inside the week
+    (docs/farms/DECISIONS.md, M16). Before the cut-off a later plan can still water, and the terminal value applies.
+    """
+    empty = (np.zeros(0), np.zeros(0))
+    if maturity is None:
+        return empty
+    end = pd.Timestamp(supply.hours[-1]).normalize()  # the plan's last day
+    mat = pd.Timestamp(maturity)
+    cutoff = mat - pd.Timedelta(days=int(a["irrigation_cutoff_days_before_maturity"]))
+    n = (mat - end).days
+    if end < cutoff or n <= 0:
+        return empty
+    starts = range(0, n, 4)
+    days = np.array([min(4, n - i) for i in starts], dtype=float)
+    mids = np.array([i + (min(4, n - i) + 1) / 2.0 for i in starts])
+    return days, mids
+
+
 def schedule_problem(
     js: JointSamples,
     samples: np.ndarray,
@@ -145,6 +167,8 @@ def schedule_problem(
         * etc_d
         / (etc_season * np.maximum(taw_d - raw_d, 1.0))
     )
+    tail_days, tail_mid = tail_blocks(supply, a, maturity)
+    tail = len(tail_days) > 0
     return ScheduleProblem(
         supply=supply,
         unit_ids=fu.unit_ids,
@@ -163,7 +187,10 @@ def schedule_problem(
         cvar_alpha=float(a["cvar_alpha"]),
         time_limit=float(a["solver_time_limit_s"]),
         mip_gap=float(a["mip_rel_gap"]),
-        terminal_cost=terminal_cost(supply, a, supply.start, maturity) if maturity else 0.0,
+        # after the cut-off the water left cannot be replaced: the tail's stress values it instead of the terminal cost
+        terminal_cost=terminal_cost(supply, a, supply.start, maturity) if maturity and not tail else 0.0,
+        tail_days=tail_days,
+        tail_mid=tail_mid,
         day0_et=replay,
         group_dev=dev,
         group_raw=graw,

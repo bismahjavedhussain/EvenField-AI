@@ -10,9 +10,9 @@ v1 forecast sub-field crop-water stress and prescribed a depth per zone. v2 turn
 - **Probabilities from one joint sample set.** Weather, the initial soil-water state and soil properties are sampled jointly, rolled through the FAO-56 water balance, and coupled to the calibrated network forecasts by ensemble copula coupling (ECC). Every named probability (unit average stressed, any patch stressed, share of the field stressed, days until first stress) is a frequency over the same samples, so the numbers agree with each other.
 - **Irrigation units made of killas.** The farm's 48 killas (the one-acre plots of the canal-colony grid) are grouped into four contiguous, balanced units.
 - **An hour-by-hour plan.** A mixed-integer programme schedules one tube well and the weekly canal turn over 168 hours, in killas, hours per killa and clock times, for diesel, grid and solar wells. The full simulator then chooses between the MILP's plan and simpler queue plans.
-- **A whole-season replay.** Rabi 2025-26 is replayed day by day (129 decision days) for every policy, from usual practice to an oracle that knows the weather, with three scenarios and a sensitivity analysis.
+- **A whole-season replay.** Rabi 2025-26 is replayed day by day (129 decision days) for every policy, from usual practice to an oracle that knows the weather, with five scenarios and a sensitivity analysis.
 
-On the pilot farm, over the season and on a diesel well, EvenField used 13,652 m³ (19.9 %) less water than usual practice, a rule that floods every unit when any part of the field nears its stress line. It saved 281 L of diesel (Rs 88,360) and 754 kg of CO₂, and no unit's average depletion was above its stress line on any day (100 % of days, against 99 %). The wheat difference is within sampling noise: across four paired sampling seeds it ranges from −0.030 to 0.006 maunds per acre, and the net value from Rs 1,926 to Rs 2,046 per acre. The farmer's own radar-detected irrigation used less water but, in the simulation, left the crop stressed. Against it EvenField used 13,357 m³ more water and protected 4.17 maunds per acre, an upper bound because radar can miss waterings. Against usual practice the value stayed positive in every scenario and at both ends of the six assumptions varied. In the pilot week, the plan EvenField chose used the same water as usual practice: its value that week was the order of the units.
+On the pilot farm, over the season and on a diesel well, EvenField used 6,724 m³ (9.8 %) less water than usual practice, a rule that floods every unit when any part of the field nears its stress line. It saved 139 L of diesel (Rs 43,520) and 371 kg of CO₂. It did so by keeping the soil closer to the stress line: counting a unit as stressed when at least 10 % of its area is above that line, EvenField had no unit stressed on 84 % of days, against 93 % for usual practice. The wheat difference is within sampling noise: across four paired sampling seeds it ranges from −0.019 to 0.018 maunds per acre, and the net value from Rs 870 to Rs 992 per acre. The farmer's own radar-detected irrigation used less water but, in the simulation, left the crop stressed. Against it EvenField used 20,285 m³ more water and protected 4.18 maunds per acre, an upper bound because radar can miss waterings. Against usual practice the value stayed positive in all five scenarios and at both ends of the five assumptions varied. In the pilot week, the plan EvenField chose used the same water as usual practice: its value that week was the order of the units.
 
 ## 1. What changed from v1
 
@@ -40,8 +40,8 @@ Under FAO-56 the water-stress coefficient falls linearly from 1 at RAW to 0 at T
 
 Four practical additions were needed, each recorded in [DECISIONS.md](v2/DECISIONS.md):
 1. **Stress groups (D30).** A unit is not uniform. Each unit's patches are split into three groups by their initial depletion relative to the unit mean, and the stress term is charged per group. Without them, the unit-average surrogate's expected loss differed markedly from the full simulator's.
-2. **Terminal value (D26).** Water left in the root zone at the end of the week is credited at 80 % of the cost of pumping it later, tapering to zero over the three weeks before maturity. Without it the first solve under-irrigated, because water stored for next week counted for nothing.
-3. **The simulator chooses (D30).** The MILP's plan competes with three queue plans on the same supply: a full refill in order of urgency, a refill of only the units that need water, and lighter irrigation first. The full simulator scores each candidate over the optimiser samples (expected wheat loss, energy, switching and terminal value), and the cheapest is issued. The minimum basin depth of 40 mm applies per killa in the action layer, which pours each unit's water head to tail (D25).
+2. **Terminal value (D26) and the end of the season (M16).** Water left in the root zone at the end of the week is credited at 80 % of the cost of pumping it later, tapering to zero over the three weeks before maturity. Without it the first solve under-irrigated, because water stored for next week counted for nothing. Once the week reaches the irrigation cut-off, no later plan can water, so the water left must carry the crop to maturity: the days from the end of the week to maturity are then scored like the days inside it (with no rain and the last day's crop ET), and the replacement credit is dropped. Without this the planner could not see the dry days after its horizon, and on a fast-drying farm it went into the cut-off with the soil half empty ([docs/farms/DECISIONS.md](farms/DECISIONS.md), M16).
+3. **The simulator chooses (D30).** The MILP's plan competes with three queue plans on the same supply: a full refill in order of urgency, a refill of only the units that need water, and lighter irrigation first. The full simulator scores each candidate over the optimiser samples (expected wheat loss, energy, switching, terminal value and, after the cut-off, the loss to maturity), and the cheapest is issued. The minimum basin depth of 40 mm applies per killa in the action layer, which pours each unit's water head to tail (D25).
 4. **Agronomic rules (D35), added after the agronomy review.**
    - **Crown-root water.** Every planning policy gives a unit that has not been watered since emergence a light water of 50 mm at 20–25 days after sowing, the extension service's crown-root water given with the first urea. The FAO-56 stress line alone would skip it: at low winter ET the adjusted depletion fraction puts RAW near 0.7 TAW.
    - **Cutoff.** No policy irrigates in the last 14 days before maturity.
@@ -102,10 +102,10 @@ Every plan is re-scored by the full simulator over the display samples, never by
 - wheat at risk: FAO-33, in maunds per acre and rupees;
 - water applied, stored in the root zone, and lost;
 - pump hours, diesel or kWh, energy cost and CO₂ (2.1 L/h at Rs 314 per litre; 2.68 kg CO₂ per litre);
-- field stress-days, the share of the field above its stress line summed over days;
-- whether each unit was served before its stress day.
+- stress-days, the share of the farm above its stress line summed over days, counted only in units that are stressed;
+- whether each unit was served before it stressed.
 
-Losses and stress-days are counted from emergence, so a policy is not charged for the bare soil before the crop is up.
+A unit is stressed on a day when at least 10 % of its area is above its stress line. That one flag drives stress-days, the days with no unit stressed, the chance of stress shown for each unit and whether a unit was served in time, so the four always agree. A unit counts as served when that is at least 50 % likely. Losses and stress-days are counted from emergence, so a policy is not charged for the bare soil before the crop is up.
 
 ### 4.5 The season replay
 
@@ -117,11 +117,12 @@ If every policy restarted each day from the satellite-estimated state, a policy 
 Main runs re-plan daily with 100 scenarios. The scenarios are:
 - **S04:** the December–January Sentinel-2 scenes removed from the planner's record only (D32);
 - **S08:** an 8-hour grid supply all season;
-- **S10:** diesel 25 % dearer.
+- **S10:** diesel 25 % dearer;
+- **S11 and S12:** a weekly canal turn of 1.5 hours and of 12 hours. The main replay has no canal turn, so these add canal water rather than vary an assumption around its value.
 
-The sensitivity runs re-plan every second day with 50 scenarios, against a base run at the same settings (D31).
+The sensitivity runs use the main run's settings (daily re-planning, 100 scenarios) and are compared with the main run itself.
 
-B2's trigger takes a maximum over about 112 patches of a sample frequency, so one sample can move a whole flood by a day. The comparison is therefore repeated at three more sampling seeds, with B2 and EvenField paired by seed, and B2 at ten more seeds (D37). The canal turn is off in the main replay; it enters only the pilot-week variants and two sensitivity runs.
+B2's trigger takes a maximum over about 112 patches of a sample frequency, so one sample can move a whole flood by a day. The comparison is therefore repeated at three more sampling seeds, with B2 and EvenField paired by seed, and B2 at ten more seeds (D37). The canal turn is off in the main replay; it enters only the pilot-week variants and scenarios S11 and S12.
 
 ## 5. Results
 
@@ -145,17 +146,17 @@ On 10 March 2026 the forecast put most of the farm at or past its stress line be
 | Policy | Expected wheat loss (maunds/acre) | Water (m³) | Energy (Rs) | Field stress-days | Realised wheat loss (maunds/acre) |
 |---|---:|---:|---:|---:|---:|
 | B0 no irrigation | 1.103 | 0 | 0 | 3.90 | 0.602 |
-| B1 calendar | 0.894 | 7,947 | 51,433 | 3.32 | 0.475 |
-| B2 usual practice | 0.431 | 13,754 | 89,019 | 2.12 | 0.198 |
-| B3 v1 rule | 0.434 | 13,754 | 89,019 | 2.05 | 0.216 |
-| B4 deterministic plan | 0.413 | 16,301 | 105,504 | 1.91 | 0.204 |
-| **B5 EvenField** | 0.422 | 13,754 | 89,019 | 2.08 | 0.198 |
-| oracle (knows the weather and soil) | 0.491 | 10,290 | 66,599 | 2.59 | 0.195 |
+| B1 calendar | 0.894 | 7,947 | 51,433 | 3.31 | 0.475 |
+| B2 usual practice | 0.431 | 13,754 | 89,019 | 2.08 | 0.198 |
+| B3 v1 rule | 0.434 | 13,754 | 89,019 | 2.00 | 0.216 |
+| B4 deterministic plan | 0.413 | 16,301 | 105,504 | 1.87 | 0.204 |
+| **B5 EvenField** | 0.422 | 13,754 | 89,019 | 2.03 | 0.198 |
+| oracle (knows the weather and soil) | 0.491 | 10,290 | 66,599 | 2.58 | 0.195 |
 
-- **Choice.** B5 issued a full refill in order of urgency (U1, U2, U4, U3) rather than head to tail. Its candidates' expected costs for the farm-week were: full refill Rs 252,909, refill of the units that need water Rs 252,909 (every unit needed it), lighter first Rs 257,302, the MILP without terminal value Rs 259,724, and the MILP Rs 255,840.
+- **Choice.** B5 issued a full refill in order of urgency (U1, U2, U4, U3) rather than head to tail. Its candidates' expected costs for the farm-week were: full refill Rs 252,909, refill of the units that need water Rs 252,909 (every unit needed it), lighter first Rs 257,302, the MILP without terminal value Rs 259,724, and the MILP Rs 255,271.
 - **Expected.** The same water as usual practice, expected loss 0.422 against 0.431 maunds per acre, and 0.05 fewer field stress-days.
 - **Realised.** Under the actual weather (24.6 mm on 12 March), both lose 0.198 maunds per acre.
-- **Lighter or full.** In a forced comparison on the same supply, with the units ordered by their chance of stress, a full refill one unit at a time beat lighter irrigation first (0.434 against 0.456 maunds per acre for about the same water). This is a separate comparison, not the plan B5 issued.
+- **Lighter or full.** In a forced comparison on the same supply, with the units ordered by their chance of stress, a full refill one unit at a time beat lighter irrigation first (0.431 against 0.444 maunds per acre for about the same water). This is a separate comparison, not the plan B5 issued.
 
 The supply variants were each re-planned, with usual practice run on the same well:
 
@@ -173,42 +174,42 @@ On the grid well (8 hours a day from 22:00) the MILP's plan won. It used 5,094 a
 **Decision value.**
 - **EVPI, an upper bound.** Rs 6,054 for the farm-week: the best plan evaluated on the optimiser's scenarios (B4) minus the mean of the wait-and-see solutions, one per scenario knowing that scenario.
 - **VSS, a lower bound.** Rs 0: B4's deterministic plan against that best plan, on the same scenarios and objective.
-- **Why bounds.** The stochastic MILP's solve ended with the status "time or iteration limit (best solution found)", its plan Rs 1,548 above the best evaluated plan on its own objective. That is one reason EvenField lets the full simulator choose among candidate plans (D29, D30).
-- **In the simulator.** B4's expected loss is 0.009 maunds per acre lower than B5's. The surrogate understates the MILP plan's expected loss by 0.036 maunds per acre.
+- **Why bounds.** The stochastic MILP's solve ended with the status "time or iteration limit (best solution found)", its plan Rs 570 above the best evaluated plan on its own objective. That is one reason EvenField lets the full simulator choose among candidate plans (D29, D30).
+- **In the simulator.** B4's expected loss is 0.009 maunds per acre lower than B5's. The surrogate understates the MILP plan's expected loss by 0.043 maunds per acre.
 
 ![Pilot-week plans](assets/v2_fig_pilot_plan.png)
 
-### 5.3 The season: a fifth less water, every unit served in time, a little more wheat at risk
+### 5.3 The season: a tenth less water, the soil kept closer to its stress line
 
 | Policy | Water (m³) | Pump hours | Energy (Rs) | Wheat at risk (maunds/acre) | Field stress-days | Days with no unit stressed | Deep percolation (mm) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| B0 no irrigation | 0 | 0 | 0 | 12.439 | 65.7 | 29 % | 0.0 |
-| B1 calendar | 41,261 | 405 | 267,057 | 1.164 | 21.5 | 70 % | 9.1 |
-| B2 usual practice | 68,769 | 675 | 445,095 | 0.015 | 0.9 | 99 % | 54.3 |
-| F observed practice (radar-detected dates) | 41,760 | 410 | 270,288 | 4.204 | 34.0 | 60 % | 32.7 |
-| B3 v1 rule | 57,053 | 560 | 369,264 | 0.070 | 2.0 | 96 % | 14.2 |
-| B4 deterministic plan | 52,366 | 514 | 338,932 | 0.078 | 3.8 | 96 % | 7.9 |
-| **B5 EvenField** | 55,117 | 541 | 356,735 | 0.035 | 2.5 | 100 % | 9.8 |
-| oracle (knows the weather and soil) | 50,023 | 491 | 323,765 | 0.118 | 5.6 | 98 % | 6.5 |
+| B0 no irrigation | 0 | 0 | 0 | 12.439 | 65.0 | 18 % | 0.0 |
+| B1 calendar | 41,261 | 405 | 267,057 | 1.164 | 20.9 | 60 % | 9.1 |
+| B2 usual practice | 68,769 | 675 | 445,095 | 0.015 | 0.8 | 93 % | 54.3 |
+| F observed practice (radar-detected dates) | 41,760 | 410 | 270,288 | 4.204 | 33.7 | 27 % | 32.7 |
+| B3 v1 rule | 57,053 | 560 | 369,264 | 0.070 | 1.8 | 88 % | 14.2 |
+| B4 deterministic plan | 60,517 | 594 | 391,684 | 0.031 | 1.3 | 84 % | 7.9 |
+| **B5 EvenField** | 62,045 | 609 | 401,575 | 0.024 | 1.0 | 84 % | 9.8 |
+| oracle (knows the weather and soil) | 62,045 | 609 | 401,575 | 0.061 | 2.0 | 81 % | 6.5 |
 
-- **Against usual practice.** EvenField used 13,652 m³ (19.9 %) less water and 281 L less diesel (Rs 88,360), and emitted 754 kg less CO₂.
+- **Against usual practice.** EvenField used 6,724 m³ (9.8 %) less water and 139 L less diesel (Rs 43,520), and emitted 371 kg less CO₂.
 - **Where the water went.** Usual practice's drainage happens on its own flood days in December and January, when a 75 mm flood exceeds the small winter deficit: 54.3 mm of deep percolation over the season, against 9.8 mm for EvenField.
-- **When the saving is made.** Mostly in December and January. In those months usual practice floods repeatedly, while EvenField gives the crown-root water and then waits for the stress line. EvenField waters more than usual practice in February. The winter stress line sits deep because FAO-56 raises the depletion fraction at low crop ET (section 8).
-- **Wheat.** EvenField keeps the soil closer to the stress line, with 1.6 more field stress-days than usual practice, though no unit's average crossed its stress line on any day. The wheat difference in the main run (−0.020 maunds per acre) is within sampling noise: −0.030 to 0.006 across four paired seeds. Usual practice alone ranges from 0.013 to 0.039 maunds per acre over 11 seeds, because its trigger can move a flood by a day.
-- **Net value.** Rs 1,926 per acre in the main run (energy saved plus wheat value) and Rs 1,926 to Rs 2,046 across the paired seeds. The MILP's plan was issued on 82 % of days and the crown-root water on 3 %.
-- **Against the farmer's observed practice (F).** On the farmer's radar-detected dates, each a 75 mm flood, F used 41,760 m³, less than any planning policy. In the simulation it left the field above its stress line for 34.0 field-days and cost 4.20 maunds per acre. Either radar missed waterings (one Sentinel-1 pass every six days) or the farmer applied more per watering. So F's water is a lower bound, and EvenField's margin over it (Rs 12,639 per acre, with 13,357 m³ more water) an upper bound.
+- **When the saving is made.** In December and January. In those months usual practice floods repeatedly, while EvenField gives the crown-root water and then waits for the stress line. EvenField waters more than usual practice in February and March, including a last watering before the irrigation cut-off (M16). The winter stress line sits deep because FAO-56 raises the depletion fraction at low crop ET (section 8).
+- **Wheat.** EvenField keeps the soil closer to the stress line. No unit was stressed on 84 % of days, against 93 % for usual practice, and EvenField had 0.2 more stress-days (1.0 against 0.8, in field-days). The wheat difference in the main run (−0.009 maunds per acre) is within sampling noise: −0.019 to 0.018 across four paired seeds. Usual practice alone ranges from 0.013 to 0.039 maunds per acre over 11 seeds, because its trigger can move a flood by a day.
+- **Net value.** Rs 951 per acre in the main run (energy saved plus wheat value) and Rs 870 to Rs 992 across the paired seeds. The MILP's plan was issued on 83 % of days and the crown-root water on 3 %.
+- **Against the farmer's observed practice (F).** On the farmer's radar-detected dates, each a 75 mm flood, F used 41,760 m³, less than any planning policy. In the simulation it left the field above its stress line for 33.7 field-days and cost 4.20 maunds per acre. Either radar missed waterings (one Sentinel-1 pass every six days) or the farmer applied more per watering. So F's water is a lower bound, and EvenField's margin over it (Rs 11,664 per acre, with 20,285 m³ more water) an upper bound.
 
 Against the other policies, on the same value definition (positive favours EvenField):
 
 | Against | Value (Rs/acre) | Water saved (m³) | Wheat protected (maunds/acre) |
 |---|---:|---:|---:|
-| F observed practice (upper bound) | 12,639 | −13,357 | 4.169 |
-| B1 calendar | 1,929 | −13,856 | 1.130 |
-| B3 v1 rule | 406 | 1,936 | 0.035 |
-| B4 deterministic | −250 | −2,751 | 0.043 |
-| oracle | −453 | −5,094 | 0.083 |
+| F observed practice (upper bound) | 11,664 | −20,285 | 4.180 |
+| B1 calendar | 954 | −20,784 | 1.141 |
+| B3 v1 rule | −569 | −4,992 | 0.046 |
+| B4 deterministic | −198 | −1,528 | 0.007 |
+| oracle | 131 | 0 | 0.037 |
 
-The deterministic plan (B4) is Rs 250 per acre cheaper than EvenField in total cost. EvenField protects 0.043 maunds per acre more wheat and has 1.2 fewer field stress-days, but uses 2,751 m³ more water. The two differ in two ways, though: B4 plans on the mean forecast and issues the MILP's plan as is, while EvenField plans against 100 scenarios and then lets the simulator choose among candidate plans. So this comparison does not isolate the value of planning against scenarios. The oracle's margin (Rs 453 per acre) is what perfect knowledge of the weather and soil would add.
+The deterministic plan (B4) is Rs 198 per acre cheaper than EvenField in total cost. EvenField protects 0.007 maunds per acre more wheat and has 0.3 fewer field stress-days, but uses 1,528 m³ more water. The two differ in two ways, though: B4 plans on the mean forecast and issues the MILP's plan as is, while EvenField plans against 100 scenarios and then lets the simulator choose among candidate plans. So this comparison does not isolate the value of planning against scenarios. The oracle's margin (Rs 131 per acre) is what perfect knowledge of the weather and soil would add.
 
 ![Season replay](assets/v2_fig_season.png)
 
@@ -218,30 +219,32 @@ The deterministic plan (B4) is Rs 250 per acre cheaper than EvenField in total c
 
 | Scenario | Value (Rs/acre) | Water saved (m³) | Wheat protected (maunds/acre) | Days with no unit stressed: EvenField / usual practice |
 |---|---:|---:|---:|---:|
-| Main replay (diesel) | 1,926 | 13,652 | −0.020 | 100 % / 99 % |
-| S04: No Sentinel-2 in December and January | 4,544 | 30,564 | 0.022 | 100 % / 97 % |
-| S08: Grid supply 8 hours a day all season | 775 | 8,252 | 0.078 | 87 % / 81 % |
-| S10: Diesel price up 25 % | 2,499 | 14,161 | −0.025 | 100 % / 99 % |
+| Main replay (diesel) | 951 | 6,724 | −0.009 | 84 % / 93 % |
+| S04: No Sentinel-2 in December and January | 3,682 | 24,553 | 0.027 | 91 % / 91 % |
+| S08: Grid supply 8 hours a day all season | 1,004 | 7,437 | 0.157 | 56 % / 68 % |
+| S10: Diesel price up 25 % | 1,444 | 8,150 | −0.013 | 83 % / 93 % |
+| S11: A weekly canal turn of 1.5 hours | 1,461 | 5,909 | −0.008 | 91 % / 93 % |
+| S12: A weekly canal turn of 12 hours | 5,178 | 102 | 0.029 | 95 % / 93 % |
 
-- **S04, no winter Sentinel-2.** Without the December–January scenes the planner's view of the soil is worse, so EvenField irrigates more (4,177 m³ more than in the main replay). Usual practice, which triggers on the same degraded view, floods far more, and EvenField's value rises to Rs 4,544 per acre.
-- **S08, 8-hour grid supply.** Neither policy can keep every unit's depletion below its stress line every day. EvenField protects 0.078 maunds per acre more wheat than usual practice by choosing which units to serve.
-- **S10, dearer diesel.** Each litre saved is worth more, and the value rises to Rs 2,499 per acre.
+- **S04, no winter Sentinel-2.** Without the December–January scenes the planner's view of the soil is worse, so EvenField irrigates more (3,260 m³ more than in the main replay). Usual practice, which triggers on the same degraded view, floods far more, and EvenField's value rises to Rs 3,682 per acre.
+- **S08, 8-hour grid supply.** Neither policy can keep every unit's depletion below its stress line every day. EvenField protects 0.157 maunds per acre more wheat than usual practice by choosing which units to serve.
+- **S10, dearer diesel.** Each litre saved is worth more, and the value rises to Rs 1,444 per acre.
+- **S11 and S12, a weekly canal turn.** A 1.5-hour turn raises the value to Rs 1,461 per acre. With a 12-hour turn EvenField puts the free canal water where it is needed first: it uses 6,622 m³ more water than in the main replay but pumps less, has no unit stressed on 95 % of days (usual practice 93 %), and its value rises to Rs 5,178 per acre.
 
 ### 5.5 Sensitivity
 
 | Assumption | Low end | High end | Value at low (Rs/acre) | Value at high (Rs/acre) |
 |---|---:|---:|---:|---:|
-| Pump discharge (L/s) | 15 | 40 | 1,771 | 1,073 |
-| Storage efficiency | 0.45 | 0.75 | 595 | 3,571 |
-| Within-unit correlation | 0.5 | 0.95 | 2,409 | 2,320 |
-| Expected yield (maunds/acre) | 33.9 | 45 | 1,848 | 1,632 |
-| Canal turn (hours a week) | 1.5 | 12 | 2,263 | 5,626 |
-| Groundwater price (Rs/m³) | 2.5 | 10 | 1,932 | 2,211 |
+| Pump discharge (L/s) | 15 | 40 | 1,536 | 341 |
+| Storage efficiency | 0.45 | 0.75 | 773 | 2,382 |
+| Within-unit correlation | 0.5 | 0.95 | 1,002 | 810 |
+| Expected yield (maunds/acre) | 33.9 | 45 | 957 | 807 |
+| Groundwater price (Rs/m³) | 2.5 | 10 | 1,386 | 1,975 |
 
-The base run at the same settings gives Rs 1,692 per acre. The value stays positive at both ends of every range. It is most sensitive to the canal turn and to the storage efficiency, then to the pump discharge:
-- **Canal turn.** The base run has no canal turn; the two canal runs add a weekly turn of the length shown. More free canal water widens the gap, because usual practice floods anyway.
+Each run is compared with the main run, Rs 951 per acre. The value stays positive at both ends of every range. It is most sensitive to the storage efficiency, then to the pump discharge:
 - **Storage efficiency.** At a higher efficiency each of usual practice's fixed 75 mm floods exceeds the deficit more often, so more of it drains and the gap widens; at a lower efficiency every policy has to water more.
 - **Pump discharge.** Diesel use is held at 2.1 L/h for every discharge, so a smaller pump also burns more diesel per cubic metre. Most of this range is therefore energy cost, not the order of the units (D38).
+- **Groundwater price.** The main run puts no price on the water itself, the bottom of the range, so both runs sit above it (Rs 1,386 and Rs 1,975): a price on water makes EvenField pump less, and it saves diesel with the water.
 
 ![Sensitivity and scenarios](assets/v2_fig_sensitivity.png)
 
@@ -294,6 +297,8 @@ Every default lives in `configs/assumptions.yaml`, with its range, rationale and
 | `crown_root_days_after_sowing` | 20, 25 | 18–30 | Punjab Agriculture Department (Extension) advice, as for b1_irrigation_days_after_sowing |
 | `crown_root_gross_mm` | 50.0 | 40–75 | assumption (agronomy review) |
 | `irrigation_cutoff_days_before_maturity` | 14 | 10–21 | agronomy review; common extension advice to stop irrigation at hard dough |
+| `unit_stress_area_share` | 0.1 | 0.05–0.25 | assumption (docs/ui/RESULTS_REVIEW.md, Part 3, item 1; docs/farms/DECISIONS.md M02) |
+| `served_threshold` | 0.5 | 0.5–0.8 | assumption (docs/ui/RESULTS_REVIEW.md, Part 3, item 5; docs/farms/DECISIONS.md M05) |
 | `within_unit_correlation` | 0.54 | 0.5–0.95 | estimate, registry uq.rho_unit (scripts/eval_coupling.py) |
 | `farm_correlation` | 0.38 | 0–0.8 | estimate, registry uq.rho_farm (scripts/eval_coupling.py) |
 | `taw_prior` | fao56_table19 |  | FAO-56 Table 19 (src/evenfield/ingestion/soil.py); SoilGrids 2.0 texture |
@@ -344,7 +349,7 @@ The farmer receives the same plan as text and a map card, in hours per killa and
   - The 40 mm minimum basin depth needs laser-levelled killas split into kiaras; unlevelled killas take 60–75 mm or more.
   - Short runs to the tail unit (one to five hours) barely wet the field channel, so a minimum run length would make plans easier to follow.
   - Storage efficiency is a fixed 0.60, although light waterings below the deficit on levelled basins store more.
-- **Supply.** The canal turn is an assumed weekly 3-hour turn, off in the main replay; a warabandi share for 44 acres would be nearer 9–15 hours a week, with a winter closure. The grid window is a fixed 8 hours. Real schedules would replace both.
+- **Supply.** The canal turn is an assumed weekly 3-hour turn, off in the main replay; a warabandi share for 44 acres would be nearer 9–15 hours a week, with a winter closure. Scenarios S11 and S12 test turns of 1.5 and 12 hours. The grid window is a fixed 8 hours. Real schedules would replace both.
 - **Observed practice.** F uses radar-detected irrigation dates; radar can miss events, so F's water is a lower bound and its stress an upper bound.
 - **Stochastic against deterministic.** The value of planning against scenarios over the mean forecast was small over this season and is confounded with the simulator's choice among candidate plans. A test where forecast errors matter more (monsoon Kharif, sandy soils) would separate them.
 - **Choosing k.** The number of irrigation units was fixed at four, not chosen by decision value.
@@ -355,44 +360,44 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 |---|---|---|---|
 | `pilot.b5_candidates.diesel.full_refill` | 252,909 | PKR | pilot-week-20261219T234343 |
 | `pilot.b5_candidates.diesel.lighter_first` | 257,302 | PKR | pilot-week-20261219T234343 |
-| `pilot.b5_candidates.diesel.milp` | 255,840 | PKR | pilot-week-20261219T234343 |
+| `pilot.b5_candidates.diesel.milp` | 255,271 | PKR | pilot-week-20261222T060925 |
 | `pilot.b5_candidates.diesel.milp_no_terminal` | 259,724 | PKR | pilot-week-20261219T234343 |
 | `pilot.b5_candidates.diesel.needed_units` | 252,909 | PKR | pilot-week-20261219T234343 |
-| `pilot.b5_vs_b2.stress_days_avoided` | 0.0452 |  | pilot-week-20261219T192018 |
+| `pilot.b5_vs_b2.stress_days_avoided` | 0.0506 |  | pilot-week-20261222T060925 |
 | `pilot.diesel.B0.energy_cost_pkr` | 0 | PKR | pilot-week-20261219T185503 |
 | `pilot.diesel.B0.realised.wheat_loss_maunds_per_acre` | 0.6021 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B0.stress_days` | 3.902 | d | pilot-week-20261219T185503 |
+| `pilot.diesel.B0.stress_days` | 3.898 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B0.water_applied_m3` | 0 | m3 | pilot-week-20261219T185503 |
 | `pilot.diesel.B0.wheat_loss_maunds_per_acre` | 1.103 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.B1.energy_cost_pkr` | 51,433 | PKR | pilot-week-20261219T234343 |
 | `pilot.diesel.B1.realised.wheat_loss_maunds_per_acre` | 0.4746 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B1.stress_days` | 3.316 | d | pilot-week-20261219T234343 |
+| `pilot.diesel.B1.stress_days` | 3.306 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B1.water_applied_m3` | 7,947 | m3 | pilot-week-20261219T234343 |
 | `pilot.diesel.B1.wheat_loss_maunds_per_acre` | 0.8936 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.B2.energy_cost_pkr` | 89,019 | PKR | pilot-week-20261219T185503 |
 | `pilot.diesel.B2.pump_hours` | 135 | h | pilot-week-20261219T185503 |
 | `pilot.diesel.B2.realised.wheat_loss_maunds_per_acre` | 0.1979 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B2.stress_days` | 2.123 | d | pilot-week-20261219T185503 |
+| `pilot.diesel.B2.stress_days` | 2.083 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B2.water_applied_m3` | 13,754 | m3 | pilot-week-20261219T185503 |
 | `pilot.diesel.B2.wheat_loss_maunds_per_acre` | 0.4307 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.B3.energy_cost_pkr` | 89,019 | PKR | pilot-week-20261219T185503 |
 | `pilot.diesel.B3.realised.wheat_loss_maunds_per_acre` | 0.2158 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B3.stress_days` | 2.051 | d | pilot-week-20261219T185503 |
+| `pilot.diesel.B3.stress_days` | 2.002 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B3.water_applied_m3` | 13,754 | m3 | pilot-week-20261219T185503 |
 | `pilot.diesel.B3.wheat_loss_maunds_per_acre` | 0.4342 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.B4.energy_cost_pkr` | 105,504 | PKR | pilot-week-20261219T234343 |
 | `pilot.diesel.B4.realised.wheat_loss_maunds_per_acre` | 0.2035 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B4.stress_days` | 1.914 | d | pilot-week-20261219T234343 |
+| `pilot.diesel.B4.stress_days` | 1.867 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B4.water_applied_m3` | 16,301 | m3 | pilot-week-20261219T234343 |
 | `pilot.diesel.B4.wheat_loss_maunds_per_acre` | 0.4135 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.B5.energy_cost_pkr` | 89,019 | PKR | pilot-week-20261219T192018 |
 | `pilot.diesel.B5.realised.wheat_loss_maunds_per_acre` | 0.1984 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.B5.stress_days` | 2.078 | d | pilot-week-20261219T192018 |
+| `pilot.diesel.B5.stress_days` | 2.032 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.B5.water_applied_m3` | 13,754 | m3 | pilot-week-20261219T192018 |
 | `pilot.diesel.B5.wheat_loss_maunds_per_acre` | 0.422 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel.oracle.energy_cost_pkr` | 66,599 | PKR | pilot-week-20261219T234343 |
 | `pilot.diesel.oracle.realised.wheat_loss_maunds_per_acre` | 0.1949 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.diesel.oracle.stress_days` | 2.592 | d | pilot-week-20261219T234343 |
+| `pilot.diesel.oracle.stress_days` | 2.576 | d | pilot-week-20261222T060925 |
 | `pilot.diesel.oracle.water_applied_m3` | 10,290 | m3 | pilot-week-20261219T234343 |
 | `pilot.diesel.oracle.wheat_loss_maunds_per_acre` | 0.4907 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.diesel_with_canal.B2.energy_cost_pkr` | 85,063 | PKR | pilot-week-20261219T185503 |
@@ -402,7 +407,7 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 | `pilot.diesel_with_canal.B5.water_applied_m3` | 13,754 | m3 | pilot-week-20261219T192018 |
 | `pilot.diesel_with_canal.B5.wheat_loss_maunds_per_acre` | 0.4059 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.evpi_pkr` | 6,054 | PKR | pilot-week-20261219T234343 |
-| `pilot.full_refill.wheat_loss_maunds_per_acre` | 0.4342 | maund/acre | pilot-week-20261219T234343 |
+| `pilot.full_refill.wheat_loss_maunds_per_acre` | 0.4307 | maund/acre | pilot-week-20261222T060925 |
 | `pilot.grid.B2.energy_cost_pkr` | 15,401 | PKR | pilot-week-20261219T185503 |
 | `pilot.grid.B2.water_applied_m3` | 5,705 | m3 | pilot-week-20261219T185503 |
 | `pilot.grid.B2.wheat_loss_maunds_per_acre` | 0.8402 | maund/acre | pilot-week-20261219T234343 |
@@ -415,8 +420,8 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 | `pilot.grid_with_canal.B5.energy_cost_pkr` | 15,401 | PKR | pilot-week-20261219T185503 |
 | `pilot.grid_with_canal.B5.water_applied_m3` | 6,317 | m3 | pilot-week-20261219T185503 |
 | `pilot.grid_with_canal.B5.wheat_loss_maunds_per_acre` | 0.7924 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.lighter_first.wheat_loss_maunds_per_acre` | 0.4556 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.milp_excess_pkr` | 1,548 | PKR | pilot-week-20261219T234343 |
+| `pilot.lighter_first.wheat_loss_maunds_per_acre` | 0.4437 | maund/acre | pilot-week-20261222T060925 |
+| `pilot.milp_excess_pkr` | 570 | PKR | pilot-week-20261222T060925 |
 | `pilot.milp_status` | time or iteration limit (best solution found) |  | pilot-week-20261219T234343 |
 | `pilot.rp_best_plan` | B4 |  | pilot-week-20261219T234343 |
 | `pilot.solar.B2.energy_cost_pkr` | 0 | PKR | pilot-week-20261219T185503 |
@@ -431,7 +436,7 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 | `pilot.solar_with_canal.B5.energy_cost_pkr` | 0 | PKR | pilot-week-20261219T185503 |
 | `pilot.solar_with_canal.B5.water_applied_m3` | 5,409 | m3 | pilot-week-20261219T185503 |
 | `pilot.solar_with_canal.B5.wheat_loss_maunds_per_acre` | 0.7868 | maund/acre | pilot-week-20261219T234343 |
-| `pilot.surrogate_gap_maunds_per_acre` | -0.0357 | maund/acre | pilot-week-20261219T234343 |
+| `pilot.surrogate_gap_maunds_per_acre` | -0.0429 | maund/acre | pilot-week-20261222T060925 |
 | `pilot.vss_pkr` | 0 | PKR | pilot-week-20261219T234343 |
 | `pilot.vss_wheat_maunds_per_acre` | -0.0085 | maund/acre | pilot-week-20261219T234343 |
 | `pilot.weather.actual_rain_mm.d2` | 24.6 | mm | pilot-week-facts-20261219T225058 |
@@ -440,138 +445,147 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 | `replay.check.max_abs_mm` | 0.038 | mm | verify-v2-20261219T234635 |
 | `replay.check.mean_abs_mm` | 0.0029 | mm | verify-v2-20261219T234635 |
 | `replay.check.patch_days` | 14336 |  | verify-v2-20261219T234635 |
-| `scenario.S04.b2_days_all_units_served` | 0.969 |  | season-outputs-20261220T002755 |
-| `scenario.S04.b5_days_all_units_served` | 1 |  | season-outputs-20261219T220726 |
-| `scenario.S04.b5_vs_b2.rupees_per_acre` | 4,544 | PKR/acre | season-outputs-20261220T002755 |
-| `scenario.S04.b5_vs_b2.water_m3` | 30,564 | m3 | season-outputs-20261220T002755 |
-| `scenario.S04.b5_vs_b2.wheat_maunds_per_acre` | 0.0218 | maund/acre | season-outputs-20261220T002755 |
-| `scenario.S04.b5_water_change_m3` | 4,177 |  | season-outputs-20261220T002755 |
-| `scenario.S08.b2_days_all_units_served` | 0.814 |  | season-outputs-20261220T002755 |
-| `scenario.S08.b5_days_all_units_served` | 0.8682 |  | season-outputs-20261220T002755 |
-| `scenario.S08.b5_vs_b2.rupees_per_acre` | 775 | PKR/acre | season-outputs-20261220T002755 |
-| `scenario.S08.b5_vs_b2.water_m3` | 8,252 | m3 | season-outputs-20261220T002755 |
-| `scenario.S08.b5_vs_b2.wheat_maunds_per_acre` | 0.0778 | maund/acre | season-outputs-20261220T002755 |
-| `scenario.S10.b2_days_all_units_served` | 0.9922 |  | season-outputs-20261220T002755 |
-| `scenario.S10.b5_days_all_units_served` | 1 |  | season-outputs-20261219T220726 |
-| `scenario.S10.b5_vs_b2.rupees_per_acre` | 2,499 | PKR/acre | season-outputs-20261220T002755 |
-| `scenario.S10.b5_vs_b2.water_m3` | 14,161 | m3 | season-outputs-20261220T002755 |
-| `scenario.S10.b5_vs_b2.wheat_maunds_per_acre` | -0.0251 | maund/acre | season-outputs-20261220T002755 |
-| `season.B0.days_all_units_served` | 0.2868 |  | season-outputs-20261220T002755 |
+| `scenario.S04.b2_days_all_units_served` | 0.9147 |  | season-outputs-20261222T041351 |
+| `scenario.S04.b5_days_all_units_served` | 0.9147 |  | season-outputs-20261222T082217 |
+| `scenario.S04.b5_vs_b2.rupees_per_acre` | 3,682 | PKR/acre | season-outputs-20261222T082217 |
+| `scenario.S04.b5_vs_b2.water_m3` | 24,553 | m3 | season-outputs-20261222T082217 |
+| `scenario.S04.b5_vs_b2.wheat_maunds_per_acre` | 0.0267 | maund/acre | season-outputs-20261222T082217 |
+| `scenario.S04.b5_water_change_m3` | 3,260 |  | season-outputs-20261222T082217 |
+| `scenario.S08.b2_days_all_units_served` | 0.6822 |  | season-outputs-20261222T041351 |
+| `scenario.S08.b5_days_all_units_served` | 0.5581 |  | season-outputs-20261222T082217 |
+| `scenario.S08.b5_vs_b2.rupees_per_acre` | 1,004 | PKR/acre | season-outputs-20261222T082217 |
+| `scenario.S08.b5_vs_b2.water_m3` | 7,437 | m3 | season-outputs-20261222T082217 |
+| `scenario.S08.b5_vs_b2.wheat_maunds_per_acre` | 0.1573 | maund/acre | season-outputs-20261222T082217 |
+| `scenario.S10.b2_days_all_units_served` | 0.9302 |  | season-outputs-20261222T041351 |
+| `scenario.S10.b5_days_all_units_served` | 0.8295 |  | season-outputs-20261222T082217 |
+| `scenario.S10.b5_vs_b2.rupees_per_acre` | 1,444 | PKR/acre | season-outputs-20261222T082217 |
+| `scenario.S10.b5_vs_b2.water_m3` | 8,150 | m3 | season-outputs-20261222T082217 |
+| `scenario.S10.b5_vs_b2.wheat_maunds_per_acre` | -0.0128 | maund/acre | season-outputs-20261222T082217 |
+| `scenario.S11.b2_days_all_units_served` | 0.9302 |  | season-outputs-20261222T041351 |
+| `scenario.S11.b5_days_all_units_served` | 0.907 |  | season-outputs-20261222T082217 |
+| `scenario.S11.b5_vs_b2.rupees_per_acre` | 1,461 | PKR/acre | season-outputs-20261222T082217 |
+| `scenario.S11.b5_vs_b2.water_m3` | 5,909 | m3 | season-outputs-20261222T082217 |
+| `scenario.S11.b5_vs_b2.wheat_maunds_per_acre` | -0.008 | maund/acre | season-outputs-20261222T082217 |
+| `scenario.S12.b2_days_all_units_served` | 0.9302 |  | season-outputs-20261222T041351 |
+| `scenario.S12.b5_days_all_units_served` | 0.9535 |  | season-outputs-20261222T041351 |
+| `scenario.S12.b5_vs_b2.days_all_units_served_b2` | 0.9302 |  | season-outputs-20261222T041351 |
+| `scenario.S12.b5_vs_b2.days_all_units_served_b5` | 0.9535 |  | season-outputs-20261222T041351 |
+| `scenario.S12.b5_vs_b2.rupees_per_acre` | 5,178 | PKR/acre | season-outputs-20261222T082217 |
+| `scenario.S12.b5_vs_b2.water_m3` | 101.9 | m3 | season-outputs-20261222T082217 |
+| `scenario.S12.b5_vs_b2.wheat_maunds_per_acre` | 0.0285 | maund/acre | season-outputs-20261222T041351 |
+| `scenario.S12.b5_water_change_m3` | 6,622 |  | season-outputs-20261222T082217 |
+| `season.B0.days_all_units_served` | 0.1783 |  | season-outputs-20261222T041351 |
 | `season.B0.deep_percolation_mm` | 0 | mm | season-outputs-20261219T220726 |
 | `season.B0.energy_cost_pkr` | 0 | PKR | season-outputs-20261219T220726 |
 | `season.B0.pump_hours` | 0 | h | season-outputs-20261219T220726 |
-| `season.B0.stress_days` | 65.73 | d | season-outputs-20261220T002755 |
+| `season.B0.stress_days` | 65 | d | season-outputs-20261222T041351 |
 | `season.B0.water_m3` | 0 | m3 | season-outputs-20261219T220726 |
 | `season.B0.wheat_loss_maunds_per_acre` | 12.44 | maund/acre | season-outputs-20261220T002755 |
-| `season.B1.days_all_units_served` | 0.6977 |  | season-outputs-20261220T002755 |
+| `season.B1.days_all_units_served` | 0.6047 |  | season-outputs-20261222T041351 |
 | `season.B1.deep_percolation_mm` | 9.1 | mm | season-outputs-20261219T220726 |
 | `season.B1.energy_cost_pkr` | 267,057 | PKR | season-outputs-20261219T220726 |
 | `season.B1.pump_hours` | 405 | h | season-outputs-20261219T220726 |
-| `season.B1.stress_days` | 21.48 | d | season-outputs-20261220T002755 |
+| `season.B1.stress_days` | 20.93 | d | season-outputs-20261222T041351 |
 | `season.B1.water_m3` | 41,261 | m3 | season-outputs-20261219T220726 |
 | `season.B1.wheat_loss_maunds_per_acre` | 1.164 | maund/acre | season-outputs-20261220T002755 |
-| `season.B2.days_all_units_served` | 0.9922 |  | season-outputs-20261220T002755 |
+| `season.B2.days_all_units_served` | 0.9302 |  | season-outputs-20261222T041351 |
 | `season.B2.deep_percolation_mm` | 54.3 | mm | season-outputs-20261219T220726 |
 | `season.B2.energy_cost_pkr` | 445,095 | PKR | season-outputs-20261219T220726 |
 | `season.B2.pump_hours` | 675 | h | season-outputs-20261219T220726 |
-| `season.B2.stress_days` | 0.92 | d | season-outputs-20261220T002755 |
+| `season.B2.stress_days` | 0.821 | d | season-outputs-20261222T041351 |
 | `season.B2.water_m3` | 68,769 | m3 | season-outputs-20261219T220726 |
 | `season.B2.wheat_loss_maunds_per_acre` | 0.0146 | maund/acre | season-outputs-20261220T002755 |
-| `season.B3.days_all_units_served` | 0.9612 |  | season-outputs-20261220T002755 |
+| `season.B3.days_all_units_served` | 0.8837 |  | season-outputs-20261222T041351 |
 | `season.B3.deep_percolation_mm` | 14.2 | mm | season-outputs-20261220T002755 |
 | `season.B3.energy_cost_pkr` | 369,264 | PKR | season-outputs-20261220T002755 |
 | `season.B3.pump_hours` | 560 | h | season-outputs-20261220T002755 |
-| `season.B3.stress_days` | 1.973 | d | season-outputs-20261220T002755 |
+| `season.B3.stress_days` | 1.795 | d | season-outputs-20261222T041351 |
 | `season.B3.water_m3` | 57,053 | m3 | season-outputs-20261220T002755 |
 | `season.B3.wheat_loss_maunds_per_acre` | 0.0696 | maund/acre | season-outputs-20261220T002755 |
-| `season.B4.days_all_units_served` | 0.9612 |  | season-outputs-20261220T002755 |
+| `season.B4.days_all_units_served` | 0.845 |  | season-outputs-20261222T082217 |
 | `season.B4.deep_percolation_mm` | 7.9 | mm | season-outputs-20261220T002755 |
-| `season.B4.energy_cost_pkr` | 338,932 | PKR | season-outputs-20261220T002755 |
-| `season.B4.pump_hours` | 514 | h | season-outputs-20261220T002755 |
-| `season.B4.stress_days` | 3.768 | d | season-outputs-20261220T002755 |
-| `season.B4.water_m3` | 52,366 | m3 | season-outputs-20261220T002755 |
-| `season.B4.wheat_loss_maunds_per_acre` | 0.0778 | maund/acre | season-outputs-20261220T002755 |
-| `season.B5.days_all_units_served` | 1 |  | season-outputs-20261219T220726 |
+| `season.B4.energy_cost_pkr` | 391,684 | PKR | season-outputs-20261222T082217 |
+| `season.B4.pump_hours` | 594 | h | season-outputs-20261222T082217 |
+| `season.B4.stress_days` | 1.312 | d | season-outputs-20261222T082217 |
+| `season.B4.water_m3` | 60,517 | m3 | season-outputs-20261222T082217 |
+| `season.B4.wheat_loss_maunds_per_acre` | 0.0311 | maund/acre | season-outputs-20261222T082217 |
+| `season.B5.days_all_units_served` | 0.845 |  | season-outputs-20261222T082217 |
 | `season.B5.deep_percolation_mm` | 9.8 | mm | season-outputs-20261220T002755 |
-| `season.B5.energy_cost_pkr` | 356,735 | PKR | season-outputs-20261220T002755 |
-| `season.B5.pump_hours` | 541 | h | season-outputs-20261220T002755 |
-| `season.B5.stress_days` | 2.536 | d | season-outputs-20261220T002755 |
-| `season.B5.water_m3` | 55,117 | m3 | season-outputs-20261220T002755 |
-| `season.B5.wheat_loss_maunds_per_acre` | 0.0345 | maund/acre | season-outputs-20261220T002755 |
-| `season.F.days_all_units_served` | 0.5969 |  | season-outputs-20261220T002755 |
+| `season.B5.energy_cost_pkr` | 401,575 | PKR | season-outputs-20261222T082217 |
+| `season.B5.pump_hours` | 609 | h | season-outputs-20261222T082217 |
+| `season.B5.stress_days` | 1.027 | d | season-outputs-20261222T082217 |
+| `season.B5.water_m3` | 62,045 | m3 | season-outputs-20261222T082217 |
+| `season.B5.wheat_loss_maunds_per_acre` | 0.0238 | maund/acre | season-outputs-20261222T082217 |
+| `season.F.days_all_units_served` | 0.2713 |  | season-outputs-20261222T041351 |
 | `season.F.deep_percolation_mm` | 32.7 | mm | season-outputs-20261220T002755 |
 | `season.F.energy_cost_pkr` | 270,288 | PKR | season-outputs-20261220T002755 |
 | `season.F.pump_hours` | 409.9 | h | season-outputs-20261220T002755 |
-| `season.F.stress_days` | 33.97 | d | season-outputs-20261220T002755 |
+| `season.F.stress_days` | 33.65 | d | season-outputs-20261222T041351 |
 | `season.F.water_m3` | 41,760 | m3 | season-outputs-20261220T002755 |
 | `season.F.wheat_loss_maunds_per_acre` | 4.204 | maund/acre | season-outputs-20261220T002755 |
 | `season.b5_chosen.crown_root` | 0.031 |  | season-outputs-20261220T002755 |
-| `season.b5_chosen.milp` | 0.8217 |  | season-outputs-20261220T002755 |
-| `season.b5_vs_b1.rupees_per_acre` | 1,929 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b1.water_m3` | -13,856 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_b1.wheat_maunds_per_acre` | 1.13 | maund/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.co2_kg` | 754.2 | kg | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.days_all_units_served_b2` | 0.9922 |  | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.days_all_units_served_b5` | 1 |  | season-outputs-20261219T220726 |
-| `season.b5_vs_b2.diesel_l` | 281.4 | L | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.energy_pkr` | 88,360 | PKR | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.rupees_per_acre` | 1,926 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.stress_days_avoided` | -1.616 | d | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.water_m3` | 13,652 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.water_pct` | 19.85 | % | season-outputs-20261220T002755 |
-| `season.b5_vs_b2.wheat_maunds_per_acre` | -0.0199 | maund/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b3.rupees_per_acre` | 406 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b3.water_m3` | 1,936 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_b3.wheat_maunds_per_acre` | 0.0351 | maund/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b4.rupees_per_acre` | -250 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_b4.stress_days_avoided` | 1.232 | d | season-outputs-20261220T002755 |
-| `season.b5_vs_b4.water_m3` | -2,751 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_b4.wheat_maunds_per_acre` | 0.0433 | maund/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_f.rupees_per_acre` | 12,639 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_f.water_m3` | -13,357 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_f.wheat_maunds_per_acre` | 4.169 | maund/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_oracle.rupees_per_acre` | -453 | PKR/acre | season-outputs-20261220T002755 |
-| `season.b5_vs_oracle.water_m3` | -5,094 | m3 | season-outputs-20261220T002755 |
-| `season.b5_vs_oracle.wheat_maunds_per_acre` | 0.0834 | maund/acre | season-outputs-20261220T002755 |
+| `season.b5_chosen.milp` | 0.8295 |  | season-outputs-20261222T082217 |
+| `season.b5_vs_b1.rupees_per_acre` | 954 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b1.water_m3` | -20,784 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_b1.wheat_maunds_per_acre` | 1.141 | maund/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.co2_kg` | 371.4 | kg | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.days_all_units_served_b2` | 0.9302 |  | season-outputs-20261222T041351 |
+| `season.b5_vs_b2.days_all_units_served_b5` | 0.845 |  | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.diesel_l` | 138.6 | L | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.energy_pkr` | 43,520 | PKR | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.rupees_per_acre` | 951 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.stress_days_avoided` | -0.206 | d | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.water_m3` | 6,724 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.water_pct` | 9.78 | % | season-outputs-20261222T082217 |
+| `season.b5_vs_b2.wheat_maunds_per_acre` | -0.0092 | maund/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b3.rupees_per_acre` | -569 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b3.water_m3` | -4,992 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_b3.wheat_maunds_per_acre` | 0.0458 | maund/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b4.rupees_per_acre` | -198 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_b4.stress_days_avoided` | 0.285 | d | season-outputs-20261222T082217 |
+| `season.b5_vs_b4.water_m3` | -1,528 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_b4.wheat_maunds_per_acre` | 0.0073 | maund/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_f.rupees_per_acre` | 11,664 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_f.water_m3` | -20,285 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_f.wheat_maunds_per_acre` | 4.18 | maund/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_oracle.rupees_per_acre` | 131 | PKR/acre | season-outputs-20261222T082217 |
+| `season.b5_vs_oracle.water_m3` | 0 | m3 | season-outputs-20261222T082217 |
+| `season.b5_vs_oracle.wheat_maunds_per_acre` | 0.0373 | maund/acre | season-outputs-20261222T082217 |
 | `season.n_days` | 129 | d | season-outputs-20261219T220726 |
-| `season.oracle.days_all_units_served` | 0.9845 |  | season-outputs-20261220T002755 |
+| `season.oracle.days_all_units_served` | 0.8062 |  | season-outputs-20261222T082217 |
 | `season.oracle.deep_percolation_mm` | 6.5 | mm | season-outputs-20261220T002755 |
-| `season.oracle.energy_cost_pkr` | 323,765 | PKR | season-outputs-20261220T002755 |
-| `season.oracle.pump_hours` | 491 | h | season-outputs-20261220T002755 |
-| `season.oracle.stress_days` | 5.634 | d | season-outputs-20261220T002755 |
-| `season.oracle.water_m3` | 50,023 | m3 | season-outputs-20261220T002755 |
-| `season.oracle.wheat_loss_maunds_per_acre` | 0.1179 | maund/acre | season-outputs-20261220T002755 |
+| `season.oracle.energy_cost_pkr` | 401,575 | PKR | season-outputs-20261222T082217 |
+| `season.oracle.pump_hours` | 609 | h | season-outputs-20261222T082217 |
+| `season.oracle.stress_days` | 1.982 | d | season-outputs-20261222T082217 |
+| `season.oracle.water_m3` | 62,045 | m3 | season-outputs-20261222T082217 |
+| `season.oracle.wheat_loss_maunds_per_acre` | 0.0611 | maund/acre | season-outputs-20261222T082217 |
 | `season.seeds.B2.wheat_loss_maunds_per_acre.max` | 0.0387 | maund/acre | season-outputs-20261220T002755 |
 | `season.seeds.B2.wheat_loss_maunds_per_acre.min` | 0.0132 | maund/acre | season-outputs-20261220T002755 |
-| `season.seeds.b5_vs_b2.rupees_per_acre.max` | 2,046 | PKR/acre | season-outputs-20261220T002755 |
-| `season.seeds.b5_vs_b2.rupees_per_acre.min` | 1,926 | PKR/acre | season-outputs-20261220T002755 |
-| `season.seeds.b5_vs_b2.wheat_maunds_per_acre.max` | 0.0059 | maund/acre | season-outputs-20261220T002755 |
-| `season.seeds.b5_vs_b2.wheat_maunds_per_acre.min` | -0.0298 | maund/acre | season-outputs-20261220T002755 |
+| `season.seeds.b5_vs_b2.rupees_per_acre.max` | 992 | PKR/acre | season-outputs-20261222T082217 |
+| `season.seeds.b5_vs_b2.rupees_per_acre.min` | 870 | PKR/acre | season-outputs-20261222T082217 |
+| `season.seeds.b5_vs_b2.wheat_maunds_per_acre.max` | 0.0176 | maund/acre | season-outputs-20261222T082217 |
+| `season.seeds.b5_vs_b2.wheat_maunds_per_acre.min` | -0.0186 | maund/acre | season-outputs-20261222T082217 |
 | `season.seeds.n_b2` | 11 |  | season-outputs-20261220T002755 |
-| `sensitivity.application_efficiency.high.rupees_per_acre` | 3,571 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.application_efficiency.high.rupees_per_acre` | 2,382 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.application_efficiency.high.setting` | 0.75 |  | season-outputs-20261219T231514 |
-| `sensitivity.application_efficiency.low.rupees_per_acre` | 595 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.application_efficiency.low.rupees_per_acre` | 773 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.application_efficiency.low.setting` | 0.45 |  | season-outputs-20261219T231514 |
-| `sensitivity.base.rupees_per_acre` | 1,692 | PKR/acre | season-outputs-20261220T002755 |
-| `sensitivity.canal_turn_hours.high.rupees_per_acre` | 5,626 | PKR/acre | season-outputs-20261220T002755 |
-| `sensitivity.canal_turn_hours.high.setting` | 12 |  | season-outputs-20261219T231514 |
-| `sensitivity.canal_turn_hours.low.rupees_per_acre` | 2,263 | PKR/acre | season-outputs-20261220T002755 |
-| `sensitivity.canal_turn_hours.low.setting` | 1.5 |  | season-outputs-20261219T231514 |
-| `sensitivity.expected_yield_maunds_per_acre.high.rupees_per_acre` | 1,632 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.base.rupees_per_acre` | 951 | PKR/acre | season-outputs-20261222T082217 |
+| `sensitivity.expected_yield_maunds_per_acre.high.rupees_per_acre` | 807 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.expected_yield_maunds_per_acre.high.setting` | 45 |  | season-outputs-20261219T231514 |
-| `sensitivity.expected_yield_maunds_per_acre.low.rupees_per_acre` | 1,848 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.expected_yield_maunds_per_acre.low.rupees_per_acre` | 957 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.expected_yield_maunds_per_acre.low.setting` | 33.9 |  | season-outputs-20261219T231514 |
-| `sensitivity.groundwater_price_pkr_per_m3.high.rupees_per_acre` | 2,211 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.groundwater_price_pkr_per_m3.high.rupees_per_acre` | 1,975 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.groundwater_price_pkr_per_m3.high.setting` | 10 |  | season-outputs-20261219T231514 |
-| `sensitivity.groundwater_price_pkr_per_m3.low.rupees_per_acre` | 1,932 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.groundwater_price_pkr_per_m3.low.rupees_per_acre` | 1,386 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.groundwater_price_pkr_per_m3.low.setting` | 2.5 |  | season-outputs-20261219T231514 |
-| `sensitivity.pump_discharge_lps.high.rupees_per_acre` | 1,073 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.pump_discharge_lps.high.rupees_per_acre` | 341 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.pump_discharge_lps.high.setting` | 40 |  | season-outputs-20261219T231514 |
-| `sensitivity.pump_discharge_lps.low.rupees_per_acre` | 1,771 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.pump_discharge_lps.low.rupees_per_acre` | 1,536 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.pump_discharge_lps.low.setting` | 15 |  | season-outputs-20261219T231514 |
-| `sensitivity.within_unit_correlation.high.rupees_per_acre` | 2,320 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.within_unit_correlation.high.rupees_per_acre` | 810 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.within_unit_correlation.high.setting` | 0.95 |  | season-outputs-20261219T231514 |
-| `sensitivity.within_unit_correlation.low.rupees_per_acre` | 2,409 | PKR/acre | season-outputs-20261220T002755 |
+| `sensitivity.within_unit_correlation.low.rupees_per_acre` | 1,002 | PKR/acre | season-outputs-20261222T082217 |
 | `sensitivity.within_unit_correlation.low.setting` | 0.5 |  | season-outputs-20261219T231514 |
 | `units.k4.U1.acres` | 11.92 | acre | build-units |
 | `units.k4.U2.acres` | 12.92 | acre | build-units |

@@ -76,7 +76,40 @@ def test_single_unit_average_matches_field_average() -> None:
     s = ev.summarise(dr, raw, np.zeros(12, dtype=int), area)
     np.testing.assert_allclose(s.unit_average_stressed[:, 0], s.field_average_stressed)
     assert s.n_samples == 50
-    assert s.expected_stress_days == np.float64(ev.share_stressed_samples(dr, raw, area).sum(axis=1).mean())
+    # one unit: stress-days add the share above the stress line on the days at least a tenth of the field is above it
+    share = ev.share_stressed_samples(dr, raw, area)
+    np.testing.assert_allclose(s.expected_stress_days, (share * (share >= 0.10 - 1e-12)).sum(axis=1).mean(), atol=1e-12)
+
+
+@settings(max_examples=300, deadline=None)
+@given(sample_sets(), st.floats(0.01, 1.0))
+def test_unit_flag_identities(data, theta) -> None:
+    """A unit is stressed (M02) only if some of its patches exceed RAW; a higher threshold flags less often."""
+    dr, raw, area, unit_of = data
+    flag = ev.unit_flag_exceeds(dr, raw, unit_of, theta, area)
+    assert np.all(ev.any_patch_exceeds(dr, raw, unit_of) | ~flag)
+    stricter = ev.unit_flag_exceeds(dr, raw, unit_of, min(1.0, theta + 0.2), area)
+    assert np.all(flag | ~stricter)
+    share = ev.unit_share_exceeding(dr, raw, unit_of, area)
+    assert np.all((share >= 0.0) & (share <= 1.0 + 1e-12))
+    # first stress under the flag is a proper distribution whose CDF follows the flag
+    dist = ev.days_until_first_stress(dr, raw, unit_of, area, theta)
+    np.testing.assert_allclose(dist.sum(axis=0), 1.0, atol=1e-12)
+    np.testing.assert_allclose(ev.first_stress_cdf(dist), np.maximum.accumulate(flag, axis=1).mean(axis=0), atol=1e-12)
+
+
+@settings(max_examples=200, deadline=None)
+@given(sample_sets(), st.floats(0.0, 50.0), st.floats(0.01, 1.0))
+def test_less_depletion_never_raises_the_flag(data, delta, theta) -> None:
+    dr, raw, area, unit_of = data
+    wetter = np.maximum(dr - delta, 0.0)
+    assert np.all(
+        ev.unit_stressed(wetter, raw, unit_of, theta, area) <= ev.unit_stressed(dr, raw, unit_of, theta, area)
+    )
+    assert (
+        ev.expected_unit_stress_days(wetter, raw, unit_of, theta, area)
+        <= ev.expected_unit_stress_days(dr, raw, unit_of, theta, area) + 1e-12
+    )
 
 
 def test_v1_disagreement_is_an_identity_not_a_bug() -> None:

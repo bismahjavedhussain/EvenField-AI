@@ -45,7 +45,7 @@ export function weekFrame(snap: SnapshotV2, variant: string, policy: "B5" | "B2"
   for (const u of snap.units) {
     const a = p.actions.find((x) => x.unit_id === u.id && Date.parse(x.end) > dayStart);
     next[u.id] = a ? whenLong(a.start, lang) : null;
-    const pr = snap.probabilities.find((x) => x.name === "unit_average_stressed" && x.plan === label && x.unit_id === u.id && x.lead_day === Math.max(day, 1));
+    const pr = snap.probabilities.find((x) => x.name === "unit_stressed" && x.plan === label && x.unit_id === u.id && x.lead_day === Math.max(day, 1));
     probs[u.id] = typeof pr?.value === "number" ? pr.value : null;
   }
   return {

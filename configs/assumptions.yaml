@@ -11,7 +11,7 @@
   rationale: The common "1 cusec" private tube well in Punjab.
   source: docs/PROBLEM_AND_CLAIMS.md C41 (World Bank appraisal report; IWMI study)
   used_by: [decision.scheduler, decision.capacity, engine.prescription_engine]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 1771.0, "high": 1073.0, "wheat_maunds_per_acre": [0.204, 0.0046], "water_saved_m3": [3834.0, 10224.0], "registry_prefix": "sensitivity.pump_discharge_lps"}
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)", "base": 951.0, "low": 1536.0, "high": 341.0, "wheat_maunds_per_acre": [0.1837, -0.026], "water_saved_m3": [3240.0, 4176.0], "registry_prefix": "sensitivity.pump_discharge_lps"}
 
 - name: pump_engine_hp
   value: 16
@@ -100,7 +100,7 @@
   rationale: Field application efficiency of surface (basin, border, furrow) irrigation; storage also cannot exceed the deficit.
   source: docs/PROBLEM_AND_CLAIMS.md C40 (FAO Irrigation Scheduling manual, Annex I, Table 8)
   used_by: [decision.scheduler, decision.accounting, engine.prescription_engine]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 595.0, "high": 3571.0, "wheat_maunds_per_acre": [0.0425, 0.1397], "water_saved_m3": [3056.4, 21089.2], "registry_prefix": "sensitivity.application_efficiency"}
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)", "base": 951.0, "low": 773.0, "high": 2382.0, "wheat_maunds_per_acre": [-0.0388, -0.0043], "water_saved_m3": [6214.7, 16402.7], "registry_prefix": "sensitivity.application_efficiency"}
 
 - name: max_gross_mm_per_day
   value: 75.0
@@ -212,7 +212,7 @@
   rationale: One illustrative three-hour turn per week (v2 brief). Turn time is proportional to the holding, so real turns can be longer; the range covers that.
   source: assumption (v2 brief default); docs/PROBLEM_AND_CLAIMS.md C46 (Bandaragoda 1998)
   used_by: [decision.capacity]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 2263.0, "high": 5626.0, "wheat_maunds_per_acre": [0.0042, 0.0035], "water_saved_m3": [11104.9, 3769.6], "registry_prefix": "sensitivity.canal_turn_hours"}
+  sensitivity: null
 
 - name: canal_discharge_lps
   value: 56.6                 # 2 cusec at the farm gate during the turn
@@ -253,7 +253,7 @@
   rationale: No price on the water itself by default (the water-saving setting adds one); sensitivity runs use 2.5 and 10 Rs/m3.
   source: assumption (v2 brief default)
   used_by: [decision.scheduler]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 1932.0, "high": 2211.0, "wheat_maunds_per_acre": [0.0032, -0.0489], "water_saved_m3": [13142.5, 16300.8], "registry_prefix": "sensitivity.groundwater_price_pkr_per_m3"}
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)", "base": 951.0, "low": 1386.0, "high": 1975.0, "wheat_maunds_per_acre": [-0.0166, -0.0355], "water_saved_m3": [9882.4, 14365.1], "registry_prefix": "sensitivity.groundwater_price_pkr_per_m3"}
 
 - name: cvar_alpha
   value: 0.9
@@ -286,7 +286,7 @@
   rationale: Faisalabad district average wheat yield 2024-25 (37.0 and 38.1 in the two years before); the low end is the Punjab average, 33.9.
   source: Punjab Crop Reporting Service, district-wise wheat 2022-25 (https://agripunjab.gov.pk/system/files/Historical%20Data%20Wheat%20(Districtwise)%202022-25_0.pdf)
   used_by: [decision.scheduler, decision.accounting]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 1848.0, "high": 1632.0, "wheat_maunds_per_acre": [0.0003, 0.0068], "water_saved_m3": [12633.1, 11003.0], "registry_prefix": "sensitivity.expected_yield_maunds_per_acre"}
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)", "base": 951.0, "low": 957.0, "high": 807.0, "wheat_maunds_per_acre": [-0.0032, -0.0078], "water_saved_m3": [6622.2, 5705.3], "registry_prefix": "sensitivity.expected_yield_maunds_per_acre"}
 
 - name: wheat_price_pkr_per_maund
   value: 3500.0
@@ -349,6 +349,22 @@
   used_by: [decision.replay]
   sensitivity: null
 
+- name: unit_stress_area_share
+  value: 0.10
+  range: [0.05, 0.25]
+  rationale: A unit counts as stressed on a day when at least this share of its area has used up its readily available water (depletion above RAW). Both season stress metrics come from this one daily flag, so they always agree. Stress-days add the farm's area above its stress line, counted only in stressed units; days with no unit stressed are the days when no unit is flagged. A few 40 m patches below the share are within the state estimate's noise.
+  source: assumption (docs/ui/RESULTS_REVIEW.md, Part 3, item 1; docs/farms/DECISIONS.md M02)
+  used_by: [decision.replay]
+  sensitivity: null
+
+- name: served_threshold
+  value: 0.5
+  range: [0.5, 0.8]
+  rationale: A unit counts as watered before it stresses when the chance of that is at least this, that is, more likely than not. Every count of served units uses this one threshold (plan summaries, derived figures and the dashboard).
+  source: assumption (docs/ui/RESULTS_REVIEW.md, Part 3, item 5; docs/farms/DECISIONS.md M05)
+  used_by: [decision.accounting, export]
+  sensitivity: null
+
 # ------------------------------------------------------------------ joint uncertainty (v2)
 - name: within_unit_correlation
   value: 0.54
@@ -356,7 +372,7 @@
   rationale: Correlation of initial-depletion errors between patches of one irrigation unit (Gaussian copula). Estimated as the mean correlation of lead-1 PIT normal scores for patch pairs up to 160 m apart in the calibration districts (Vihari, Qambar Shahdadkot), out of sample for the primary model; the brief's 0.8 applies only without an estimate. Sensitivity at 0.5 and 0.95.
   source: estimate, registry uq.rho_unit (scripts/eval_coupling.py)
   used_by: [uq.joint]
-  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)", "base": 1692.0, "low": 2409.0, "high": 2320.0, "wheat_maunds_per_acre": [0.1223, 0.1139], "water_saved_m3": [13550.0, 13142.5], "registry_prefix": "sensitivity.within_unit_correlation"}
+  sensitivity: {"metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)", "base": 951.0, "low": 1002.0, "high": 810.0, "wheat_maunds_per_acre": [-0.0029, -0.0112], "water_saved_m3": [6927.8, 5807.2], "registry_prefix": "sensitivity.within_unit_correlation"}
 
 - name: farm_correlation
   value: 0.38

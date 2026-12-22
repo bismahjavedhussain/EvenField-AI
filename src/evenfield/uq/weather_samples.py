@@ -36,7 +36,7 @@ import numpy as np
 import pandas as pd
 
 from evenfield.core.config import PROJECT_ROOT
-from evenfield.models.tensor_store import EPOCH, FC, WC
+from evenfield.models.channels import EPOCH, FC, WC
 
 LEADS = 7
 RAIN_FC_BINS_MM = (0.2, 1.0, 5.0, 15.0)  # forecast amount on one day: none | trace | light | moderate | heavy

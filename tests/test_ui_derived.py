@@ -67,13 +67,16 @@ def test_monthly_water_adds_up_to_the_season_totals() -> None:
     assert all(math.isclose(x, y, abs_tol=0.2) for x, y in zip(saving, v(mon["saving_m3"]), strict=True))
 
 
+THRESHOLD = float(Assumptions()["served_threshold"])  # one served threshold (docs/farms/DECISIONS.md, M05)
+
+
 def test_units_on_time_follow_the_plans() -> None:
     snap = load()
     units = [u["id"] for u in snap["units"]]
     for vn, plans in snap["derived"]["week"]["units_on_time"].items():
         for p, src in (("B5", snap["plans"]), ("B2", snap["plans_usual"])):
             sb = src[vn]["served_before_stress"]
-            assert v(plans[p]) == sum(1 for u in units if sb[u] >= 0.5)
+            assert v(plans[p]) == sum(1 for u in units if sb[u] >= THRESHOLD)
 
 
 def test_headline_claims_still_hold() -> None:
@@ -89,7 +92,8 @@ def test_headline_claims_still_hold() -> None:
     assert v(d["value_per_acre"]["range"]["min"]) > 0
     # against this farm's actual season
     assert v(vs_f["wheat_protected_maunds_per_acre"]) > 0 and v(vs_f["yield_secured_points"]) > 0
-    # against the v1 rule: less water and less wheat at risk (the frontier arrow)
-    assert v(vs_b3["water_saved_m3"]) > 0 and v(vs_b3["wheat_protected_maunds_per_acre"]) > 0
+    # against the v1 rule: less wheat at risk (the frontier arrow). Since the end-of-season look-ahead (farms M16)
+    # EvenField waters before the irrigation cut-off and uses more water than the v1 rule, so the arrow is a trade
+    assert v(vs_b3["wheat_protected_maunds_per_acre"]) > 0
     # yield secured is reported as a level, and it held
     assert v(d["yield_secured"]["B5"]) > 0.99

@@ -1,0 +1,88 @@
+# Many farms: report
+
+EvenField used to run its v2 pipeline for one pilot farm and one issue date. Now the user chooses both. Pick a farm and a date in the top bar, and every tab shows that farm's own results:
+- its patches on the satellite grid;
+- its season, from its own NDVI;
+- its irrigation units, sized to the farm;
+- its season replay against every comparison;
+- its hour-by-hour plan from the chosen date.
+
+With the EvenField server, a user can also add a farm and run the model on it from the browser. The same work fixes the five backend inconsistencies found in the results review ([RESULTS_REVIEW.md](../ui/RESULTS_REVIEW.md), Part 3, items 1–3, 5 and 6; item 4, negative headline figures, was handled in the interface). It also answers how many farms the system can and should cover ([COVERAGE.md](COVERAGE.md)).
+
+The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M18, in [DECISIONS.md](DECISIONS.md).
+
+| Pick a farm | Its own dashboard |
+|---|---|
+| ![The farm list in the top bar: each farm with its district, size and how many weeks have been planned](../assets/farms_list.png) | ![The Faisalabad demonstration farm's Overview: 29 % less water than flooding on demand, 99.0 % of the expected wheat secured](../assets/farms_faisalabad.png) |
+
+## The five inconsistencies
+
+| Inconsistency | Fix | Decision |
+|---|---|---|
+| Stress-days counted patches above the stress line, while "days with no unit stressed" tested each unit's average, so a farm could score no stressed day and still carry stress-days | One flag per unit and day: a unit is stressed when at least 10 % of its area (`unit_stress_area_share`) is past its readily available water. Both metrics come from this flag | M02 |
+| The weekly canal turns (1.5 h and 12 h) were sensitivity ends, although the main run has no canal turn | They are scenarios S11 and S12; the sensitivity analysis covers five assumptions, ten runs | M03 |
+| The sensitivity runs re-planned every second day with 50 scenarios, against their own base (Rs 1,692 per acre) | They use the main run's settings (daily, 100 scenarios) and are compared with the main run itself | M04 |
+| "Watered before it stresses" meant a chance of at least 80 % in the earlier interface and 50 % in the redesign | One assumption, `served_threshold` (0.5, more likely than not), read by the plan summaries, the derived figures and the dashboard | M05 |
+| By-lead skill was measured against persistence but labelled as skill against the FAO-56 forecast | Both are recorded, under keys that name their reference; the persistence values reproduce the recorded ones exactly | M06 |
+
+The pilot season was re-run under these fixes, and the registry, snapshot, paper, README and model card were regenerated from it.
+
+## Farms in the backend
+
+- **Catalogue.** A farm is a boundary, a district, a data source (a site cube or a field download) and a well and canal profile (`configs/farms/demo_farms.geojson`, `src/evenfield/farms/catalogue.py`). A farm inside one of the 30 data sites reads that site's patches and needs no download. If a boundary moves, its earlier results are set aside, not mixed with the new ones.
+- **Pipeline.** For each farm, the v2 pipeline now builds:
+  - its season from its own NDVI (M08, M15);
+  - its irrigation units, about one per 11 acres (M09);
+  - the model's states through the season;
+  - the season replay of every policy;
+  - week plans for any issue date in its season (M11).
+- **Results.** Each farm has its own registry (`results/farms/<id>/registry.jsonl`) and one dashboard document per issue date. A farm's document takes only model-accuracy and joint-probability evidence from the shared registry, so it can never show a pilot number for a figure the farm lacks (M10).
+- **Interfaces.** The command-line tool (`python -m evenfield.farms list | add | run | export | report | demo`) and the API cover the same operations:
+  - `GET /v1/farms` and `POST /v1/farms` list and add farms;
+  - `POST /v1/farms/{id}/runs` starts a run, a background job whose stages `GET /v1/farm-jobs/{job_id}` reports;
+  - `GET /v1/farms/{id}/snapshot` serves a farm's document for a date;
+  - `GET /v1/sites` lists the data sites a new farm can be drawn on.
+
+## Demonstration farms
+
+There is one farm in each of the ten districts in the data, eight in Punjab and two in Sindh, beside the pilot. Each was placed on patches the crop map calls wheat and whose own NDVI looks like wheat (M07, M14). Each has a season replay and week plans from three issue dates across its own season. The boundaries are placed, not surveyed, and the dashboard says so; the satellite, weather and soil data under them are real.
+
+Across the ten, EvenField used a median 15.6 % less water than usual practice (from 4.1 % to 29.3 %), for a median value of Rs 1,326 per acre (from Rs 584 to Rs 5,110). On six of the ten it gave up some wheat for the water it saved, by at most 0.45 maunds per acre. The full tables and what they show are in [COVERAGE.md](COVERAGE.md#results-on-the-demonstration-farms).
+
+## What the farms changed in the method
+
+Running many farms exposed four problems that one farm had hidden. Each is fixed for every farm, the pilot included:
+- **M14. Wheat by its shape.** In 2025-26 the crop map cannot run its harvest test, since the data end on 15 April. Potato followed by spring maize therefore passed as wheat, in most of the Okara and Sahiwal sites. A wheat-like patch must now also have a full February canopy and no April green-up. Three demonstration farms were moved.
+- **M15. Maturity from senescence.** The single NDVI peak sits on a four- to six-week plateau, so maturity set from it fell three weeks early on two farms. Maturity is now the date the farm's NDVI falls back through 20 % of its amplitude. On the pilot this gives 8 April, against its recorded 10 April.
+- **M16. The last plan looks to maturity.** The planner sees one week and credited stored water less and less towards the end of the season. Yet the season counts every stressed day up to maturity, including the dry days after the irrigation cut-off. On Bahawalnagar this cost the whole season's value. Once a plan reaches the cut-off, the days to maturity are now scored as well, in every policy that uses the MILP.
+- **M17. The radar season as a headline only on the pilot.** Radar with one pass every 6 to 12 days misses waterings, so on most demonstration farms "this farm's actual season" understates what the farm got. It stays a headline comparison only on the pilot, where its radar record was reviewed.
+
+M16 changed the pilot's headline. Against usual practice, the water saved fell from 19.9 % to 9.8 % and the value from Rs 1,926 to Rs 951 per acre; the wheat difference stayed within sampling noise. The earlier figures depended on the planner's blind spot paying off in a wet April, so they are no longer reported. The sensitivity range is now Rs 773 to Rs 2,382 per acre (storage efficiency, the widest of the five), and the scenarios run from Rs 1,004 (S08) to Rs 5,178 (S12).
+
+## How many farms
+
+In short, from [COVERAGE.md](COVERAGE.md):
+- **Today, with no new data:** about 150 to 300 wheat farms of 25 acres fit inside the 30 data sites already on disk.
+- **One workstation:** it can plan weeks for a few thousand farms a day; satellite data, not the model, sets the limit.
+- **Before scaling:** a validation cohort of about 60 farms over one Rabi season (30 following EvenField, 30 matched), in at least six districts.
+- **Eligible population:** about 355,000 farms of 12.5 to 50 acres in Punjab and Sindh (Agricultural Census 2024).
+- **Solar wells:** most tube wells in Punjab now report solar. A rollout on solar wells should report water and yield first, and diesel savings only for diesel wells.
+
+## Checks
+
+- `tests/test_farms.py` checks the catalogue, a farm's geometry on its site, the wheat-shape test and the setting aside of results after a boundary moves. It also checks every number in every exported farm document against that farm's registry, and that the coverage tables are current.
+- The pilot's tests (`test_scheduler.py`, `test_uq_events.py`, `test_v2_snapshot.py`, `test_ui_derived.py`) cover the single stress flag, the look-ahead after the cut-off and the renamed keys.
+- The full gate passes: pytest, ruff, the phase 1 to 4 and v2 verifiers, and the frontend typecheck and build. So do the design lint and the screenshots: every tab at three sizes, in English and Urdu, light and dark, plus all ten demonstration farms on every tab.
+- The final screenshot review found and fixed three interface faults:
+  - on the pilot's Compare chart, "v1 rule" and "Perfect foresight" had swapped places after the re-run; labels are now placed so each reads as its own point's (M18);
+  - the This week tab used 0.5 directly instead of `served_threshold`, and listed the units that start late out of order;
+  - month labels overlapped when a farm's season starts at the end of a month.
+- Live mode was run end to end: a farm added through the dashboard's form, the model run from the browser (about 6 minutes for 25 acres) and its dashboard served by the API.
+
+## Limits
+
+- One season (Rabi 2025-26) and one crop (wheat). The data end on 15 April 2026, before some farms reached maturity.
+- Each demonstration farm's replay uses one sampling seed. On the pilot, four paired seeds gave wheat differences from −0.02 to +0.02 maunds per acre.
+- "Usual practice" is a rule, and each farm's own season is estimated from radar that can miss waterings. These are simulations: measured savings need the validation cohort.
+- One tube well per farm, with or without a canal turn. Farms over about 100 acres need multi-well scheduling first.
+- The static build shows the farms that have been run; adding a farm and running the model need the server.

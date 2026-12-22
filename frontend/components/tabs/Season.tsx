@@ -7,7 +7,7 @@ import { scaleBand, scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import { Pause, Play } from "lucide-react";
 import { useRef, useState } from "react";
-import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, barUp, spread, ticks3, useBox } from "../charts/kit";
+import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, barUp, monthTicks, spread, ticks3, useBox } from "../charts/kit";
 import { FarmSlot } from "../farm/FarmStage";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
@@ -50,7 +50,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
   const path = (v: number[]) => line<number>().x((_, i) => x(i)).y((d) => y(d))(v) ?? "";
   const ex = x(n - 1);
   const ends = spread([y(a.dr_mean[n - 1]), y(b.dr_mean[n - 1]), y(b.raw_mean[n - 1])], 22, m.t, h - m.b);
-  const months = b.date.flatMap((d, i) => (i === 0 || d.slice(5, 7) !== b.date[i - 1].slice(5, 7) ? [{ i, m: d.slice(0, 7) }] : []));
+  const months = monthTicks(b.date, x);
   const cur = Math.min(seasonDay, n - 1);
   const laneY = (k: number) => h - 26 - lanes + 6 + k * 13;
   const title = t("soil_title", lang);

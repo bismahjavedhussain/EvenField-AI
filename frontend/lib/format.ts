@@ -42,6 +42,13 @@ export const timeLabel = (iso: string) => iso.slice(11, 16);
 /** "Friday 09:00". */
 export const whenLong = (iso: string, lang: Lang = "en") => `${weekdayLong(iso, lang)} ${timeLabel(iso)}`;
 
+/** "U1", "U1 and U2", "U1, U2 and U4" (Urdu: the Arabic comma and اور). */
+export function listLabel(items: string[], lang: Lang = "en"): string {
+  if (items.length < 2) return items[0] ?? "";
+  const [comma, and] = lang === "ur" ? ["، ", " اور "] : [", ", " and "];
+  return `${items.slice(0, -1).join(comma)}${and}${items[items.length - 1]}`;
+}
+
 /** Hours between two local ISO times. */
 export function hoursSince(iso: string, from: string): number {
   return (Date.parse(iso) - Date.parse(from)) / 3_600_000;

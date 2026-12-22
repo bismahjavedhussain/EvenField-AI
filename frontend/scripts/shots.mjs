@@ -4,6 +4,11 @@
 //   npm run shots -- --quick            1440 x 900 only, English, light and dark
 //   npm run shots -- --before           the interface before the redesign (no tabs), into docs/ui/before
 //   npm run shots -- --out <dir>        output folder (default: ../outputs/ui/shots/latest, which git ignores)
+//   npm run shots -- --farms a-demo,b-demo   capture these demonstration farms on every tab
+//   npm run shots -- --live http://127.0.0.1:3000 [--run-farm ID] [--new-farm ID]
+//                                       a live build (NEXT_PUBLIC_EVENFIELD_API) served elsewhere: the farm list with
+//                                       "Add a farm", the add-farm sheet, planning another week, a farm's run view and
+//                                       the dashboard of a farm run through the API
 //
 // The script serves the static export in out/ itself, records console errors, and checks that every capture's
 // 3D canvas is not blank by decoding the screenshot's pixels. It exits non-zero on a blank canvas or a console error.
@@ -24,6 +29,10 @@ const opt = (name, fallback) => {
 const BEFORE = flag("before");
 const QUICK = flag("quick");
 const ONLY = opt("only", null); // a substring filter on shot names
+const LIVE = opt("live", null); // base URL of a live build served elsewhere
+const RUN_FARM = opt("run-farm", null); // live: a farm with no week plan yet (the run view)
+const NEW_FARM = opt("new-farm", null); // live: a farm run through the API (its dashboard)
+const FARMS = opt("farms", null)?.split(","); // the demonstration farms to capture on every tab (default: two)
 const DEST = resolve(ROOT, opt("out", BEFORE ? "../docs/ui/before" : "../outputs/ui/shots/latest"));
 
 // ---------------------------------------------------------------- a small static server for out/
@@ -144,13 +153,30 @@ function plan() {
       for (const theme of THEMES)
         for (const tab of TABS)
           shots.push({ name: `${tab}_${w}x${h}_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w, h, theme, lang });
+  // farms of the catalogue: a demonstration farm on every tab (and one in Urdu), from the static farm list
+  for (const farm of FARMS ?? (QUICK ? ["hafizabad-demo"] : ["hafizabad-demo", "sanghar-demo"]))
+    for (const tab of TABS)
+      shots.push({ name: `farm_${farm}_${tab}`, query: `/?farm=${farm}&tab=${tab}`, w: 1440, h: 900, theme: "light", lang: "en" });
+  if (!QUICK) shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
   const state = (name, query, actions) => ({ name: `state_${name}`, query, w: 1440, h: 900, theme: "light", lang: "en", actions });
+  if (LIVE) {
+    const live = [
+      state("live_farm_list", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
+      state("live_add_farm", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=add-farm]", wait: 3000 }]),
+      state("live_date_picker", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
+    ];
+    if (RUN_FARM) live.push({ ...state("live_run_view", `/?farm=${RUN_FARM}`, []), ready: "[data-shot=run-model]" });
+    if (NEW_FARM) for (const tab of TABS) live.push(state(`live_new_farm_${tab}`, `/?farm=${NEW_FARM}&tab=${tab}`, []));
+    return ONLY ? live.filter((s) => s.name.includes(ONLY)) : live;
+  }
   shots.push(
     // Compare always opens split; the state shot drags the divider to a new place and picks another day.
     state("compare_open", "/?tab=compare&cday=60", [{ drag: "[data-shot=divider]", dx: -120 }]),
     state("tonight_in_use", "/?tab=week", [{ click: "[data-shot=energy-grid]" }, { click: "[data-shot=canal-toggle]" }]),
     state("message_sheet", "/?tab=week", [{ click: "[data-shot=open-message]" }]),
     state("season_playing", "/?tab=season", [{ click: "[data-shot=play-season]" }, { wait: 2600 }]),
+    state("farm_list_open", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
+    state("date_picker_open", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
   );
   return ONLY ? shots.filter((s) => s.name.includes(ONLY)) : shots;
 }
@@ -158,8 +184,8 @@ function plan() {
 // ---------------------------------------------------------------- run
 async function main() {
   mkdirSync(DEST, { recursive: true });
-  const server = await serve();
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = LIVE ? null : await serve();
+  const base = LIVE ? LIVE.replace(/\/$/, "") : `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"],
   });
@@ -173,7 +199,11 @@ async function main() {
     page.on("pageerror", (e) => errors.push(`pageerror: ${String(e).slice(0, 240)}`));
     await page.goto(base + s.query, { waitUntil: "load" });
     if (BEFORE) await page.waitForTimeout(9000);
-    else {
+    else if (s.ready) {
+      // a view without the 3D farm (the run view): wait for its main control
+      await page.waitForSelector(s.ready, { timeout: 30000 }).catch(() => errors.push(`${s.ready} not shown`));
+      await page.waitForTimeout(800);
+    } else {
       // the app marks the document once the snapshot is in and the farm has arrived
       await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 }).catch(() => errors.push("ready flag not set"));
       await page.waitForTimeout(1200);
@@ -219,7 +249,7 @@ async function main() {
     await context.close();
   }
   await browser.close();
-  server.close();
+  server?.close();
   writeFileSync(join(DEST, "report.json"), JSON.stringify(report, null, 1));
   console.log(`${report.length} shots -> ${DEST}${failures ? `, ${failures} with a blank canvas or console errors` : ""}`);
   process.exit(failures ? 1 : 0);

@@ -75,6 +75,33 @@ def test_surrogate_matches_milp_objective() -> None:
     assert loss == pytest.approx(s.parts["expected_loss_pkr"], rel=1e-4, abs=1.0)
 
 
+def test_tail_blocks_start_at_the_irrigation_cutoff() -> None:
+    """After the cut-off no later plan can water: the days to maturity are scored in blocks (M16)."""
+    from evenfield.decision.plan_inputs import tail_blocks
+
+    early = build_supply("diesel", pd.Timestamp("2026-03-10 00:00"), A)  # ends 16 Mar, cut-off 27 Mar
+    assert len(tail_blocks(early, A, "2026-04-10")[0]) == 0
+    assert len(tail_blocks(early, A, None)[0]) == 0
+    late = build_supply("diesel", pd.Timestamp("2026-03-27 00:00"), A)  # ends 2 Apr: 8 days to maturity
+    days, mid = tail_blocks(late, A, "2026-04-10")
+    np.testing.assert_allclose(days, [4, 4])
+    np.testing.assert_allclose(mid, [2.5, 6.5])
+    assert days.sum() == (pd.Timestamp("2026-04-10") - late.hours[-1].normalize()).days
+
+
+def test_the_tail_makes_the_last_plan_fill_the_soil() -> None:
+    """With no stress inside the week the plan stays dry, unless the crop must last to maturity without water."""
+    dry = tiny_problem(d0=60.0)  # 60 + 5 mm a day stays below the stress line (90) for the whole horizon
+    assert solve(dry).x.sum() == 0
+    last = tiny_problem(d0=60.0)
+    last.tail_days, last.tail_mid = np.array([4.0, 4.0, 4.0, 2.0]), np.array([2.5, 6.5, 10.5, 13.5])
+    s = solve(last)
+    assert s.status.startswith("optimal") and s.x.sum() > 0 and s.parts["tail_loss_pkr"] >= 0
+    # the surrogate (simulated with the same blocks) agrees with the MILP's own loss terms
+    loss = pol.evaluate_surrogate(last, s.g).mean()
+    assert loss == pytest.approx(s.parts["expected_loss_pkr"] + s.parts["tail_loss_pkr"], rel=1e-4, abs=1.0)
+
+
 def toy_units() -> FarmUnits:
     k = 6
     w = np.eye(k)

@@ -1,6 +1,7 @@
 """Figure: robustness of EvenField's season value (energy saved plus wheat protected against usual practice, Rs per
-acre). Left: each assumption at the low and high end of its range (sensitivity.*); right: the scenarios against
-their own usual-practice runs (scenario.*) and the main replay (season.*). Writes docs/assets/v2_fig_sensitivity.png."""
+acre). Left: each assumption at the low and high end of its range (sensitivity.*), against the main run; right: the
+scenarios against their own usual-practice runs (scenario.*) and the main replay (season.*). Canal turns are scenarios
+(S11, S12), not an assumption range (docs/farms/DECISIONS.md). Writes docs/assets/v2_fig_sensitivity.png."""
 
 from __future__ import annotations
 
@@ -12,7 +13,6 @@ NAMES = {
     "application_efficiency": "storage efficiency",
     "within_unit_correlation": "within-unit correlation",
     "expected_yield_maunds_per_acre": "expected yield (maunds/acre)",
-    "canal_turn_hours": "canal turn (h/week)",
     "groundwater_price_pkr_per_m3": "groundwater price (Rs/m³)",
 }
 LOW, HIGH = "#7fb6e0", "#e9a23b"
@@ -35,18 +35,25 @@ def main() -> None:
         ax.text(max(lo, base) + 60, i + 0.17, f"Rs {lo:,.0f}", va="center", fontsize=8, color=INK)
         ax.text(max(hi, base) + 60, i - 0.17, f"Rs {hi:,.0f}", va="center", fontsize=8, color=INK)
     ax.axvline(base, color=INK2, ls=(0, (3, 3)), lw=1)
-    ax.text(base, -0.85, f"base Rs {base:,.0f}", color=INK2, fontsize=8.5, ha="center", va="top")
+    ax.text(base, -0.85, f"main run Rs {base:,.0f}", color=INK2, fontsize=8.5, ha="center", va="top")
     ax.set_ylim(-1.2, len(rows) - 0.4)
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels([r[0] for r in rows], color=INK, fontsize=9)
     ax.set_xlabel("EvenField's season value (Rs per acre)", color=INK2)
     ax.set_title("Assumption at the low (blue) and high (orange) end of its range", color=INK, fontsize=10, loc="left")
 
-    labels = ["main replay", "S04 no winter Sentinel-2", "S08 8-hour grid", "S10 diesel +25 %"]
-    vals = [reg["season.b5_vs_b2.rupees_per_acre"].value] + [
-        reg[f"scenario.{s}.b5_vs_b2.rupees_per_acre"].value for s in ("S04", "S08", "S10")
+    labels = [
+        "main replay",
+        "S04 no winter Sentinel-2",
+        "S08 8-hour grid",
+        "S10 diesel +25 %",
+        "S11 canal turn 1.5 h/week",
+        "S12 canal turn 12 h/week",
     ]
-    cols = [SAVINGS, "#9887ef", WATER, COST]
+    vals = [reg["season.b5_vs_b2.rupees_per_acre"].value] + [
+        reg[f"scenario.{s}.b5_vs_b2.rupees_per_acre"].value for s in ("S04", "S08", "S10", "S11", "S12")
+    ]
+    cols = [SAVINGS, "#9887ef", WATER, COST, "#7fb6e0", "#4f8fc0"]
     y = list(range(len(vals)))[::-1]
     ax2.barh(y, vals, color=cols, height=0.6)
     for yi, v in zip(y, vals, strict=True):

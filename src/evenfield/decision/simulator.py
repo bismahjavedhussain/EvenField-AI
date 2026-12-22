@@ -25,7 +25,7 @@ import pandas as pd
 
 from evenfield.ingestion.dataset_builder import CROPS_BY_CODE, SEASONS
 from evenfield.ingestion.soil import FAO56_TABLE19, USDA_TO_TABLE19, usda_texture_class
-from evenfield.models.tensor_store import EPOCH
+from evenfield.models.channels import EPOCH
 from evenfield.physics.crop_typing import CROP_CODES, season_of
 from evenfield.physics.fao56_evapotranspiration import (
     SoilHydraulics,

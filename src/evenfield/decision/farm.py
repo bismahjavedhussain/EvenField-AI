@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 
 from evenfield.core.config import PROJECT_ROOT
 from evenfield.decision.simulator import FieldInputs, load_field_inputs
-from evenfield.models.tensor_store import EPOCH, FC
+from evenfield.models.channels import EPOCH, FC
 
 FIELDS_DIR = PROJECT_ROOT / "data" / "phase4" / "fields"
 PILOT_ID = "jaranwala-pilot-farm-0618b68018"

@@ -1,0 +1,48 @@
+# Many farms: progress
+
+Branch `farms` (from `ui-redesign`). Plan: [PLAN.md](PLAN.md). Decisions: [DECISIONS.md](DECISIONS.md).
+
+current_step: push and the draft pull request into `ui-redesign`
+
+## F1. The five inconsistencies (pilot farm)
+- [x] One stress flag per unit and day (`unit_stress_area_share`); both stress metrics derived from it (replay, week accounting, named event `unit_stressed`, tests)
+- [x] By-lead depletion skill against persistence and against FAO-56, keys naming their reference (reproduces the recorded values)
+- [x] Canal turns as scenarios S11 and S12, not sensitivity ends
+- [x] One served threshold (`served_threshold`)
+- [x] Sensitivity runs at the main run's settings, against the main run
+- [x] Pilot season re-run under the single stress flag (13 jobs that had failed for memory, re-run on 5 workers)
+- [x] Pilot re-run of every MILP replay after M16 (20 jobs); registry, snapshot, documents, tests and wording regenerated
+
+## F2. Farms in the backend
+- [x] Farm catalogue and store; farm geometry on a site chip
+- [x] Farm-aware v2 pipeline: phenology, units, model states, season replay, week plans
+- [x] Registry and export per farm; one document per farm and date, farm-level companion files
+- [x] API endpoints and a command-line tool; run jobs with stages
+
+## F3. Demonstration farms
+- [x] One farm per district on wheat cropland inside a data site, plus the pilot
+- [x] Wheat checked by its own NDVI shape, not only the crop map (M14); Okara, Sahiwal and Sanghar re-placed; a moved boundary sets earlier results aside
+- [x] Three issue dates per farm across its own season (`--date auto`)
+- [x] Maturity from each farm's own NDVI senescence (M15)
+- [x] End-of-season look-ahead in the planner (M16), found on the Bahawalnagar replay: the last plan before the irrigation cut-off scores the days to maturity
+- [x] Season replays and week plans run (with M16) and exported: 10 farms, 3 issue dates each
+
+## F4. Dashboard for any farm and date
+- [x] Farm list and date picker in the top bar; URL parameters
+- [x] "Run the model" flow with progress; adding a farm
+- [x] Tabs adapt to each farm; screenshots across farms (77 captures clean; six farms checked on every tab)
+- [x] The radar-detected season is a headline only on the pilot (M17); frontier labels avoid each other; the log axis follows each farm's smallest loss
+- [x] Live mode verified end to end: a farm added through the dashboard's form and the API, the model run from the browser (about 6 minutes for 25 acres), its dashboard served by the API; the farm scene loads across origins (CORS); site images cached
+
+## F5. Coverage
+- [x] `docs/farms/COVERAGE.md`: conditions, farm size, compute, farms in the data sites (wheat-like), validation cohort, census population, well types
+- [x] Results table from the farm registries (`python -m evenfield.farms report`, checked by a test)
+
+## F6. Finish
+- [x] Report ([REPORT.md](REPORT.md)); the README's farms section; README screenshots re-taken after the pilot's re-run (they still showed the pre-M16 figures); a note in the redesign report that its figures predate the re-run
+- [x] Final screenshot review (every tab at three sizes, English and Urdu, light and dark, the states, and all ten demonstration farms), with the fixes it found:
+  - Compare's frontier labels, placed so that each reads as its own point's label, with leaders in tight clusters (M18). On the pilot, "v1 rule" and "Perfect foresight" had swapped places after M16
+  - This week reads `served_threshold` (M05) and lists the units that start late in the order they start ("after U1, U2 and U4")
+  - month labels on Overview and Season no longer overlap when a farm's season starts at the end of a month (Faisalabad: "Nov" over "Dec")
+- [x] Full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 954 s
+- [ ] Push and the draft pull request into `ui-redesign`

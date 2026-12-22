@@ -1,6 +1,6 @@
 # EvenField AI: the command centre
 
-The interface for one farm and one issue date. Five tabs, each answering one question:
+The interface for any farm in the catalogue and any issue date in its season. Pick both in the top bar; five tabs then answer one question each, for that farm:
 
 | Tab | Question | What it shows |
 |---|---|---|
@@ -30,10 +30,16 @@ python -m http.server 3000 -d out    # then open http://localhost:3000
 `npm run dev` starts the development server on port 3000.
 
 The UI has two modes:
-- **Demo mode (default)** reads `public/demo/`: `snapshot.json` (schema `evenfield.snapshot/2`), the season series and patches, the units and killas, and the assumptions. `python scripts/export_snapshot_v2.py` writes them from the registry and the pipeline outputs.
-- **Live mode:** set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` and `NEXT_PUBLIC_EVENFIELD_FIELD=<field id>` before building. The UI then reads `GET /v1/fields/{id}/snapshot?schema=2` from the FastAPI service (`uvicorn evenfield.api.main:app`).
+- **Demo mode (default)** reads the static export:
+  - the farm list, `public/farms/index.json`;
+  - for each demonstration farm, one document per issue date (`public/farms/<id>/<date>.json`) and its companion files;
+  - for the pilot farm, `public/demo/`.
+
+  `python -m evenfield.farms export` writes the farms; `python scripts/export_snapshot_v2.py` writes the pilot. Every number comes from the farm's registry.
+- **Live mode:** set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` before building, and run the FastAPI service (`uvicorn evenfield.api.main:app`). The farm list comes from `GET /v1/farms`. You can add a farm on a data site from the farm list, run the model on it (`POST /v1/farms/{id}/runs`, a background job with stages), and plan a week from any date in its season.
 
 URL parameters make views reproducible:
+- `farm`: a farm id from the farm list (for example `hafizabad-demo`), and `date`: its issue date;
 - `tab`: `overview`, `week`, `season`, `compare` or `accuracy`;
 - `lang=ur`;
 - `energy`: `grid` or `solar`;

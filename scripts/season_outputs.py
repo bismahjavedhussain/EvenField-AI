@@ -18,95 +18,15 @@ import numpy as np
 
 from evenfield.core.config import PROJECT_ROOT
 from evenfield.decision.capacity import pump_rates
+from evenfield.decision.season_summary import ACRE_M2, TOTAL_KEYS, VALUE_KEYS, series, value_vs_b2
 from evenfield.registry import Assumptions, Registry, write_sensitivity
 
 SEASON = PROJECT_ROOT / "data" / "v2" / "season"
 RUNS = SEASON / "runs"
-TOTAL_KEYS = {
-    "water_m3": "m3",
-    "pumped_m3": "m3",
-    "pump_hours": "h",
-    "canal_hours": "h",
-    "fuel_l": "L",
-    "energy_kwh": "kWh",
-    "energy_cost_pkr": "PKR",
-    "co2_kg": "kg",
-    "wheat_loss_maunds_per_acre": "maund/acre",
-    "stress_days": "d",
-    "days_all_units_served": "",
-    "deep_percolation_mm": "mm",
-    "irrigation_events": "",
-}
-ACRE_M2 = 4046.8564224  # international acre
-VALUE_KEYS = {
-    "water_m3": "m3",
-    "water_pct": "%",
-    "diesel_l": "L",
-    "energy_pkr": "PKR",
-    "co2_kg": "kg",
-    "wheat_maunds_per_acre": "maund/acre",
-    "wheat_pkr_per_acre": "PKR/acre",
-    "stress_days_avoided": "d",
-    "rupees_per_acre": "PKR/acre",
-    "days_all_units_served_b5": "",
-    "days_all_units_served_b2": "",
-}
 
 
 def load(label: str) -> dict:
     return json.loads((RUNS / f"{label}.json").read_text(encoding="utf-8"))
-
-
-def value_vs_b2(b2: dict, b5: dict, acres: float, price: float) -> dict:
-    wheat = b2["wheat_loss_maunds_per_acre"] - b5["wheat_loss_maunds_per_acre"]
-    energy = b2["energy_cost_pkr"] - b5["energy_cost_pkr"]
-    return {
-        "water_m3": round(b2["water_m3"] - b5["water_m3"], 1),
-        "water_pct": round(100.0 * (b2["water_m3"] - b5["water_m3"]) / max(b2["water_m3"], 1e-9), 2),
-        "diesel_l": round(b2["fuel_l"] - b5["fuel_l"], 1),
-        "energy_pkr": round(energy, 0),
-        "co2_kg": round(b2["co2_kg"] - b5["co2_kg"], 1),
-        "wheat_maunds_per_acre": round(wheat, 4),
-        "wheat_pkr_per_acre": round(wheat * price, 0),
-        "stress_days_avoided": round(b2["stress_days"] - b5["stress_days"], 3),
-        "rupees_per_acre": round(wheat * price + energy / acres, 0),
-        "days_all_units_served_b5": b5["days_all_units_served"],
-        "days_all_units_served_b2": b2["days_all_units_served"],
-    }
-
-
-def series(day_recs: list[dict], rates, area_m2: float) -> dict:
-    keys = (
-        "date",
-        "dr_mean",
-        "raw_mean",
-        "taw_mean",
-        "share_stressed",
-        "rain_mm",
-        "et0_mm",
-        "water_m3",
-        "pump_hours",
-        "loss_maunds_per_acre",
-        "unit_gross_mm",
-        "units_stressed",
-        "deep_percolation_mm",
-    )
-    out = {k: [d[k] for d in day_recs] for k in keys}
-    out["band_lo"] = [None if d["band"] is None else round(d["band"][0], 1) for d in day_recs]
-    out["band_hi"] = [None if d["band"] is None else round(d["band"][1], 1) for d in day_recs]
-    hours = np.cumsum(out["pump_hours"])
-    out["cum_water_m3"] = np.round(np.cumsum(out["water_m3"]), 1).tolist()
-    out["cum_pump_hours"] = np.round(hours, 1).tolist()
-    out["cum_diesel_l"] = np.round(hours * rates.fuel_l_per_h, 1).tolist()
-    out["cum_pkr"] = np.round(hours * rates.cost_pkr_per_h, 0).tolist()
-    out["cum_co2_kg"] = np.round(hours * rates.co2_kg_per_h, 1).tolist()
-    out["cum_stress_days"] = np.round(np.cumsum(out["share_stressed"]), 3).tolist()
-    out["cum_loss_maunds_per_acre"] = np.round(np.cumsum(out["loss_maunds_per_acre"]), 4).tolist()
-    out["all_units_served"] = [not any(u) for u in out["units_stressed"]]
-    out["irrigation_mm"] = [round(1000.0 * w / area_m2, 1) for w in out["water_m3"]]  # farm-average gross depth
-    for k in ("dr_mean", "raw_mean", "taw_mean", "share_stressed", "rain_mm", "et0_mm", "water_m3"):
-        out[k] = np.round(out[k], 3 if k == "share_stressed" else 1).tolist()
-    return out
 
 
 def main() -> int:
@@ -264,6 +184,8 @@ def main() -> int:
         ("S04", "no Sentinel-2 in December and January"),
         ("S08", "grid supply 8 h a day all season"),
         ("S10", "diesel price +25 %"),
+        ("S11", "a weekly canal turn of 1.5 hours"),
+        ("S12", "a weekly canal turn of 12 hours"),
     ):
         try:
             r = load(sid)
@@ -289,14 +211,19 @@ def main() -> int:
             rec(f"scenario.{sid}.B5.{k}", b5[k], TOTAL_KEYS[k], f"scenario {sid}: B5 {k}")
             rec(f"scenario.{sid}.B2.{k}", b2[k], TOTAL_KEYS[k], f"scenario {sid}: B2 {k}")
 
-    # sensitivity: B5 against B2 at each assumption's low and high end, against a matching base
+    # sensitivity: B5 against B2 at each assumption's low and high end, at the main run's settings, compared with
+    # the main run itself (M04)
     sens = {}
     try:
-        base = load("sens_base")
-        bv = value_vs_b2(base["policies"]["B2"]["totals"], base["policies"]["B5"]["totals"], acres, price)
+        bv = val
         sens["base"] = bv
         for k in ("wheat_maunds_per_acre", "rupees_per_acre", "water_m3"):
-            rec(f"sensitivity.base.{k}", bv[k], VALUE_KEYS[k], f"sensitivity base (every 2nd day, 50 scenarios): {k}")
+            rec(
+                f"sensitivity.base.{k}",
+                bv[k],
+                VALUE_KEYS[k],
+                f"sensitivity base, the main replay (daily, 100 scenarios): {k}",
+            )
         from run_season import SENSITIVITY  # type: ignore
 
         for name, ends in SENSITIVITY.items():
@@ -309,14 +236,11 @@ def main() -> int:
                 v = value_vs_b2(r["policies"]["B2"]["totals"], r["policies"]["B5"]["totals"], acres, price)
                 row[side] = {k: v[k] for k in ("wheat_maunds_per_acre", "rupees_per_acre", "water_m3")}
                 row[f"{side}_value"] = {k: x for k, x in ends[side].items() if not k.startswith("_")}
-                note = (
-                    " (the turn is switched on for this run; the base run has none)" if ends[side].get("_canal") else ""
-                )
                 rec(
                     f"sensitivity.{name}.{side}.setting",
                     ends[side][name],
                     "",
-                    f"sensitivity, the value of {name} in its {side}-end run{note}",
+                    f"sensitivity, the value of {name} in its {side}-end run",
                 )
                 for k in ("wheat_maunds_per_acre", "rupees_per_acre", "water_m3"):
                     rec(
@@ -328,7 +252,7 @@ def main() -> int:
             sens[name] = row
             if "low" in row and "high" in row:
                 payload = {
-                    "metric": "season.b5_vs_b2.rupees_per_acre (every 2nd day, 50 scenarios)",
+                    "metric": "season.b5_vs_b2.rupees_per_acre (daily, 100 scenarios, as the main run)",
                     "base": bv["rupees_per_acre"],
                     "low": row["low"]["rupees_per_acre"],
                     "high": row["high"]["rupees_per_acre"],

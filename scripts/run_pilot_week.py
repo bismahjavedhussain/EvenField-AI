@@ -148,6 +148,7 @@ def main() -> int:
         return 0
     t_start = time.perf_counter()
     a = Assumptions()
+    theta = float(a["unit_stress_area_share"])  # one definition of a stressed unit (M02)
     reg = Registry()
     run_id = f"pilot-week-{time.strftime('%Y%m%dT%H%M%S')}"
     items: list[dict] = []
@@ -288,7 +289,7 @@ def main() -> int:
             fc = fcst.forecast(aoi, PILOT_ID, T0, plan_mm=to_grid(farm, lead_net))
             q = fc.dr_q["prescription"][:, farm.rc[:, 0], farm.rc[:, 1], :]
             coupled = joint.ecc(q, js.physics[f"{vn}:{name}"])
-            summ = ev.summarise(coupled, js.raw, fu.unit_of_patch)
+            summ = ev.summarise(coupled, js.raw, fu.unit_of_patch, theta=theta)
             patch_out[f"{vn}:{name}"] = {
                 "median_dr": np.median(coupled, 0),
                 "patch_p": summ.patch_stress_probability,
@@ -301,7 +302,7 @@ def main() -> int:
             patch_out["B0"] = {
                 "median_dr": np.median(sched_none_coupled, 0),
                 "patch_p": ev.patch_stress_probability(sched_none_coupled, js.raw),
-                "summary": ev.summarise(sched_none_coupled, js.raw, fu.unit_of_patch),
+                "summary": ev.summarise(sched_none_coupled, js.raw, fu.unit_of_patch, theta=theta),
                 "unit_band": unit_band(sched_none_coupled, js, fu),
                 "gross_mm": np.zeros((fu.n_units, sup.n_days)),
             }
@@ -361,7 +362,7 @@ def main() -> int:
             )
             results["meta"] |= {"evpi_pkr": rp - ws_mean, "rp": rp, "ws": ws_mean, "eev": eev, "rp_costs": costs}
             # the farmer's question: lighter irrigation first, or full refills one unit at a time
-            unit_risk = np.asarray(patch_out["B0"]["summary"].unit_average_stressed).max(0)
+            unit_risk = np.asarray(patch_out["B0"]["summary"].unit_stressed).max(0)
             urgency = list(np.argsort(-unit_risk))
             gmin, dmax = float(a["min_gross_mm_per_irrigation"]), float(a["max_gross_mm_per_day"])
             light = pol.sequential_schedule(
@@ -412,7 +413,7 @@ def main() -> int:
         summ = patch_out[plan_key]["summary"]
         for li in range(7):
             for u, uid in enumerate(fu.unit_ids):
-                for nm in ("unit_average_stressed", "any_patch_stressed"):
+                for nm in ("unit_stressed", "unit_average_stressed", "any_patch_stressed"):
                     v = float(getattr(summ, nm)[li, u])
                     key = f"pilot.prob.{label}.{nm}.{uid}.d{li + 1}"
                     rec(key, round(v, 4), "", PROBABILITY_NAMES[nm]["en"] + f" ({label}, {uid}, day {li + 1})")
@@ -478,6 +479,7 @@ def main() -> int:
         )
         # identity checks recorded alongside (they hold by construction)
         assert np.all(summ.any_patch_stressed >= summ.unit_average_stressed - 1e-12)
+        assert np.all(summ.any_patch_stressed >= summ.unit_stressed - 1e-12)
         assert np.allclose(summ.share_of_field_stressed, summ.patch_stress_probability.mean(1))
     results["probabilities"] = probs
     results["water_balance"] = {

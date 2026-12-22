@@ -1,0 +1,495 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.64109803143118,
+       30.136759922731237
+      ],
+      [
+       73.6443987628905,
+       30.136794050265586
+      ],
+      [
+       73.64443797602532,
+       30.133925089329054
+      ],
+      [
+       73.64113733997388,
+       30.13389096571031
+      ],
+      [
+       73.64109803143118,
+       30.136759922731237
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bahawalnagar-demo",
+    "name": "Bahawalnagar demonstration farm",
+    "name_ur": "بہاولنگر نمائشی فارم",
+    "district": "Bahawalnagar",
+    "district_ur": "بہاولنگر",
+    "province": "Punjab",
+    "site_id": "BAHA-01",
+    "patches": [
+     8,
+     8
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.35704176683925,
+       31.126737703314525
+      ],
+      [
+       73.36373089007805,
+       31.126822850222343
+      ],
+      [
+       73.36378012034363,
+       31.12395469459785
+      ],
+      [
+       73.35709119813959,
+       31.123869557271387
+      ],
+      [
+       73.35704176683925,
+       31.126737703314525
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "faisalabad-demo",
+    "name": "Faisalabad demonstration farm",
+    "name_ur": "فیصل آباد نمائشی فارم",
+    "district": "Faisalabad",
+    "district_ur": "فیصل آباد",
+    "province": "Punjab",
+    "site_id": "FAIS-01",
+    "patches": [
+     8,
+     16
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.73621035599132,
+       32.00537253413642
+      ],
+      [
+       73.73957640354249,
+       32.0054060256172
+      ],
+      [
+       73.73961565263889,
+       32.002537787150814
+      ],
+      [
+       73.73624970983722,
+       32.00250429938011
+      ],
+      [
+       73.73621035599132,
+       32.00537253413642
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "hafizabad-demo",
+    "name": "Hafizabad demonstration farm",
+    "name_ur": "حافظ آباد نمائشی فارم",
+    "district": "Hafizabad",
+    "district_ur": "حافظ آباد",
+    "province": "Punjab",
+    "site_id": "HAFI-01",
+    "patches": [
+     8,
+     8
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.74336433884478,
+       30.784992204136156
+      ],
+      [
+       73.74668713233143,
+       30.7850243701209
+      ],
+      [
+       73.74676176990837,
+       30.779268740585593
+      ],
+      [
+       73.74343917417475,
+       30.77923658191101
+      ],
+      [
+       73.74336433884478,
+       30.784992204136156
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "okara-demo",
+    "name": "Okara demonstration farm",
+    "name_ur": "اوکاڑہ نمائشی فارم",
+    "district": "Okara",
+    "district_ur": "اوکاڑہ",
+    "province": "Punjab",
+    "site_id": "OKAR-02",
+    "patches": [
+     16,
+     8
+    ],
+    "wheat_share": 0.93,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.09115362476352,
+       30.511442314481975
+      ],
+      [
+       73.09446603338961,
+       30.51149080201845
+      ],
+      [
+       73.09452198156959,
+       30.508622792134975
+      ],
+      [
+       73.09120967005494,
+       30.508574310118707
+      ],
+      [
+       73.09115362476352,
+       30.511442314481975
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sahiwal-demo",
+    "name": "Sahiwal demonstration farm",
+    "name_ur": "ساہیوال نمائشی فارم",
+    "district": "Sahiwal",
+    "district_ur": "ساہیوال",
+    "province": "Punjab",
+    "site_id": "SAHI-01",
+    "patches": [
+     8,
+     8
+    ],
+    "wheat_share": 0.875,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.36950382685218,
+       31.797182957779103
+      ],
+      [
+       72.37285957710247,
+       31.797252294324554
+      ],
+      [
+       72.37302233080463,
+       31.79150226132995
+      ],
+      [
+       72.3696667878619,
+       31.791432940237847
+      ],
+      [
+       72.36950382685218,
+       31.797182957779103
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sargodha-demo",
+    "name": "Sargodha demonstration farm",
+    "name_ur": "سرگودھا نمائشی فارم",
+    "district": "Sargodha",
+    "district_ur": "سرگودھا",
+    "province": "Punjab",
+    "site_id": "SARG-01",
+    "patches": [
+     16,
+     8
+    ],
+    "wheat_share": 0.984,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.60282518655445,
+       31.991198418187622
+      ],
+      [
+       74.60619145499679,
+       31.99120890964645
+      ],
+      [
+       74.60620371217215,
+       31.98834003619308
+      ],
+      [
+       74.60283754849725,
+       31.988329545897
+      ],
+      [
+       74.60282518655445,
+       31.991198418187622
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sheikhupura-demo",
+    "name": "Sheikhupura demonstration farm",
+    "name_ur": "شیخوپورہ نمائشی فارم",
+    "district": "Sheikhupura",
+    "district_ur": "شیخوپورہ",
+    "province": "Punjab",
+    "site_id": "SHEI-01",
+    "patches": [
+     8,
+     8
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.79010821855644,
+       30.263844479710947
+      ],
+      [
+       72.7934116596147,
+       30.2639002074558
+      ],
+      [
+       72.79354034531475,
+       30.258147019746808
+      ],
+      [
+       72.79023709652742,
+       30.25809130479086
+      ],
+      [
+       72.79010821855644,
+       30.263844479710947
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "vihari-demo",
+    "name": "Vihari demonstration farm",
+    "name_ur": "وہاڑی نمائشی فارم",
+    "district": "Vihari",
+    "district_ur": "وہاڑی",
+    "province": "Punjab",
+    "site_id": "VIHA-01",
+    "patches": [
+     16,
+     8
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.83296793734303,
+       27.255638955982178
+      ],
+      [
+       67.83617972096472,
+       27.25566569793667
+      ],
+      [
+       67.83620960005494,
+       27.252795303287698
+      ],
+      [
+       67.83299789884475,
+       27.25276856460925
+      ],
+      [
+       67.83296793734303,
+       27.255638955982178
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "qambar-shahdadkot-demo",
+    "name": "Qambar Shahdadkot demonstration farm",
+    "name_ur": "قمبر شہدادکوٹ نمائشی فارم",
+    "district": "Qambar Shahdadkot",
+    "district_ur": "قمبر شہدادکوٹ",
+    "province": "Sindh",
+    "site_id": "QAMB-01",
+    "patches": [
+     8,
+     8
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.52242137240579,
+       26.089554223999343
+      ],
+      [
+       68.52880104703942,
+       26.089575200564575
+      ],
+      [
+       68.52881254697185,
+       26.08670383737123
+      ],
+      [
+       68.52243302802421,
+       26.086682863456385
+      ],
+      [
+       68.52242137240579,
+       26.089554223999343
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sanghar-demo",
+    "name": "Sanghar demonstration farm",
+    "name_ur": "سانگھڑ نمائشی فارم",
+    "district": "Sanghar",
+    "district_ur": "سانگھڑ",
+    "province": "Sindh",
+    "site_id": "SANG-02",
+    "patches": [
+     8,
+     16
+    ],
+    "wheat_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-21",
+    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
+   }
+  }
+ ]
+}

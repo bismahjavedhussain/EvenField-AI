@@ -151,3 +151,8 @@ The stage-specific yield response (D16), a cap on the adjusted depletion fractio
 - The advisory gives hours for a full killa, marks night runs, adds the depth in inches and a stop rule for heavy rain or strong wind, and gives each unit's chance of stress over the week instead of on one day.
 - The simulator check now runs the replay's own daily truth step from its starting state.
 
+
+**D39. Later changes, made on the `farms` branch.** Recorded in [docs/farms/DECISIONS.md](../farms/DECISIONS.md), and every pilot result was re-run after them:
+- One definition of a stressed unit (M02): at least 10 % of its area above its stress line. Stress-days, days with no unit stressed, each unit's chance of stress and served-before-stress all come from it. This supersedes D38's first item, which counted a unit's average.
+- Canal turns are scenarios S11 and S12, not sensitivity ends. Sensitivity runs use the main run's settings and are compared with the main run.
+- The end of the season (M16): once a plan reaches the irrigation cut-off, the days from its last day to maturity are scored like the days inside it, and the terminal value (D26) is zero. Before this, every MILP policy (B4, B5 and the oracle) could enter the cut-off with the soil part-depleted.

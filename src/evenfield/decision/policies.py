@@ -204,6 +204,13 @@ def evaluate_surrogate(prob: ScheduleProblem, g: np.ndarray, x: np.ndarray | Non
                     out[s] += prob.price_wheat * acres[u] * share * prob.w[u, d, s] * max(dd + dev - raw, 0.0)
                 d_prev = dd
             out[s] += prob.terminal_cost * acres[u] * d_prev
+            for k in range(n_k if prob.n_tail else 0):  # after the horizon, to maturity (M16)
+                dev = prob.group_dev[u, k, s] if groups else 0.0
+                raw = prob.group_raw[u, k, n_d - 1, s] if groups else prob.raw[u, n_d - 1, s]
+                share = prob.group_share[u, k] if groups else 1.0
+                for days, mid in zip(prob.tail_days, prob.tail_mid, strict=True):
+                    above = max(d_prev + dev + mid * prob.etc[u, n_d - 1, s] - raw, 0.0)
+                    out[s] += prob.price_wheat * acres[u] * share * prob.w[u, n_d - 1, s] * days * above
     if x is not None:
         sup = prob.supply
         out += float((x * (sup.rates.cost_pkr_per_h + prob.groundwater_price * sup.pump_m3h)[None]).sum())
@@ -272,6 +279,26 @@ def candidate_plans(
     return out
 
 
+def tail_loss_pkr(
+    js: JointSamples, key: str, farm, a: Assumptions, etc_season: float, tail_days: np.ndarray, tail_mid: np.ndarray
+) -> float:
+    """Expected wheat value lost after the horizon, to maturity, from the simulated depletion left by plan ``key``:
+    per patch, depletion grows by the last day's crop ET with no rain, against the last day's stress line (M16)."""
+    if not len(tail_days):
+        return 0.0
+    end = js.physics[key][:, -1, :]  # (S, P) depletion at the end of the plan
+    etc, raw, taw = js.etp["none"][:, -1, :], js.raw[:, -1, :], js.taw[:, -1, :]
+    w = (
+        float(a["ky_wheat_seasonal"])
+        * float(a["expected_yield_maunds_per_acre"])
+        * etc
+        / (etc_season * np.maximum(taw - raw, 1.0))
+    )
+    above = sum(days * np.maximum(end + mid * etc - raw, 0.0) for days, mid in zip(tail_days, tail_mid, strict=True))
+    patch_acres = farm.patch_areas_m2() / 4046.8564224
+    return float(float(a["wheat_price_pkr_per_maund"]) * (w * above * patch_acres[None, :]).sum(1).mean())
+
+
 def select_plan(
     candidates: dict[str, Schedule],
     js_opt: JointSamples,
@@ -282,20 +309,24 @@ def select_plan(
     etc_season: float,
     de0: np.ndarray,
     terminal_cost: float,
+    tail: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> tuple[str, Schedule, dict[str, float]]:
     """Score each candidate with the full simulator on the optimiser's samples; the lowest expected cost wins.
 
     Cost (PKR) = wheat loss at the procurement price + energy (+ water price) + switching + terminal value of
-    the depletion left at the end of the horizon.
+    the depletion left at the end of the horizon + after the irrigation cut-off, the wheat lost from the end of the
+    horizon to maturity (``tail``: block days and midpoints, M16).
     """
     from evenfield.decision import accounting as acc_mod
 
     price = float(a["wheat_price_pkr_per_maund"])
     acres = farm.patch_areas_m2().sum() / 4046.8564224
+    tail_days, tail_mid = tail if tail is not None else (np.zeros(0), np.zeros(0))
     costs = {}
     for name, sc in candidates.items():
         key = f"cand:{name}"
         r = acc_mod.score(key, sc, supply, fu, farm, js_opt, a, etc_season, de0)
+        after = tail_loss_pkr(js_opt, key, farm, a, etc_season, tail_days, tail_mid)
         starts = np.maximum(np.diff(np.concatenate([np.zeros((sc.x.shape[0], 1)), sc.x], 1), axis=1), 0).sum()
         water_price = float(a["groundwater_price_pkr_per_m3"]) * float((sc.x * supply.pump_m3h[None]).sum())
         costs[name] = (
@@ -304,6 +335,7 @@ def select_plan(
             + water_price
             + float(a["switch_cost_pkr"]) * float(starts)
             + terminal_cost * acres * r["end_depletion_mm"]
+            + after
         )
         for store in (js_opt.physics, js_opt.etc, js_opt.etp, js_opt.deep_percolation, js_opt.dp_day0):
             store.pop(key, None)
@@ -329,7 +361,8 @@ def b5_evenfield(
     js_opt = subset_samples(js, s_opt)
     prob = schedule_problem(js_opt, np.arange(len(s_opt)), fu, supply, a, etc_season, maturity=maturity)
     cands = candidate_plans(js_opt, prob, fu, supply, a, etc_season, maturity, include_no_terminal)
-    best, chosen, costs = select_plan(cands, js_opt, farm, fu, supply, a, etc_season, de0, prob.terminal_cost)
+    tail = (prob.tail_days, prob.tail_mid) if prob.n_tail else None
+    best, chosen, costs = select_plan(cands, js_opt, farm, fu, supply, a, etc_season, de0, prob.terminal_cost, tail)
     return (
         chosen,
         prob,

@@ -236,6 +236,12 @@ def run_replay(
     )
     ky, ym = float(a["ky_wheat_seasonal"]), float(a["expected_yield_maunds_per_acre"])
     patch_area = farm.patch_areas_m2()
+    # one definition of "stressed" (M02): a unit is stressed on a day when at least this share of its area is above
+    # its stress line; stress-days and days with no unit stressed both come from that flag
+    theta = float(a["unit_stress_area_share"])
+    unit_masks = [fu.unit_of_patch == u for u in range(fu.n_units)]
+    unit_patch_area = np.array([patch_area[m].sum() for m in unit_masks])
+    unit_area_share = unit_patch_area / patch_area.sum()
     planner_farm = replace(farm, inp=planner_inp)
     chosen: dict[str, str] = {}
     t_run = time.perf_counter()
@@ -344,15 +350,19 @@ def run_replay(
                 out = truth_step(inp, t + 1 + k, st, net[k])
                 crop = (day + pd.Timedelta(days=1 + k)) >= emergence  # no crop to stress before emergence
                 deficit = (out["etp"] - out["etc"]) * crop
-                unit_dr = np.array([st.dr[fu.unit_of_patch == u].mean() for u in range(fu.n_units)])
-                unit_raw = np.array([out["raw"][fu.unit_of_patch == u].mean() for u in range(fu.n_units)])
+                over = patch_area * (st.dr > out["raw"])
+                unit_share = np.array([over[m].sum() for m in unit_masks]) / unit_patch_area * crop
+                flags = unit_share >= theta
                 rec = {
                     "date": str((day + pd.Timedelta(days=1 + k)).date()),
                     "dr_mean": float((st.dr * patch_area).sum() / patch_area.sum()),
                     "raw_mean": float((out["raw"] * patch_area).sum() / patch_area.sum()),
                     "taw_mean": float((out["taw"] * patch_area).sum() / patch_area.sum()),
-                    "share_stressed": float((patch_area * (st.dr > out["raw"])).sum() / patch_area.sum()) * crop,
-                    "units_stressed": [bool(x) and crop for x in unit_dr > unit_raw],
+                    "share_stressed": float(over.sum() / patch_area.sum()) * crop,  # patch share (diagnostic)
+                    "unit_share_stressed": unit_share.round(3).tolist(),
+                    "units_stressed": [bool(x) for x in flags],
+                    # this day's stress-days: the area above its stress line, counted in stressed units only
+                    "stress_area": float((unit_area_share * unit_share * flags).sum()),
                     "loss_maunds_per_acre": float(
                         ky * ym * (deficit * patch_area).sum() / patch_area.sum() / etc_season
                     ),
@@ -395,8 +405,9 @@ def totals(st: PolicyState, supply_rates, fu: FarmUnits) -> dict:
         "energy_cost_pkr": cost,
         "co2_kg": co2,
         "wheat_loss_maunds_per_acre": round(sum(x["loss_maunds_per_acre"] for x in d), 4),
-        "stress_days": round(sum(x["share_stressed"] for x in d), 3),
+        "stress_days": round(sum(x["stress_area"] for x in d), 3),
         "days_all_units_served": round(float(np.mean(n_units_days)), 4),
+        "patch_stress_days": round(sum(x["share_stressed"] for x in d), 3),
         "deep_percolation_mm": round(sum(x["deep_percolation_mm"] for x in d), 1),
         "irrigation_events": int(sum(1 for x in d if x["water_m3"] > 0)),
         "n_days": len(d),

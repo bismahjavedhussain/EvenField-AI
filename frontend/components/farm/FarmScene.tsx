@@ -178,6 +178,8 @@ function useFeatheredScene(snap: SnapshotV2): string | null {
     if (!imagery) return;
     let alive = true;
     const img = new Image();
+    // live mode serves the scene from the API's origin: request it with CORS so the canvas can read its pixels
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       if (!alive) return;
       const up = Math.max(1, Math.min(4, Math.floor(1024 / Math.max(img.width, img.height))));

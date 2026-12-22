@@ -52,13 +52,14 @@ SENSITIVITY = {
     "application_efficiency": "Storage efficiency",
     "within_unit_correlation": "Within-unit correlation",
     "expected_yield_maunds_per_acre": "Expected yield (maunds/acre)",
-    "canal_turn_hours": "Canal turn (hours a week)",
     "groundwater_price_pkr_per_m3": "Groundwater price (Rs/m³)",
-}
+}  # the canal turn is a scenario (S11, S12), not a sensitivity end (docs/farms/DECISIONS.md M03)
 SCENARIOS = {
     "S04": "No Sentinel-2 in December and January",
     "S08": "Grid supply 8 hours a day all season",
     "S10": "Diesel price up 25 %",
+    "S11": "A weekly canal turn of 1.5 hours",
+    "S12": "A weekly canal turn of 12 hours",
 }
 
 

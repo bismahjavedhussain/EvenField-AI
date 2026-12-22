@@ -22,6 +22,7 @@ Steps for a field polygon:
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -146,8 +147,13 @@ class FieldForecaster:
         work_dir: Path = PROJECT_ROOT / "data" / "phase4" / "fields",
         conformal: dict[str, Any] | None = None,
         device: str | None = None,
+        store_cfg_fn: Callable[[str], StoreConfig] | None = None,
     ) -> None:
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        # where a field's site cube and tensors live: by default its own folder under work_dir; a farm drawn inside
+        # one of the Phase 2 sites reads that site's cube and tensors instead (evenfield.farms)
+        self.store_cfg_fn = store_cfg_fn
+        self._data: dict[str, Phase3Data] = {}  # loaded field records, reused across issue days and plans
         paths = (
             default_checkpoints()
             if checkpoint is None
@@ -170,6 +176,8 @@ class FieldForecaster:
 
     # ------------------------------------------------------------------ preparation
     def store_cfg(self, field_id: str) -> StoreConfig:
+        if self.store_cfg_fn is not None:
+            return self.store_cfg_fn(field_id)
         return field_store_cfg(self.work_dir, field_id)
 
     def prepare(self, aoi: FieldAOI, field_id: str, district: str, province: str) -> Path:
@@ -205,7 +213,9 @@ class FieldForecaster:
     ) -> FieldForecast:
         """Forecasts for issue date ``t0``. ``plan_mm`` (7, 32, 32) is the per-patch irrigation of the prescription."""
         cfg = self.store_cfg(field_id)
-        data = Phase3Data(cfg, device=str(self.device), sites=[field_id])
+        data = self._data.get(field_id)
+        if data is None:
+            data = self._data[field_id] = Phase3Data(cfg, device=str(self.device), sites=[field_id])
         data.normalizer = self.normalizer
         day = (pd.Timestamp(t0) - EPOCH).days
         rows = np.where(data.anchor_day <= day)[0]

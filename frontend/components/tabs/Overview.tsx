@@ -6,7 +6,7 @@
 import { scaleLinear } from "d3-scale";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { area, line } from "d3-shape";
-import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, spread, ticks3, useBox } from "../charts/kit";
+import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, monthTicks, spread, ticks3, useBox } from "../charts/kit";
 import { FarmSlot } from "../farm/FarmStage";
 import { Stat } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
@@ -32,15 +32,24 @@ export default function Overview() {
   const d = snap.derived;
   const b2 = d.vs.B2;
   const plan = snap.plans[variant] ?? snap.plans.diesel;
+  // the headline follows this farm's own results: never a negative number, always the comparison named
+  const wPct = b2.water_saved_pct.value;
+  const yPts = b2.yield_secured_points.value;
+  const valuePa = b2.value_pkr_per_acre.value;
+  const heroKey = wPct >= 1 ? "hero" : yPts >= 0.1 ? "hero_yield" : valuePa > 0 ? "hero_value" : "hero_even";
+  const more = (v: number) => v < 0;
+  const notDiesel = Boolean(snap.farm.energy && snap.farm.energy !== "diesel");
   const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
   const ym = assumption(assumptions, "expected_yield_maunds_per_acre");
   return (
     <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 [@media(max-height:820px)]:gap-y-6">
       <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2">
         <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
-          {fill(tpl("hero", lang), {
+          {fill(tpl(heroKey, lang), {
             season: localName(snap.farm.season, lang),
-            pct: <span dir="ltr">{fmt.pctOf(b2.water_saved_pct.value)}</span>,
+            pct: <span dir="ltr">{fmt.pctOf(Math.abs(wPct))}</span>,
+            points: <span dir="ltr">{fmt.one(yPts)}</span>,
+            value: <span dir="ltr">{fmt.pkr(valuePa)}</span>,
             flooding: (
               <Term label={t("more_about", lang, { term: t("flooding", lang) })} about={t("flooding_about", lang)}>
                 {t("flooding", lang)}
@@ -65,10 +74,38 @@ export default function Overview() {
       <FarmSlot tab="overview" className="col-span-6 min-h-0" />
 
       <div className="col-span-12 grid grid-cols-4 gap-6 border-t border-hairline pt-6">
-        <Stat size="numeral" number={fmt.int(b2.water_saved_m3.value)} unit="m³" label={t("water_saved", lang)} note={t("vs_water", lang)} urdu={ur} />
-        <Stat size="numeral" number={fmt.pkr(b2.energy_saved_pkr.value)} label={t("diesel_saved", lang)} note={t("vs_diesel", lang, { litres: fmt.int(b2.diesel_saved_l.value) })} urdu={ur} />
-        <Stat size="numeral" number={fmt.int(b2.co2_avoided_kg.value)} unit="kg" label={t("co2_avoided", lang)} note={t("vs_co2", lang)} urdu={ur} />
-        <Stat size="numeral" number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("vs_yield", lang, { v: fmt.pct(d.yield_secured.F.value, 1) })} urdu={ur} />
+        <Stat
+          size="numeral"
+          number={fmt.int(Math.abs(b2.water_saved_m3.value))}
+          unit="m³"
+          label={t(more(b2.water_saved_m3.value) ? "water_more" : "water_saved", lang)}
+          note={t("vs_water", lang)}
+          urdu={ur}
+        />
+        <Stat
+          size="numeral"
+          number={fmt.pkr(Math.abs(b2.energy_saved_pkr.value))}
+          label={t(more(b2.energy_saved_pkr.value) ? "energy_more" : notDiesel ? "energy_saved" : "diesel_saved", lang)}
+          note={notDiesel ? t("vs_water", lang) : t("vs_diesel", lang, { litres: fmt.int(Math.abs(b2.diesel_saved_l.value)) })}
+          urdu={ur}
+        />
+        <Stat
+          size="numeral"
+          number={fmt.int(Math.abs(b2.co2_avoided_kg.value))}
+          unit="kg"
+          label={t(more(b2.co2_avoided_kg.value) ? "co2_more" : "co2_avoided", lang)}
+          note={t(more(b2.co2_avoided_kg.value) ? "vs_co2_more" : notDiesel ? "vs_water" : "vs_co2", lang)}
+          urdu={ur}
+        />
+        {/* the farm's radar-detected season is a comparison only where it was reviewed (the pilot, D36); elsewhere
+            radar can miss waterings and the comparison would overstate (docs/farms/DECISIONS.md, M17) */}
+        <Stat
+          size="numeral"
+          number={fmt.pct(d.yield_secured.B5.value, 1)}
+          label={t("yield_secured", lang)}
+          note={snap.farm.kind === "pilot" || !snap.farm.kind ? t("vs_yield", lang, { v: fmt.pct(d.yield_secured.F.value, 1) }) : t("vs_yield_flooding", lang, { v: fmt.pct(d.yield_secured.B2.value, 1) })}
+          urdu={ur}
+        />
       </div>
 
       <div className="col-span-8 min-h-0">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
@@ -99,7 +136,7 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
   const yb = y(b.cum_water_m3[n - 1]);
   // two-line end labels (name, then amount), kept apart
   const ends = spread([ya - 8, yb - 8], 38, m.t - 6, h - m.b - 30);
-  const months = b.date.flatMap((d, i) => (i === 0 || d.slice(5, 7) !== b.date[i - 1].slice(5, 7) ? [{ i, m: d.slice(0, 7) }] : []));
+  const months = monthTicks(b.date, x);
   const ex = x(n - 1);
   const title = t("water_through", lang);
   return (
@@ -131,8 +168,9 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
             <line x1={ex + 8} x2={ex + 8} y1={ya} y2={yb} stroke={CSSV.water} strokeWidth={1.5} />
             <line x1={ex + 4} x2={ex + 12} y1={ya} y2={ya} stroke={CSSV.water} strokeWidth={1.5} />
             <line x1={ex + 4} x2={ex + 12} y1={yb} y2={yb} stroke={CSSV.water} strokeWidth={1.5} />
-            <Label x={ex - 10} y={(ya + yb) / 2 + 5} anchor="end" tone="ink" weight={600} size="label">
-              {t("saved_amount", lang, { v: fmt.m3(saved) })}
+            {/* between the curves when there is room; above the upper curve (where nothing is drawn: both only rise) when not */}
+            <Label x={ex - 10} y={Math.abs(yb - ya) < 30 ? Math.min(ya, yb) - 8 : (ya + yb) / 2 + 5} anchor="end" tone="ink" weight={600} size="label">
+              {t(saved >= 0 ? "saved_amount" : "more_amount", lang, { v: fmt.m3(Math.abs(saved)) })}
             </Label>
             <Label x={ex + 20} y={ends[0] + 4}>{t("flooding_title", lang)}</Label>
             <Label x={ex + 20} y={ends[0] + 21} tone="ink" size="label">
@@ -170,17 +208,18 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
 function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
   const d = snap.derived;
   const v = d.vs.B2.value_pkr_per_acre.value;
-  const lo = d.value_per_acre.range.min.value;
-  const hi = d.value_per_acre.range.max.value;
+  const range = d.value_per_acre?.range;
   const ur = lang === "ur";
   return (
     <div className="col-span-4 flex min-h-0 flex-col justify-center">
-      <Stat size="numeral" number={fmt.pkr(v)} label={t("value_per_acre", lang)} note={t("value_ahead", lang)} urdu={ur} />
-      <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>
-        <Term label={t("more_about", lang, { term: t("value_per_acre", lang) })} about={t("value_range_about", lang)}>
-          {t("value_range", lang, { n: d.value_per_acre.range.runs.value, min: fmt.pkr(lo), max: fmt.pkr(hi) })}
-        </Term>
-      </div>
+      <Stat size="numeral" number={fmt.pkr(Math.abs(v))} label={t("value_per_acre", lang)} note={t(v >= 0 ? "value_ahead" : "value_behind", lang)} urdu={ur} />
+      {range && (
+        <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>
+          <Term label={t("more_about", lang, { term: t("value_per_acre", lang) })} about={t("value_range_about", lang)}>
+            {t(range.min.value > 0 ? "value_range" : "value_range_mixed", lang, { n: range.runs.value, min: fmt.pkr(range.min.value), max: fmt.pkr(range.max.value) })}
+          </Term>
+        </div>
+      )}
     </div>
   );
 }

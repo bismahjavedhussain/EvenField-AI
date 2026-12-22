@@ -116,7 +116,17 @@ def create_app(service: FieldService | None = None, whatsapp: WhatsAppClient | N
     # and imagery from here, so the browser needs CORS headers; origins come from EVENFIELD_CORS_ORIGINS
     origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
     if origins:
-        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["*"],
+            expose_headers=["X-Bounds", "X-Date"],
+        )
+    # the farm catalogue: pick a farm, run the model on it, read its dashboard (evenfield.farms)
+    from evenfield.api.farms_api import router as farms_router
+
+    app.include_router(farms_router)
 
     def svc(request: Request) -> FieldService:
         return request.app.state.service

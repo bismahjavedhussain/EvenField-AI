@@ -14,8 +14,8 @@ import { Toggle, Tween } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import Segmented from "../ui/Segmented";
 import { CSSV } from "@/lib/colors";
-import { useData } from "@/lib/data-context";
-import { dayLabel, fmt, hoursSince, timeLabel, weekdayLong, weekdayShort, whenLong } from "@/lib/format";
+import { assumption, useData } from "@/lib/data-context";
+import { dayLabel, fmt, hoursSince, listLabel, timeLabel, weekdayLong, weekdayShort, whenLong } from "@/lib/format";
 import { count, rtl, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 import type { ActionV2, Lang, Variant } from "@/lib/types";
@@ -81,7 +81,7 @@ function DayScrubber() {
 }
 
 function Tonight() {
-  const { snap } = useData();
+  const { snap, assumptions } = useData();
   const { lang, energy, setEnergy, canal, setCanal, variant, setSheet } = useUi();
   const ur = lang === "ur";
   const plan = snap.plans[variant] ?? snap.plans.diesel;
@@ -93,7 +93,10 @@ function Tonight() {
   const tot = plan.totals;
   const onTime = snap.derived.week.units_on_time[variant]?.B5.value ?? 0;
   const nUnits = snap.derived.week.units.value;
-  const late = snap.units.filter((u) => (plan.served_before_stress[u.id] ?? 1) < 0.5);
+  // units not watered before they stress (the one served threshold, M05), in the order the plan starts them
+  const served = assumption(assumptions, "served_threshold") ?? 0.5;
+  const startOf = (id: string) => Date.parse(acts.find((x) => x.unit_id === id)?.start ?? "") || Infinity;
+  const late = snap.units.filter((u) => (plan.served_before_stress[u.id] ?? 1) < served).sort((a, b) => startOf(a.id) - startOf(b.id) || 0);
   const diesel = energy === "diesel";
   return (
     <section className="flex h-full min-h-0 flex-col justify-between gap-6 rounded-panel bg-surface p-6 shadow-float" aria-label={when}>
@@ -117,7 +120,7 @@ function Tonight() {
             </button>
           </div>
           <p className={`mt-6 text-body text-ink ${ur ? "urdu" : ""}`}>
-            <Term label={t("tab_week", lang)} about={t("on_time_about", lang, { hours: fmt.int(snap.plans_usual.diesel.totals.pump_hours?.value ?? 0) })}>
+            <Term label={t("tab_week", lang)} about={t("on_time_about", lang, { hours: fmt.int(snap.plans_usual.diesel.totals.pump_hours?.value ?? 0), share: fmt.pct(assumption(assumptions, "unit_stress_area_share") ?? 0.1, 0) })}>
               {onTime >= nUnits ? t("all_on_time", lang, { n: count(nUnits, lang) }) : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
             </Term>{" "}
             {late.map((u) => {
@@ -126,7 +129,7 @@ function Tonight() {
               const prev = [...new Set(acts.filter((x) => Date.parse(x.start) < Date.parse(a.start)).map((x) => x.unit_id))];
               return (
                 <span key={u.id}>
-                  {t("late_unit", lang, { unit: u.id, when: whenLong(a.start, lang), prev: prev.join(ur ? " اور " : " and ") })}{" "}
+                  {t("late_unit", lang, { unit: u.id, when: whenLong(a.start, lang), prev: listLabel(prev, lang) })}{" "}
                 </span>
               );
             })}
@@ -172,7 +175,7 @@ function ChanceStrip() {
   const [cell, setCell] = useState<{ u: string; d: number; p: number; x: number; y: number } | null>(null);
   const label = planLabel(variant, "B5");
   const get = (u: string, d: number) => {
-    const p = snap.probabilities.find((x) => x.name === "unit_average_stressed" && x.plan === label && x.unit_id === u && x.lead_day === d)?.value;
+    const p = snap.probabilities.find((x) => x.name === "unit_stressed" && x.plan === label && x.unit_id === u && x.lead_day === d)?.value;
     return typeof p === "number" ? p : NaN;
   };
   return (

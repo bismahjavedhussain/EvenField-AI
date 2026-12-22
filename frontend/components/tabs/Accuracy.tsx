@@ -17,6 +17,7 @@ import { useUi } from "@/lib/store";
 const TARGETS = ["ssm", "ndmi", "dr"] as const;
 
 export default function Accuracy() {
+  const { snap } = useData();
   return (
     <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-8">
       <div className="col-span-7 min-h-0">
@@ -25,9 +26,7 @@ export default function Accuracy() {
       <div className="col-span-5 min-h-0">
         <Skill />
       </div>
-      <div className="col-span-7 min-h-0">
-        <ValueAcross />
-      </div>
+      <div className="col-span-7 min-h-0">{snap.sensitivity.length ? <ValueAcross /> : <FarmInputs />}</div>
       <div className="col-span-5 min-h-0">
         <Freshness />
       </div>
@@ -262,6 +261,43 @@ function Freshness() {
       <button type="button" onClick={() => setSheet("results")} className="mt-4 h-9 rounded-pill bg-ink px-4 text-label font-semibold text-page transition-opacity hover:opacity-90">
         <span className={ur ? "urdu leading-none" : ""}>{t("all_results", lang)}</span>
       </button>
+    </section>
+  );
+}
+
+
+/** A farm without assumption runs: what its numbers rest on that is its own (its satellite record, its crop map). */
+function FarmInputs() {
+  const { snap } = useData();
+  const { lang } = useUi();
+  const ur = lang === "ur";
+  const ph = snap.farm.phenology;
+  const rows: [string, string][] = [
+    [t("f_patches", lang), t("f_patches_v", lang, { n: snap.patches.length, acres: fmt.one(snap.farm.acres) })],
+    [t("f_units", lang), String(snap.units.length)],
+    ...(ph
+      ? ([
+          [t("f_emergence", lang), dateLabel(ph.emergence_date, lang)],
+          [t("f_peak", lang), dateLabel(ph.peak_date, lang)],
+          [t("f_maturity", lang), dateLabel(ph.maturity_date, lang)],
+          ...(ph.wheat_share != null ? ([[t("f_wheat", lang), fmt.pct(ph.wheat_share, 0)]] as [string, string][]) : []),
+        ] as [string, string][])
+      : []),
+  ];
+  return (
+    <section className="flex h-full min-h-0 flex-col" aria-label={t("f_title", lang)}>
+      <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("f_title", lang)}</h3>
+      <p className={`mt-2 text-label text-muted ${ur ? "urdu" : ""}`}>{t(ph && !ph.reliable ? "f_lead_fallback" : "f_lead", lang)}</p>
+      <dl className="mt-3 flex flex-col">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between gap-4 border-b border-hairline py-3 last:border-b-0">
+            <dt className={`text-label text-muted ${ur ? "urdu" : ""}`}>{k}</dt>
+            <dd className="text-label font-semibold text-ink tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {ph?.wheat_like === false && <p className={`mt-3 text-label text-ink ${ur ? "urdu" : ""}`}>{t("f_not_wheat", lang)}</p>}
+      {snap.farm.note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t(snap.farm.kind === "demo" ? "f_note_demo" : "f_note_user", lang)}</p>}
     </section>
   );
 }

@@ -38,7 +38,7 @@ from evenfield.decision.simulator import (
     taw_scale_prior,
     tile_patches,
 )
-from evenfield.models.st_fusion_net import QUANTILES
+from evenfield.models.channels import QUANTILES
 
 TAUS = np.asarray(QUANTILES, dtype=float)
 

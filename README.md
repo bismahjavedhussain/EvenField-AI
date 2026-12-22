@@ -309,15 +309,15 @@ v2 turns the forecast into a plan a farmer can follow and measures what it is wo
 - **Joint probabilities.** Weather, soil state and soil properties are sampled together and coupled to the calibrated forecasts by ensemble copula coupling, so every named probability agrees with every other. In the two never-seen districts it beats independent and comonotone coupling on both proper scores.
 - **Killas and irrigation units.** The farm's 48 killas (one-acre canal-colony plots) form four contiguous units of 11.9, 12.9, 10.8 and 8.7 acres.
 - **An hour-by-hour plan.** A MILP (HiGHS) schedules one tube well and the weekly canal turn for diesel, grid and solar wells, and the full FAO-56 simulator picks the plan to issue. The farmer gets killas, hours per killa and clock times, in Urdu or English.
-- **A season replay.** Rabi 2025-26 is replayed for every policy, against both a usual-practice rule and the farmer's own radar-detected irrigation, with three scenarios, six sensitivity runs and repeated sampling seeds. Agronomic rules (a crown-root water, no water in the last two weeks) apply to every planning policy. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
+- **A season replay.** Rabi 2025-26 is replayed for every policy, against both a usual-practice rule and the farmer's own radar-detected irrigation, with five scenarios, sensitivity runs on five assumptions and repeated sampling seeds. Agronomic rules (a crown-root water, no water in the last two weeks) apply to every planning policy. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
 
 **Season result** (pilot farm, diesel well, against usual practice):
 
 | Water saved | Diesel saved | CO₂ avoided | Days with no unit stressed | Wheat protected | Net value |
 |---|---|---|---|---|---|
-| 13,652 m³ (19.9 %) | 281 L (Rs 88,360) | 754 kg | 100 % (usual practice 99 %) | −0.020 maunds/acre | Rs 1,926 per acre |
+| 6,724 m³ (9.8 %) | 139 L (Rs 43,520) | 371 kg | 84 % (usual practice 93 %) | −0.009 maunds/acre | Rs 951 per acre |
 
-Across paired sampling seeds the net value ranges from Rs 1,926 to Rs 2,046 per acre. Against the farmer's observed practice (radar-detected dates), EvenField uses 13,357 m³ more water and protects 4.17 maunds/acre, an upper bound because radar can miss events. Every scenario and both ends of the six assumptions varied are in the paper. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
+Across paired sampling seeds the net value ranges from Rs 870 to Rs 992 per acre. Against the farmer's observed practice (radar-detected dates), EvenField uses 20,285 m³ more water and protects 4.18 maunds/acre, an upper bound because radar can miss events. Every scenario and both ends of the six assumptions varied are in the paper. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
 
 **Run it**
 
@@ -336,6 +336,31 @@ The API serves the same document at `GET /v1/fields/{id}/snapshot?schema=2`; sch
 
 **Restore v1.** v1 is the tag `v1-final` on `main`. To rebuild its command centre, see [docs/RESTORE_V1.md](docs/RESTORE_V1.md).
 <!-- v2:end -->
+
+## Many farms: pick a farm, run the model, read its dashboard
+
+The command centre is not tied to the pilot farm. Pick a farm and an issue date in the top bar, and every tab shows that farm's own results:
+- its patches on the satellite grid;
+- its season, from its own NDVI;
+- its irrigation units, sized to the farm;
+- its season replay against every comparison;
+- its hour-by-hour plan from the chosen date.
+
+<p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm list in the top bar: each farm with its district, size and how many weeks have been planned"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
+
+The static build ships the pilot and ten demonstration farms, one per district in the data. Each is placed where the crop map shows wheat and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). With the EvenField server you can also add a farm on a data site or upload a boundary, then run the model on it from the browser. A background job reports each stage as it runs.
+
+```bash
+python -m evenfield.farms list                        # the farm catalogue and what has been run
+python -m evenfield.farms run hafizabad-demo --date auto           # season replay, and weeks from three dates in its season
+python -m evenfield.farms run hafizabad-demo --date 2026-03-10     # or a week from a date of your choice
+python -m evenfield.farms export                      # dashboard documents into frontend/public/farms
+python -m evenfield.farms report                      # the results table in docs/farms/COVERAGE.md
+uvicorn evenfield.api.main:app                        # live mode: /v1/farms, runs, documents
+cd frontend && NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000 npm run dev
+```
+
+How many farms the system can and should cover, and why, is in [docs/farms/COVERAGE.md](docs/farms/COVERAGE.md). What changed and why, including the five fixes, is in [docs/farms/REPORT.md](docs/farms/REPORT.md); the decisions are in [docs/farms/DECISIONS.md](docs/farms/DECISIONS.md).
 
 ## Repository layout
 

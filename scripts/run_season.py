@@ -5,9 +5,10 @@
    record (no Sentinel-2 in December and January).
 2. **Replays**, run in parallel worker processes (CPU):
    - main: every policy, diesel well, daily re-planning, 100 scenarios;
-   - S04 (no Sentinel-2 in Dec-Jan), S08 (grid, 8 h a day) and S10 (diesel price +25 %): B2 and B5, as main;
-   - sensitivity: B2 and B5 at each assumption's low and high end, plus a matching base, every second day
-     with 50 scenarios (docs/v2/DECISIONS.md).
+   - S04 (no Sentinel-2 in Dec-Jan), S08 (grid, 8 h a day), S10 (diesel price +25 %), and S11 and S12 (a weekly
+     canal turn of 1.5 h and of 12 h; docs/farms/DECISIONS.md, M03): B2 and B5, as main;
+   - sensitivity: B2 and B5 at each assumption's low and high end, at the main run's settings (daily re-planning,
+     100 scenarios), compared with the main run itself (M04).
 3. **Outputs**: ``data/v2/season/{series,patches,totals}.json`` and the registry keys ``season.*``,
    ``scenario.*`` and ``sensitivity.*``. Sensitivity results are written back into ``configs/assumptions.yaml``.
 """
@@ -35,10 +36,6 @@ SENSITIVITY = {
     "expected_yield_maunds_per_acre": {
         "low": {"expected_yield_maunds_per_acre": 33.9},
         "high": {"expected_yield_maunds_per_acre": 45.0},
-    },
-    "canal_turn_hours": {
-        "low": {"canal_turn_hours": 1.5, "_canal": True},
-        "high": {"canal_turn_hours": 12.0, "_canal": True},
     },
     "groundwater_price_pkr_per_m3": {
         "low": {"groundwater_price_pkr_per_m3": 2.5},
@@ -212,7 +209,6 @@ def main() -> int:
     s04_work, _ = make_s04(farm)
     s04_states = model_states("S04" if not args.smoke else "smoke_S04", s04_work, start, end)
     n_main = 20 if args.smoke else 100
-    n_sens = 10 if args.smoke else 50
     common = {"start": start, "end": end, "maturity": maturity, "states": str(base_states), "energy": "diesel"}
     jobs = [
         {**common, "label": "main_B5", "policies": ["B5"], "cadence": 1, "n_scen": n_main, "record_patches": ["B5"]},
@@ -243,7 +239,25 @@ def main() -> int:
             "n_scen": n_main,
             "overrides": {"diesel_price_pkr_per_l": 314.0 * 1.25},
         },
-        {**common, "label": "sens_base", "policies": ["B2", "B5"], "cadence": 2, "n_scen": n_sens},
+        # the canal turn is a scenario, not a sensitivity end: the main run has none (M03)
+        {
+            **common,
+            "label": "S11",
+            "policies": ["B2", "B5"],
+            "cadence": 1,
+            "n_scen": n_main,
+            "canal": True,
+            "overrides": {"canal_turn_hours": 1.5},
+        },
+        {
+            **common,
+            "label": "S12",
+            "policies": ["B2", "B5"],
+            "cadence": 1,
+            "n_scen": n_main,
+            "canal": True,
+            "overrides": {"canal_turn_hours": 12.0},
+        },
     ]
     # sampling seeds: usual practice alone (cheap) at ten seeds, EvenField at three, paired by seed (common random
     # numbers), to put a range on the season comparison
@@ -276,8 +290,8 @@ def main() -> int:
                     **common,
                     "label": f"sens_{name}_{side}",
                     "policies": ["B2", "B5"],
-                    "cadence": 2,
-                    "n_scen": n_sens,
+                    "cadence": 1,  # the main run's settings (M04)
+                    "n_scen": n_main,
                     "overrides": ov,
                 }
             )
