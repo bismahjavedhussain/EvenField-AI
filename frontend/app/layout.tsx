@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { THEMES } from "@/lib/colors";
+import { THEME_BOOT } from "@/lib/theme-key";
 
 // Apple devices render SF Pro natively (globals.css puts -apple-system before Inter); every other platform gets Inter,
 // self-hosted with its optical-size axis. Noto Nastaliq Urdu covers the Arabic script only (its own Latin letters and
@@ -36,7 +37,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${nastaliq.variable}`}>
+    // data-theme is set by THEME_BOOT before React hydrates, so <html> may differ from the prerendered page
+    <html lang="en" className={`${inter.variable} ${nastaliq.variable}`} suppressHydrationWarning>
+      <head>
+        {/* the viewer's theme choice, applied before the first paint (lib/theme-key.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -51,3 +51,4 @@ current_step: complete; draft pull request #3 awaits the owner's review (not to 
   - a number and its unit symbol (%, Rs, m³, kg, mm) are joined by a no-break space, so no line ends on "4" with "%" on the next (Sanghar's headline)
   - the README's farms section claimed a boundary could be uploaded from the browser; only the API and `python -m evenfield.farms add` take one
 - [x] Screenshots again (117 captures, all ten farms) and the full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 895 s; pushed to pull request #3
+- [x] A light/dark switch in the top bar, at the owner's request (M19): it follows the system until the viewer picks a theme, and the browser remembers it. 118 screenshots (a new state clicks the switch) and the full gate (all ten steps, pytest 187 passed, 949 s) pass; pushed to pull request #3

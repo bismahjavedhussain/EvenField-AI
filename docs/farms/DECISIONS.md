@@ -89,3 +89,10 @@ The pilot week's further analyses (the other policies, the value of information,
   - *Leader:* where no position does, the label takes the nearest open one and a thin leader runs to its point.
   - *Arrangement:* EvenField's label is tried at its six best positions; for each, the others are placed (those with the least room first) and re-placed until none moves, and the arrangement with the lowest total cost is drawn.
 - *Effect:* checked on the pilot at three sizes, in English and Urdu, light and dark, and on all ten demonstration farms. Leaders appear only in the tightest clusters (Hafizabad, Okara, Sahiwal, Sanghar, Sheikhupura).
+
+**M19. A light/dark switch in the top bar.**
+- *Request:* the owner asked for a switch. Until now the interface followed the system setting only (DESIGN.md).
+- *Rule:* the page follows the system setting until the viewer picks a theme with the switch beside the language switch. It shows the theme it leads to: a moon in light, a sun in dark.
+  - *Where the choice lives:* `data-theme` on `<html>`, remembered in the browser's local storage. A small script in `<head>` applies it before the first paint, so the page never flashes the other theme.
+  - *What follows it:* the CSS tokens (the dark values appear twice in `globals.css`, for the system setting and for the switch, and `npm run lint` checks both against `lib/colors.ts`) and the 3D farm, through `useTheme()` in `lib/theme.ts`.
+- *Checks:* a screenshot state clicks the switch in a light browser and shows the page and the farm in dark. Every capture carries the switch, in English and Urdu, at three sizes.

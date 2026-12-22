@@ -24,7 +24,7 @@ Colour means one of two things: water the farm keeps, or wheat at risk of drying
 
 ## Colour
 
-Light is the default. Dark follows the system setting and has its own values, each chosen for contrast on its own surfaces rather than inverted.
+Light is the default. Dark follows the system setting until the viewer picks a theme with the switch in the top bar; the choice is remembered in that browser (`data-theme` on `<html>`, `lib/theme.ts`). Dark has its own values, each chosen for contrast on its own surfaces rather than inverted. They appear twice in `globals.css`, for the system setting and for the switch, and `npm run lint` checks both against `lib/colors.ts`.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
@@ -89,7 +89,7 @@ On short screens (under 820 px tall, such as 1366 × 768) the large roles step d
 ## Components
 
 All in `frontend/components/`:
-- **Shell:** `TopBar` (wordmark, farm popover, tab bar, freshness popover, language) and `App` (tabs, playback, arrow keys, the farm's shared stage).
+- **Shell:** `TopBar` (wordmark, farm popover, tab bar, freshness popover, language, theme switch) and `App` (tabs, playback, arrow keys, the farm's shared stage).
 - **Primitives:** `ui/Segmented` (the tab bar and every segmented control; arrow keys move between options), `ui/Bits` (`Stat`, `Tween`, `Toggle`), `ui/Overlay` (`Popover`, `Sheet`, `Term`).
 - **Explanations:** a term with an explanation behind it has a dotted underline (`Term`) and opens a popover. There is never an ⓘ icon.
 
@@ -154,6 +154,6 @@ In `frontend/`:
 1. `npm run lint`: design rules, and token parity between the CSS and the JavaScript mirrors.
 2. `npm run typecheck`.
 3. `npm run build`.
-4. `npm run shots`: every tab at 1440 × 900, 1920 × 1080 and 1366 × 768, in English and Urdu, light and dark, plus four interaction states. Look at the captures: the script also fails on a blank 3D canvas or a console error.
+4. `npm run shots`: every tab at 1440 × 900, 1920 × 1080 and 1366 × 768, in English and Urdu, light and dark, plus seven interaction states (the theme switch among them) and, with `--farms`, demonstration farms on every tab. Look at the captures: the script also fails on a blank 3D canvas or a console error.
 
 Then, from the repository root, `python scripts/run_gate.py --frontend`. It runs the snapshot consistency test, which checks every displayed number against the results registry.

@@ -9,7 +9,7 @@ EvenField used to run its v2 pipeline for one pilot farm and one issue date. Now
 
 With the EvenField server, a user can also add a farm and run the model on it from the browser. The same work fixes the five backend inconsistencies found in the results review ([RESULTS_REVIEW.md](../ui/RESULTS_REVIEW.md), Part 3, items 1–3, 5 and 6; item 4, negative headline figures, was handled in the interface). It also answers how many farms the system can and should cover ([COVERAGE.md](COVERAGE.md)).
 
-The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M18, in [DECISIONS.md](DECISIONS.md).
+The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M19, in [DECISIONS.md](DECISIONS.md).
 
 | Pick a farm | Its own dashboard |
 |---|---|

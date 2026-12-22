@@ -177,6 +177,8 @@ function plan() {
     state("season_playing", "/?tab=season", [{ click: "[data-shot=play-season]" }, { wait: 2600 }]),
     state("farm_list_open", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
     state("date_picker_open", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
+    // the theme switch in a light browser: the page and the 3D farm should both turn dark
+    state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
   );
   return ONLY ? shots.filter((s) => s.name.includes(ONLY)) : shots;
 }

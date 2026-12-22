@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
-/* EvenField design tokens (docs/ui/DESIGN_PLAN.md). Light is the default; dark follows the system setting.
-   WebGL and the chart PNG export need literal values, so lib/colors.ts and lib/motion.ts mirror these;
-   `npm run lint` checks that they agree. */
+/* EvenField design tokens (docs/ui/DESIGN_PLAN.md). Light is the default; dark follows the system setting, unless the
+   viewer picks a theme with the switch in the top bar (data-theme on <html>, lib/theme.ts). WebGL and the chart PNG
+   export need literal values, so lib/colors.ts and lib/motion.ts mirror these; `npm run lint` checks that they agree,
+   both dark blocks included. */
 :root {
   color-scheme: light dark;
   --page: #f5f4f1;
@@ -35,8 +36,9 @@
   --ease-in-out-x: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* dark when the system is dark, unless the viewer chose light */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --page: #141411;
     --surface: #1f1e1b;
     --fill: #2a2926;
@@ -52,6 +54,30 @@
     --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.55);
     --shadow-sheet: 0 24px 72px -16px rgb(0 0 0 / 0.7);
   }
+}
+
+/* dark when the viewer chose it, whatever the system setting (the same values as above) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141411;
+  --surface: #1f1e1b;
+  --fill: #2a2926;
+  --hairline: #373734;
+  --ink: #f1f0ed;
+  --muted: #a7a6a2;
+  --water: #50a0ee;
+  --neutral: #76746f;
+  --gold: #d7ae52;
+  --canal: #5cb4a1;
+  --irrigating: #46a6ef;
+  --scrim: rgb(0 0 0 / 0.5);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.55);
+  --shadow-sheet: 0 24px 72px -16px rgb(0 0 0 / 0.7);
+}
+
+/* the browser's own controls (scrollbars, select lists) follow the chosen theme too */
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {

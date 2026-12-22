@@ -1,8 +1,8 @@
 "use client";
 
 // The top bar: the wordmark, the farm switcher (every farm the model can run on, and adding one), the issue date of
-// the week plan, the tab bar in the centre, a quiet data-freshness indicator, and the language switch.
-import { CalendarDays, ChevronDown, Plus } from "lucide-react";
+// the week plan, the tab bar in the centre, a quiet data-freshness indicator, the language switch and the theme switch.
+import { CalendarDays, ChevronDown, Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Popover } from "./ui/Overlay";
 import Segmented from "./ui/Segmented";
@@ -11,6 +11,7 @@ import { useCatalogue, useOptionalData } from "@/lib/data-context";
 import { dateLabel, fmt, whenLong } from "@/lib/format";
 import { localName, t, type Key } from "@/lib/i18n";
 import { TABS, useUi, type Tab } from "@/lib/store";
+import { chooseTheme, useTheme } from "@/lib/theme";
 import type { Lang } from "@/lib/types";
 
 /** The wordmark's glyph: a killa grid, one killa taking water. */
@@ -68,8 +69,28 @@ export default function TopBar() {
             { value: "ur", label: "اردو", urdu: true },
           ]}
         />
+        <ThemeSwitch lang={lang} />
       </div>
     </header>
+  );
+}
+
+/** Light or dark, beside the language switch: it shows the theme it leads to (a moon in light, a sun in dark), and the
+ * choice is remembered in this browser (lib/theme.ts). Until the viewer picks one, the page follows the system. */
+function ThemeSwitch({ lang }: { lang: Lang }) {
+  const next = useTheme() === "dark" ? "light" : "dark";
+  const label = t(next === "dark" ? "theme_to_dark" : "theme_to_light", lang);
+  return (
+    <button
+      type="button"
+      data-shot="theme-toggle"
+      onClick={() => chooseTheme(next)}
+      aria-label={label}
+      title={label}
+      className="grid size-8 shrink-0 place-items-center rounded-control bg-fill text-ink transition-colors hover:bg-hairline"
+    >
+      {next === "dark" ? <Moon size={16} strokeWidth={2} aria-hidden /> : <Sun size={16} strokeWidth={2} aria-hidden />}
+    </button>
   );
 }
 

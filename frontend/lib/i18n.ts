@@ -11,6 +11,8 @@ const S = {
   tab_accuracy: { en: "Accuracy", ur: "درستگی" },
   tabs_label: { en: "Sections", ur: "حصے" },
   language: { en: "Language", ur: "زبان" },
+  theme_to_dark: { en: "Switch to dark mode", ur: "ڈارک موڈ پر جائیں" },
+  theme_to_light: { en: "Switch to light mode", ur: "لائٹ موڈ پر جائیں" },
   farm_details: { en: "About this farm", ur: "اس فارم کے بارے میں" },
   district: { en: "District", ur: "ضلع" },
   crop: { en: "Crop", ur: "فصل" },

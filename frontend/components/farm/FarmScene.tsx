@@ -18,6 +18,7 @@ import { setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { IRRIGATING, hexToRgb, mixRgb, rampColor } from "@/lib/colors";
 import { assetUrl } from "@/lib/data";
 import { DUR, easeInOut, easeOut } from "@/lib/motion";
+import { useTheme } from "@/lib/theme";
 import type { PatchV2, SnapshotV2 } from "@/lib/types";
 import type { Frame } from "./frames";
 
@@ -50,16 +51,9 @@ function FadedMap({ style, ...props }: BaseMapProps) {
   );
 }
 
-/** Whether the page is in dark mode (it follows the system setting). */
+/** Whether the page is in dark mode: the theme switch's choice, else the system setting (lib/theme.ts). */
 function useDark(): boolean {
-  const [dark, setDark] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => setDark(q.matches);
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, []);
-  return dark;
+  return useTheme() === "dark";
 }
 
 const ViewSlot = MapView as unknown as React.ComponentType<{ id: string; children?: React.ReactNode }>;

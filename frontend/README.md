@@ -49,12 +49,15 @@ URL parameters make views reproducible:
 
 For example: `/?tab=week&lang=ur&energy=solar&day=3`.
 
+The theme is not in the URL. It follows the system setting until the viewer picks light or dark with the switch in the top bar, and the browser remembers the choice (`lib/theme.ts`).
+
 ## Screenshots
 
 `npm run shots` serves `out/` and captures every tab with Playwright's Chromium, using software WebGL:
 - at 1440 × 900, 1920 × 1080 and 1366 × 768;
 - in English and Urdu, light and dark;
-- plus four states: compare in use, the "Tonight" panel in use, the message sheet open, and the season playing.
+- plus seven states: compare in use, the "Tonight" panel in use, the message sheet open, the season playing, the farm list open, the date picker open, and the theme switched to dark in a light browser;
+- with `--farms a-demo,b-demo`, those demonstration farms on every tab.
 
 It writes the captures and a `report.json` to `../outputs/ui/shots/latest/`. It fails if a 3D canvas is blank or the console logs an error. Other modes:
 - `--quick`: 1440 × 900 only, in English;
