@@ -40,7 +40,7 @@ export interface FarmEntry {
   province: string;
   acres: number;
   kind: "pilot" | "demo" | "user";
-  crop?: string; // "wheat" so far; the farm panel filters by it
+  crop?: string; // "wheat", "cotton" or "maize" (configs/crops.yaml); the farm panel filters by it
   note?: string;
   center: [number, number];
   status: string; // "ready" | "season only" | "not run" | "needs data"
@@ -119,7 +119,7 @@ export interface Site {
   truecolor: string;
 }
 export const loadSites = () => getJson<{ sites: Site[] }>(`${API}/v1/sites`).then((d) => d.sites);
-export const addFarm = (body: { name: string; boundary: GeoJSON.Polygon; energy: string; district?: string; province?: string }) =>
+export const addFarm = (body: { name: string; boundary: GeoJSON.Polygon; energy: string; crop: string; district?: string; province?: string }) =>
   post<FarmEntry>(`${API}/v1/farms`, body);
 /** Removes a farm added in live mode, with its local data and results (the pilot and the demonstration farms stay). */
 export const removeFarm = (farmId: string) => getJson<void>(`${API}/v1/farms/${encodeURIComponent(farmId)}`, undefined, { method: "DELETE" });

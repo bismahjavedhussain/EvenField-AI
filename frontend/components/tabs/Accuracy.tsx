@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { ChartFrame, ChartMenu, Label, Tip, TipRow, barRight, useBox } from "../charts/kit";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
+import { cropId, cropWords } from "@/lib/crop";
 import { assumption, useData } from "@/lib/data-context";
 import { dateLabel, fmt, timeLabel } from "@/lib/format";
 import { VARIANT_NAME, localName, rtl, t } from "@/lib/i18n";
@@ -272,22 +273,26 @@ function FarmInputs() {
   const { lang } = useUi();
   const ur = lang === "ur";
   const ph = snap.farm.phenology;
+  const cw = cropWords(snap, lang);
+  const wheat = cropId(snap) === "wheat";
+  const share = ph?.crop_share ?? ph?.wheat_share;
+  const unlike = ph?.crop_like === false || ph?.wheat_like === false;
   const rows: [string, string][] = [
     [t("f_patches", lang), t("f_patches_v", lang, { n: snap.patches.length, acres: fmt.one(snap.farm.acres) })],
     [t("f_units", lang), String(snap.units.length)],
     ...(ph
       ? ([
           [t("f_emergence", lang), dateLabel(ph.emergence_date, lang)],
-          [t("f_peak", lang), dateLabel(ph.peak_date, lang)],
+          [t(wheat ? "f_peak" : "f_peak_green", lang), dateLabel(ph.peak_date, lang)],
           [t("f_maturity", lang), dateLabel(ph.maturity_date, lang)],
-          ...(ph.wheat_share != null ? ([[t("f_wheat", lang), fmt.pct(ph.wheat_share, 0)]] as [string, string][]) : []),
+          ...(share != null ? ([[t("f_wheat", lang, cw), fmt.pct(share, 0)]] as [string, string][]) : []),
         ] as [string, string][])
       : []),
   ];
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={t("f_title", lang)}>
       <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("f_title", lang)}</h3>
-      <p className={`mt-2 text-label text-muted ${ur ? "urdu" : ""}`}>{t(ph && !ph.reliable ? "f_lead_fallback" : "f_lead", lang)}</p>
+      <p className={`mt-2 text-label text-muted ${ur ? "urdu" : ""}`}>{t(ph && !ph.reliable ? (wheat ? "f_lead_fallback" : "f_lead_fallback_crop") : wheat ? "f_lead" : "f_lead_kharif", lang, cw)}</p>
       <dl className="mt-3 flex flex-col">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between gap-4 border-b border-hairline py-3 last:border-b-0">
@@ -296,8 +301,8 @@ function FarmInputs() {
           </div>
         ))}
       </dl>
-      {ph?.wheat_like === false && <p className={`mt-3 rounded-chip bg-badge-warn-bg px-3 py-2 text-label text-badge-warn-text ${ur ? "urdu" : ""}`}>{t("f_not_wheat", lang)}</p>}
-      {snap.farm.note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t(snap.farm.kind === "demo" ? "f_note_demo" : "f_note_user", lang)}</p>}
+      {unlike && <p className={`mt-3 rounded-chip bg-badge-warn-bg px-3 py-2 text-label text-badge-warn-text ${ur ? "urdu" : ""}`}>{t(wheat ? "f_not_wheat" : "f_not_crop", lang, cw)}</p>}
+      {snap.farm.note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t(snap.farm.kind === "demo" ? "f_note_demo" : "f_note_user", lang, cw)}</p>}
     </section>
   );
 }

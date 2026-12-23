@@ -53,3 +53,11 @@ current_step: complete; draft pull request #3 awaits the owner's review (not to 
 - [x] Screenshots again (117 captures, all ten farms) and the full gate: `scripts/run_gate.py --full` passes all ten steps (pytest: 187 passed), in 895 s; pushed to pull request #3
 - [x] A light/dark switch in the top bar, at the owner's request (M19): it follows the system until the viewer picks a theme, and the browser remembers it. 118 screenshots (a new state clicks the switch) and the full gate (all ten steps, pytest 187 passed, 949 s) pass; pushed to pull request #3
 - [x] At the owner's request: a farm's real boundary drawn in the browser (M20); browser runs leave the demo build alone (M20); removing a farm added in live mode (M21); a farm panel with crop and area filters (M22); the owner's palette (M23). Screenshots reviewed by the owner; the full screenshot set (119 captures) and the full gate (all ten steps, pytest 189 passed, 841 s) passed after fixing two problems the gate found: the coverage table listed a farm added locally (M20), and a property test claimed more than the physics guarantees (docs/v2/DECISIONS.md D20); pushed to pull request #3
+- [x] At the owner's request: cotton and autumn maize in Kharif 2025 ([docs/crops](../crops/PLAN.md), C01-C09). The work covered:
+  - crop profiles with sources;
+  - the deployed network retrained on data before May 2025;
+  - four cotton and two maize demonstration farms, each with a season replay and three week plans;
+  - the dashboard worded for each farm's crop and season, in English and Urdu;
+  - a crop choice when adding a farm.
+
+  No crop came out negative against usual practice. Two faults found on the way were fixed: the VIHA-02 UTM zone (C09) and a square farm's inlet corner (M24), and three wheat farms were run again. The screenshots were reviewed: 151 captures with all 16 demonstration farms, and the screens re-taken after three text fixes ("Both units", "in energy and", the Kharif model's line). The full gate passed all ten steps (pytest 197 passed, 806 s).

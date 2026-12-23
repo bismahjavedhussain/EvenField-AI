@@ -48,17 +48,14 @@ def prepare(ctx: FarmContext, progress: Progress = _noop) -> None:
         prepare_field(ctx.aoi(), ctx.data_id, ctx.farm.district, ctx.farm.province, FIELDS_DIR)
     progress("data", f"{ctx.static.n_patch} patches of 40 m on {ctx.data_id}")
     ph = ctx.phenology()
+    crop = ctx.crop.name
     progress(
         "phenology",
-        f"emergence {ph['emergence_date']}, peak {ph['peak_date']}, maturity {ph['maturity_date']}"
-        + ("" if ph["reliable"] else " (no clear wheat signal: the pilot's dates)"),
+        f"{crop}, {ctx.crop.season_name}: emergence {ph['emergence_date']}, peak {ph['peak_date']}, maturity"
+        f" {ph['maturity_date']}" + ("" if ph["reliable"] else f" (no clear {crop} signal: the {crop} default dates)"),
     )
-    if ph.get("wheat_like") is False:
-        progress(
-            "phenology",
-            "the NDVI does not look like wheat this season (no full canopy in February, or a second green-up in"
-            " April): the results assume wheat",
-        )
+    if ph.get("crop_like") is False:
+        progress("phenology", f"the NDVI does not look like {crop} this season: the results assume {crop}")
     fu = ctx.units()
     progress("units", f"{fu.n_units} irrigation units over {len(fu.killa_ids)} killas")
 

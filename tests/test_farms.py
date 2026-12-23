@@ -26,10 +26,10 @@ def test_catalogue_seeds_the_pilot_and_the_demonstration_farms() -> None:
     cat = Catalogue()
     assert PILOT_ID in cat.farms
     farms = demo_farms()
-    assert len({f.district for f in farms}) == len(farms)  # one per district
+    assert len({(f.district, f.crop) for f in farms}) == len(farms)  # one per district and crop
     for f in farms:
         assert f.source["kind"] == "site"
-        assert 20.0 <= f.acres <= 55.0
+        assert 15.0 <= f.acres <= 55.0
 
 
 def test_a_farm_inside_a_site_reads_that_site() -> None:
@@ -41,6 +41,30 @@ def test_a_farm_inside_a_site_reads_that_site() -> None:
         "coordinates": [[[70.0, 25.0], [70.003, 25.0], [70.003, 25.003], [70.0, 25.003], [70.0, 25.0]]],
     }
     assert site_for(far) is None  # outside every site: its data would be downloaded
+
+
+def test_each_site_is_read_in_its_cube_s_own_zone() -> None:
+    """The sites file records each district's UTM zone; VIHA-02, west of 72° E, was built in zone 42, so a farm there
+    landed about 580 km east until the zone came from the site's own centre (docs/crops/DECISIONS.md C09)."""
+    import h5py
+    from shapely.geometry import Point
+
+    from evenfield.core.projection import reproject
+    from evenfield.farms.catalogue import sites
+
+    checked = 0
+    for s in sites():
+        nc = PROJECT_ROOT / "data" / "phase2" / "sites" / f"{s['site_id']}.nc"
+        if not nc.exists():
+            continue
+        with h5py.File(nc, "r") as f:
+            x, y = f["optical"]["x"][:], f["optical"]["y"][:]
+        c = reproject(Point(s["lon"], s["lat"]), 4326, int(s["utm_epsg"]))
+        assert x.min() <= c.x <= x.max() and y.min() <= c.y <= y.max(), s["site_id"]
+        checked += 1
+    if not checked:
+        pytest.skip("no local site cubes")
+    assert next(s for s in sites() if s["site_id"] == "VIHA-02")["utm_epsg"] == 32642
 
 
 def test_farm_ids_are_stable_and_readable() -> None:
@@ -67,6 +91,125 @@ def test_wheat_has_a_february_canopy_and_no_april_regreening() -> None:
     assert is_wheat_like(feb, regreen).tolist() == [True, False, False]
     assert regreen[1] > 0.2 >= regreen[0]
     assert np.isnan(feb[2])
+
+
+def test_crop_profiles_set_their_own_planner_numbers() -> None:
+    """configs/crops.yaml (docs/crops/DECISIONS.md C03, C04): wheat overrides nothing, so its results do not move;
+    cotton and maize set their own Ky, yield, price, calendar and p, each with a range, rationale and source."""
+    from evenfield.decision.plan_inputs import p_range
+    from evenfield.farms.crops import profile, profiles
+    from evenfield.registry import Assumptions
+
+    a = Assumptions()
+    assert set(profiles()) == {"wheat", "cotton", "maize"}
+    assert profile("wheat").assumption_overrides("Punjab") == {}
+    assert p_range(a) == (0.5, 0.6)
+    for name in ("cotton", "maize"):
+        p = profile(name)
+        assert p.start < p.peak_window[0] < p.peak_window[1] <= p.end
+        for province in ("Punjab", "Sindh"):
+            over, notes = p.assumption_overrides(province), p.assumption_notes(province)
+            assert set(over) <= set(a.items_) and set(notes) == set(over)
+            for k, n in notes.items():
+                assert n["source"] and n["rationale"], k
+                if n["range"] is not None:
+                    assert n["range"][0] <= over[k] <= n["range"][1], k
+    cotton = profile("cotton")
+    yields = {pr: cotton.assumption_overrides(pr)["expected_yield_maunds_per_acre"] for pr in ("Punjab", "Sindh")}
+    assert yields["Sindh"] > yields["Punjab"]
+    assert p_range(a.with_overrides(**cotton.assumption_overrides("Punjab"))) == (0.6, 0.7)  # FAO-56: cotton 0.65
+
+
+def test_cotton_and_autumn_maize_have_their_own_ndvi_shapes() -> None:
+    """Cotton is young in May and green in early July; autumn maize is bare in July and harvested by late November
+    (docs/crops/DECISIONS.md C05), on synthetic clear-sky NDVI over Kharif 2025."""
+    import numpy as np
+    import pandas as pd
+
+    from evenfield.farms.crops import crop_like
+
+    dates = pd.date_range("2025-04-01", "2025-11-30", freq="5D")
+    doy = (dates - pd.Timestamp("2025-04-01")).days.to_numpy(float)
+    cotton = 0.15 + 0.67 * np.exp(-(((doy - 183) / 80) ** 2))  # peak about 1 October
+    maize = 0.12 + 0.73 * np.exp(-(((doy - 168) / 30) ** 2))  # sown late July, peak mid-September
+    cloudy = cotton.copy()
+    cloudy[(dates.month == 7)] = np.nan  # no clear scene in July: not confirmed
+    nd = np.stack([cotton, maize, cloudy], axis=1)
+    assert crop_like("cotton", dates, nd).tolist() == [True, False, False]
+    assert crop_like("maize", dates, nd).tolist() == [False, True, False]
+
+
+def test_placing_one_crop_keeps_the_other_crops_farms(tmp_path, monkeypatch) -> None:
+    from evenfield.farms import demo
+
+    def feat(fid: str, crop: str | None = None) -> dict:
+        return {
+            "type": "Feature",
+            "geometry": None,
+            "properties": {"id": fid, "site_id": "S"} | ({"crop": crop} if crop else {}),
+        }
+
+    path = tmp_path / "demo_farms.geojson"
+    path.write_text(
+        json.dumps({"type": "FeatureCollection", "features": [feat("a-demo"), feat("a-cotton-demo", "cotton")]})
+    )
+    monkeypatch.setattr(demo, "DEMO_FARMS", path)
+    monkeypatch.setattr(demo, "place_crop", lambda crop, taken: [feat(f"b-{crop}-demo", crop)])
+    assert demo.main(["--crop", "cotton"]) == 0
+    ids = [f["properties"]["id"] for f in json.loads(path.read_text())["features"]]
+    assert ids == ["a-demo", "b-cotton-demo"]  # the wheat farm kept, the cotton farms replaced
+
+
+def test_a_farm_added_in_live_mode_keeps_its_crop() -> None:
+    from pydantic import ValidationError
+
+    from evenfield.api.farms_api import FarmIn
+
+    g = {"type": "Polygon", "coordinates": [[[73.0, 31.0], [73.003, 31.0], [73.003, 31.003], [73.0, 31.0]]]}
+    assert FarmIn(name="x", boundary=g).crop == "wheat"
+    assert FarmIn(name="x", boundary=g, crop="cotton").crop == "cotton"
+    with pytest.raises(ValidationError):
+        FarmIn(name="x", boundary=g, crop="rice")  # no rice profile
+
+
+def test_cotton_and_maize_demonstration_farms_look_like_their_crop() -> None:
+    import pandas as pd
+
+    from evenfield.farms.context import FarmContext
+
+    farms = [f for f in demo_farms() if f.crop != "wheat"]
+    if not farms:
+        pytest.skip("no cotton or maize demonstration farms (python -m evenfield.farms demo --crop cotton)")
+    for f in farms:
+        ctx = FarmContext(f)
+        if not ctx.has_data():
+            pytest.skip("no local site data")
+        ph = ctx.phenology()
+        assert ph["crop"] == f.crop and ph["season"] == ctx.crop.season_name
+        assert ph["reliable"] and ph["crop_like"] is True and ph["crop_share"] >= 0.75
+        dates = [pd.Timestamp(ph[k]) for k in ("sowing_date", "emergence_date", "peak_date", "maturity_date")]
+        assert ctx.crop.start <= dates[0] < dates[1] < dates[2] < dates[3] <= ctx.crop.end
+        a = ctx.assumptions()
+        for k, v in ctx.crop.assumption_overrides(f.province).items():
+            assert a[k] == v, k
+
+
+def test_a_crop_farm_document_names_its_crop_and_season() -> None:
+    from evenfield.farms.crops import profile
+
+    docs = [(f, sorted((STATIC / f.id).glob("????-??-??.json"))) for f in demo_farms()]
+    docs = [(f, files[0]) for f, files in docs if files]
+    if not any(f.crop != "wheat" for f, _ in docs):
+        pytest.skip("no cotton or maize documents yet (python -m evenfield.farms export)")
+    for f, path in docs:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        p = profile(f.crop)
+        assert doc["farm"]["crop"].lower() == f.crop
+        assert doc["farm"]["season"] == doc["season"]["season"] == p.season_name
+        rows = {r["name"]: r for r in json.loads((STATIC / f.id / "assumptions.json").read_text(encoding="utf-8"))}
+        for k, v in p.assumption_overrides(f.province).items():
+            assert rows[k]["value"] == v, k
+            assert rows[k]["source"] == p.assumption_notes(f.province)[k]["source"], k
 
 
 def test_a_moved_boundary_sets_earlier_results_aside(tmp_path, monkeypatch) -> None:

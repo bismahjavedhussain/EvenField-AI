@@ -490,6 +490,306 @@
     "created": "2026-12-21",
     "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding."
    }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.63989206583888,
+       30.13386002357016
+      ],
+      [
+       73.64319269915453,
+       30.133894178460743
+      ],
+      [
+       73.64323194260133,
+       30.131025217691377
+      ],
+      [
+       73.6399314046795,
+       30.13099106671979
+      ],
+      [
+       73.63989206583888,
+       30.13386002357016
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bahawalnagar-cotton-demo",
+    "name": "Bahawalnagar cotton demonstration farm",
+    "name_ur": "بہاولنگر کپاس نمائشی فارم",
+    "district": "Bahawalnagar",
+    "district_ur": "بہاولنگر",
+    "province": "Punjab",
+    "site_id": "BAHA-01",
+    "crop": "cotton",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 0.844,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-22",
+    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.50549643600016,
+       30.39042125825028
+      ],
+      [
+       72.50880345093833,
+       30.390484401058504
+      ],
+      [
+       72.5088579240383,
+       30.38833870864333
+      ],
+      [
+       72.50555098122938,
+       30.388275571226124
+      ],
+      [
+       72.50549643600016,
+       30.39042125825028
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sahiwal-cotton-demo",
+    "name": "Sahiwal cotton demonstration farm",
+    "name_ur": "ساہیوال کپاس نمائشی فارم",
+    "district": "Sahiwal",
+    "district_ur": "ساہیوال",
+    "province": "Punjab",
+    "site_id": "SAHI-02",
+    "crop": "cotton",
+    "patches": [
+     6,
+     8
+    ],
+    "crop_share": 0.812,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-22",
+    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       71.9836049693399,
+       29.995260317164202
+      ],
+      [
+       71.98689744462386,
+       29.995185598827728
+      ],
+      [
+       71.98683316833984,
+       29.993040668430616
+      ],
+      [
+       71.98354076365152,
+       29.993115380339304
+      ],
+      [
+       71.9836049693399,
+       29.995260317164202
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "vihari-cotton-demo",
+    "name": "Vihari cotton demonstration farm",
+    "name_ur": "وہاڑی کپاس نمائشی فارم",
+    "district": "Vihari",
+    "district_ur": "وہاڑی",
+    "province": "Punjab",
+    "site_id": "VIHA-02",
+    "crop": "cotton",
+    "patches": [
+     6,
+     8
+    ],
+    "crop_share": 0.812,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-23",
+    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.70026030011564,
+       26.11134328627132
+      ],
+      [
+       68.70344079326836,
+       26.111349862532897
+      ],
+      [
+       68.70344803800549,
+       26.10847844911345
+      ],
+      [
+       68.7002676225472,
+       26.10847187368231
+      ],
+      [
+       68.70026030011564,
+       26.11134328627132
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sanghar-cotton-demo",
+    "name": "Sanghar cotton demonstration farm",
+    "name_ur": "سانگھڑ کپاس نمائشی فارم",
+    "district": "Sanghar",
+    "district_ur": "سانگھڑ",
+    "province": "Sindh",
+    "site_id": "SANG-03",
+    "crop": "cotton",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 1.0,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-22",
+    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.63693625597917,
+       30.13743862597644
+      ],
+      [
+       73.64023700431474,
+       30.137472858832272
+      ],
+      [
+       73.64027633888529,
+       30.134603903149973
+      ],
+      [
+       73.63697568596021,
+       30.13456967422179
+      ],
+      [
+       73.63693625597917,
+       30.13743862597644
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bahawalnagar-maize-demo",
+    "name": "Bahawalnagar maize demonstration farm",
+    "name_ur": "بہاولنگر مکئی نمائشی فارم",
+    "district": "Bahawalnagar",
+    "district_ur": "بہاولنگر",
+    "province": "Punjab",
+    "site_id": "BAHA-01",
+    "crop": "maize",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 0.781,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-22",
+    "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       71.98880512851551,
+       29.9890097304883
+      ],
+      [
+       71.99209738187676,
+       29.988934896190795
+      ],
+      [
+       71.9920113739483,
+       29.98606899151647
+      ],
+      [
+       71.9887192148792,
+       29.986143817211257
+      ],
+      [
+       71.98880512851551,
+       29.9890097304883
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "vihari-maize-demo",
+    "name": "Vihari maize demonstration farm",
+    "name_ur": "وہاڑی مکئی نمائشی فارم",
+    "district": "Vihari",
+    "district_ur": "وہاڑی",
+    "province": "Punjab",
+    "site_id": "VIHA-02",
+    "crop": "maize",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 0.828,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-23",
+    "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding."
+   }
   }
  ]
 }

@@ -4,6 +4,7 @@
   areas and head-to-tail order, and the patch-to-killa weights for applying water killa by killa.
 * :func:`season_etc` is the seasonal unstressed crop ET of the farm (FAO-56 dual Kc, sowing to harvest). It is
   the denominator of the FAO-33 day weights.
+* :func:`p_range` is the range each joint sample draws the FAO-56 depletion fraction p from.
 * :func:`schedule_problem` averages the samples over each unit's patches into the MILP's D0, ETc, Peff, RAW and
   loss weights w = Ky Ym ETc / (ETc_season (TAW - RAW)).
 """
@@ -27,6 +28,15 @@ from evenfield.uq.joint import JointSamples
 
 AOI = PROJECT_ROOT / "configs" / "aoi"
 PILOT_DIR = PROJECT_ROOT / "data" / "v2" / "pilot"
+
+
+def p_range(a: Assumptions) -> tuple[float, float]:
+    """The range each joint sample draws p from: the assumptions file's range (wheat, 0.50 to 0.60), moved with the
+    value when a crop sets its own (cotton 0.65, FAO-56 Table 22; docs/crops/DECISIONS.md C03)."""
+    m = a.meta("p_table_wheat")
+    shift = float(a["p_table_wheat"]) - float(m.value)
+    lo, hi = (float(x) for x in m.range)
+    return round(lo + shift, 4), round(hi + shift, 4)
 
 
 @dataclass

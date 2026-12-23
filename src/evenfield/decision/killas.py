@@ -61,11 +61,18 @@ def _corners(rect: Polygon) -> np.ndarray:
     return np.asarray(rect.exterior.coords)[:4]
 
 
-def grid_frame(outer: Polygon, inlet: str = "north") -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Origin and the two edge vectors (long, short) of the outer ring's minimum rotated rectangle."""
+def grid_frame(outer: Polygon, inlet: str = "north", tie_m: float = 0.5) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Origin and the two edge vectors (long, short) of the outer ring's minimum rotated rectangle.
+
+    The origin is the inlet corner: the corner furthest in the inlet's direction. On a rectangle aligned with the axes
+    two corners tie to within rounding, so the corners within ``tie_m`` of the furthest are tied and the westernmost
+    (inlet north or south) or northernmost (east or west) of them is taken (docs/farms/DECISIONS.md M24).
+    """
     c = _corners(outer.minimum_rotated_rectangle)
-    pick = {"north": np.argmax(c[:, 1]), "south": np.argmin(c[:, 1]), "east": np.argmax(c[:, 0])}
-    k = int(pick.get(inlet, np.argmin(c[:, 0])))
+    axis, sign = {"north": (1, 1.0), "south": (1, -1.0), "east": (0, 1.0)}.get(inlet, (0, -1.0))
+    score = sign * c[:, axis]
+    tied = np.where(score >= score.max() - tie_m)[0]
+    k = int(tied[np.argmin(c[tied, 0])] if axis == 1 else tied[np.argmax(c[tied, 1])])
     o = c[k]
     e1, e2 = c[(k + 1) % 4] - o, c[(k - 1) % 4] - o
     return (o, e1, e2) if np.linalg.norm(e1) >= np.linalg.norm(e2) else (o, e2, e1)

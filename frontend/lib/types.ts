@@ -265,7 +265,17 @@ export interface SnapshotV2 {
     district_ur?: string | null;
     energy?: "diesel" | "grid" | "solar";
     note?: string | null;
-    phenology?: { sowing_date: string; emergence_date: string; peak_date: string; maturity_date: string; reliable: boolean; wheat_share?: number; wheat_like?: boolean | null } | null;
+    phenology?: {
+      sowing_date: string;
+      emergence_date: string;
+      peak_date: string;
+      maturity_date: string;
+      reliable: boolean;
+      crop_share?: number; // the share of the farm's patches the crop map gives the farm's crop
+      crop_like?: boolean | null; // the farm's NDVI has the crop's shape this season (null: a test window had no clear scene)
+      wheat_share?: number; // wheat farms, as before
+      wheat_like?: boolean | null;
+    } | null;
   };
   imagery: { url: string; bounds: [number, number, number, number]; date: string; attribution: string } | null;
   basemap: { tiles: string; attribution: string };

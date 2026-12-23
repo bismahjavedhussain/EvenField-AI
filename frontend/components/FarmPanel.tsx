@@ -17,6 +17,8 @@ import { useUi } from "@/lib/store";
 const ALL = "all";
 const cropOf = (f: FarmEntry) => f.crop ?? "wheat";
 const KIND_ORDER = { pilot: 0, demo: 1, user: 2 } as const;
+const CROP_ORDER = ["wheat", "cotton", "maize"]; // configs/crops.yaml
+const cropRank = (c: string) => (CROP_ORDER.includes(c) ? CROP_ORDER.indexOf(c) : CROP_ORDER.length);
 
 export default function FarmPanel() {
   const { farms, farm, refreshFarms } = useCatalogue();
@@ -29,12 +31,12 @@ export default function FarmPanel() {
   const [removing, setRemoving] = useState(false);
   const [removeErr, setRemoveErr] = useState<string | null>(null);
 
-  const crops = useMemo(() => [...new Set(farms.map(cropOf))].sort(), [farms]);
+  const crops = useMemo(() => [...new Set(farms.map(cropOf))].sort((a, b) => cropRank(a) - cropRank(b) || a.localeCompare(b)), [farms]);
   const provinces = useMemo(() => [...new Set(farms.map((f) => f.province))].sort(), [farms]);
   const districts = useMemo(() => [...new Set(farms.filter((f) => province === ALL || f.province === province).map((f) => f.district))].sort(), [farms, province]);
   const shown = farms
     .filter((f) => (crop === ALL || cropOf(f) === crop) && (province === ALL || f.province === province) && (district === ALL || f.district === district))
-    .sort((a, b) => a.province.localeCompare(b.province) || a.district.localeCompare(b.district) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name));
+    .sort((a, b) => a.province.localeCompare(b.province) || a.district.localeCompare(b.district) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || cropRank(cropOf(a)) - cropRank(cropOf(b)) || a.name.localeCompare(b.name));
   const byArea = new Map<string, FarmEntry[]>();
   for (const f of shown) byArea.set(`${f.province}|${f.district}`, [...(byArea.get(`${f.province}|${f.district}`) ?? []), f]);
   const groups = [...byArea.entries()];

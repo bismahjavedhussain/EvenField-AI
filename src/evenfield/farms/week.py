@@ -30,7 +30,7 @@ from evenfield.decision import actions as act
 from evenfield.decision import policies as pol
 from evenfield.decision.capacity import build_supply
 from evenfield.decision.farm import day_state_from_forecast
-from evenfield.decision.plan_inputs import issue_time, season_etc
+from evenfield.decision.plan_inputs import issue_time, p_range, season_etc
 from evenfield.decision.simulator import surface_state
 from evenfield.farms.context import FarmContext
 from evenfield.uq import events as ev
@@ -112,7 +112,7 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
         rho_unit=float(a["within_unit_correlation"]),
         rho_farm=float(a["farm_correlation"]),
         taw_patch_noise_sd=float(a["taw_patch_noise_sd"]),
-        p_range=tuple(a.meta("p_table_wheat").range),
+        p_range=p_range(a),
         seed=2026,
     )
     js = joint.draw(

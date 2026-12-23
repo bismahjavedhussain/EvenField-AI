@@ -1,0 +1,140 @@
+# Crop profiles for the planning layer (docs/crops/DECISIONS.md C03). Each crop sets:
+# - its season, and where its NDVI peak is looked for, so each farm's phenology comes from its own Sentinel-2 record;
+# - the intervals that turn that phenology into sowing, maturity and the replay window;
+# - which holdout-in-time model replays it (a model that never saw the replayed season, C02);
+# - the planner's assumptions it overrides, each with its range, rationale and source (a value may differ by
+#   province). configs/assumptions.yaml keeps wheat's values, and wheat overrides nothing, so the wheat results do
+#   not move. The keys keep their v2 names (C04): on a cotton farm, ky_wheat_seasonal is cotton's Ky.
+# Water use comes from FAO-56 parameters per patch and day (physics/fao56_evapotranspiration.py, CROPS).
+wheat:
+  crop_code: 1  # physics/crop_typing.py CROP_CODES
+  season: {id: rabi-2025-26, name: "Rabi 2025-26", start: "2025-10-15", end: "2026-04-15"}
+  peak_window: ["2026-01-01", "2026-03-31"]
+  fallback: {emergence: "2025-12-07", peak: "2026-02-16"}  # the pilot's dates (docs/v2/DECISIONS.md D35)
+  intervals: {sowing_before_emergence: 9, maturity_after_peak: 53, replay_before_emergence: 6}  # the pilot's (D35)
+  holdout_run: spatiotemporal_seed0  # trained before 2025-10-01
+  holdout_label: "holdout-in-time model (trained before Oct 2025)"
+  assumptions: {}
+cotton:
+  crop_code: 2
+  season: {id: kharif-2025, name: "Kharif 2025", start: "2025-04-01", end: "2025-11-30"}
+  peak_window: ["2025-07-01", "2025-10-31"]  # peak mid to late September in Punjab, August in Sindh [34, 35]
+  fallback: {emergence: "2025-05-05", peak: "2025-09-20"}
+  intervals: {sowing_before_emergence: 7, maturity_after_peak: 50, replay_before_emergence: 6}
+  holdout_run: spatiotemporal_seed0_kharif2025  # trained before 2025-05-01 (C02)
+  holdout_label: "holdout-in-time model (trained before May 2025)"
+  assumptions:
+    ky_wheat_seasonal:
+      value: 0.85
+      range: [0.71, 0.85]
+      rationale: Seasonal yield response factor of cotton (FAO-33); IAEA deficit-irrigation trials in Pakistan found 0.71.
+      source: "FAO-66 Ch. 2, FAO-33 seasonal Ky (https://www.fao.org/4/i2800e/i2800e02.pdf); FAO Water Reports 22 (https://www.fao.org/4/y3655e/y3655e04.htm)"
+    expected_yield_maunds_per_acre:
+      value: {Punjab: 15.9, Sindh: 26.8}
+      range: {Punjab: [14.3, 17.4], Sindh: [23.5, 30.0]}
+      rationale: >-
+        Seed cotton, mean of 2023-24 and 2024-25. Punjab from reported yields; Sindh from bales at Punjab's 35.4 %
+        ginning outturn (an assumption).
+      source: >-
+        The News, 19 January 2026 (https://www.thenews.pk/print/1393882-cotton-output-stagnates-as-punjab-s-yield-crisis-drags-national-production);
+        MNFSR Crops Area and Production 2024-25 (https://mnfsr.gov.pk/SiteImage/Downloads/CAP2024-25.pdf);
+        Pakistan Economic Survey 2024-25 Ch. 2 (https://www.finance.gov.pk/survey/chapter_25/2_Agriculture.pdf)
+    wheat_price_pkr_per_maund:
+      value: 7300
+      range: [6000, 8000]
+      rationale: >-
+        Seed cotton, Rs per 40 kg: the middle of Punjab market rates over Kharif 2025. There is no support price: the
+        IMF programme bars support prices from Kharif 2024 to June 2026.
+      source: >-
+        The News, 20 July 2025 (https://www.thenews.com.pk/print/1329618-domestic-cotton-prices-drop-rs200-400-maund);
+        Business Recorder weekly cotton review, late October 2025 (https://www.brecorder.com/news/amp/40389356);
+        Profit, 30 November 2025 (https://profit.pakistantoday.com.pk/2025/11/30/cotton-market-steady-sindh-punjab-balochistan-rates-hold/)
+    crown_root_days_after_sowing:
+      value: [21, 35]
+      range: null
+      rationale: >-
+        Window of the first watering after dry sowing. No standard schedule was found, so it is an assumption; one
+        Sindh grower's first canal water came 21 days after sowing.
+      source: "assumption; Dawn, 5 May 2025 (https://www.dawn.com/news/1908539)"
+    crown_root_gross_mm:
+      value: 75
+      range: null
+      rationale: Depth of one irrigation.
+      source: "Kahlown et al. 2003, PCRWR Research Report 2 (https://pcrwr.gov.pk/wp-content/uploads/2020/Water-Management-Reports/Determination%20of%20Crop%20Water%20Requirment%20of%20Major%20Crops%20Under%20Shallow%20Water-Table%20Condition.pdf)"
+    irrigation_cutoff_days_before_maturity:
+      value: 25
+      range: null
+      rationale: >-
+        The last irrigation of a long-season variety falls in the second week of October, against NDVI senescence in
+        early November.
+      source: >-
+        Yar et al. 2003, Asian J. Plant Sci. 2:365-367 (https://scialert.net/fulltext/?doi=ajps.2003.365.367);
+        Shoaib et al. 2023, Pak. J. Agri. Sci. 60:419-428 (https://api.pakjas.com.pk/downloadPaper/Paper-5278710939-2023-09-30.pdf)
+    b1_irrigation_days_after_sowing:
+      value: [30, 50, 70, 90, 110, 130]
+      range: null
+      rationale: Calendar policy (B1), six waterings timed at the stages, as in the deficit plots of a Multan trial.
+      source: "Shahzad et al. 2019, Scientific Reports 9:7378 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6517391/)"
+    p_table_wheat:
+      value: 0.65
+      range: [0.60, 0.70]
+      rationale: FAO-56 depletion fraction for cotton; each sample draws p uniformly from the range.
+      source: "FAO-56 Table 22 (https://www.fao.org/4/x0490e/x0490e0e.htm)"
+maize:
+  crop_code: 4
+  season: {id: kharif-2025, name: "Kharif 2025", start: "2025-06-15", end: "2025-11-30"}
+  peak_window: ["2025-08-15", "2025-11-15"]  # autumn maize peaks late August to mid-September [34]
+  fallback: {emergence: "2025-08-05", peak: "2025-09-25"}
+  intervals: {sowing_before_emergence: 6, maturity_after_peak: 45, replay_before_emergence: 6}
+  holdout_run: spatiotemporal_seed0_kharif2025
+  holdout_label: "holdout-in-time model (trained before May 2025)"
+  assumptions:
+    ky_wheat_seasonal:
+      value: 1.25
+      range: null
+      rationale: Seasonal yield response factor of maize (FAO-33).
+      source: "FAO-66 Ch. 2, FAO-33 seasonal Ky (https://www.fao.org/4/i2800e/i2800e02.pdf)"
+    expected_yield_maunds_per_acre:
+      value: 75
+      range: null
+      rationale: >-
+        Maunds of grain per acre: Punjab autumn maize 74.9 (2021-22) and all Punjab maize 74.4 (2024-25), rounded.
+      source: >-
+        TDAP, Maize production and exports, from the Crop Reporting Service Punjab (https://tdap.gov.pk/wp-content/uploads/2024/06/Maize-Updated-V5-.pptx);
+        MNFSR Crops Area and Production 2024-25 (https://mnfsr.gov.pk/SiteImage/Downloads/CAP2024-25.pdf)
+    wheat_price_pkr_per_maund:
+      value: 2900
+      range: [2200, 3600]
+      rationale: >-
+        Maize grain, Rs per 40 kg: the middle of the Kharif 2025 market, from 2,200 at the season's start to 3,600
+        by September. There is no support price.
+      source: >-
+        PakBiz, 8 September 2025 (https://pakbiz.com/corn-shortage-in-punjab-triggers-poultry-feed-cost-surge/);
+        USDA FAS GAIN PK2025-0003 (https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Grain+and+Feed+Annual_Islamabad_Pakistan_PK2025-0003.pdf)
+    crown_root_days_after_sowing:
+      value: [12, 25]
+      range: null
+      rationale: Window of the first watering, after emergence and before knee height.
+      source: assumption
+    crown_root_gross_mm:
+      value: 75
+      range: null
+      rationale: Depth of one irrigation.
+      source: "Kahlown et al. 2003, PCRWR Research Report 2 (https://pcrwr.gov.pk/wp-content/uploads/2020/Water-Management-Reports/Determination%20of%20Crop%20Water%20Requirment%20of%20Major%20Crops%20Under%20Shallow%20Water-Table%20Condition.pdf)"
+    irrigation_cutoff_days_before_maturity:
+      value: 14
+      range: null
+      rationale: As for wheat; grain fill is complete by then.
+      source: assumption
+    b1_irrigation_days_after_sowing:
+      value: [15, 30, 45, 55, 65, 75, 85]
+      range: null
+      rationale: >-
+        Calendar policy (B1), seven waterings by stage, tasseling to silking the most sensitive. The Maize and
+        Millets Research Institute recommends 10 to 11 irrigations.
+      source: "FAO-66 Ch. 2, FAO-33 seasonal Ky (https://www.fao.org/4/i2800e/i2800e02.pdf); AARI Maize and Millets Research Institute FAQs (https://aari.punjab.gov.pk/faqs_mmri)"
+    p_table_wheat:
+      value: 0.55
+      range: [0.50, 0.60]
+      rationale: FAO-56 depletion fraction for maize (grain), the same as wheat's; each sample draws p uniformly from the range.
+      source: "FAO-56 Table 22 (https://www.fao.org/4/x0490e/x0490e0e.htm)"

@@ -4,11 +4,12 @@ Everything here is derived from the farm's boundary and its data source (:mod:`e
 cached under ``data/farms/<id>/``:
 
 * ``static()``: the farm's 40 m patches on its site cube's 32 x 32 grid, and the FAO-56 inputs of those patches;
-* ``phenology()``: sowing, emergence, peak and maturity from the farm's own Sentinel-2 NDVI;
+* ``phenology()``: sowing, emergence, peak and maturity of the farm's crop from its own Sentinel-2 NDVI;
 * ``units()``: the killa grid of the farm and its contiguous irrigation units, sized to the farm;
-* ``assumptions()``: ``configs/assumptions.yaml`` with the farm's phenology and profile applied;
+* ``assumptions()``: ``configs/assumptions.yaml`` with the farm's crop (``configs/crops.yaml``), phenology and profile
+  applied;
 * ``shortwave()``: hourly shortwave radiation at the farm (Open-Meteo archive), for a solar well;
-* ``forecaster()``: the deployed ensemble or the holdout-in-time model, reading the farm's site data.
+* ``forecaster()``: the deployed ensemble, or the holdout-in-time model for the farm's crop and season.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ from __future__ import annotations
 import itertools
 import json
 import shutil
-import warnings
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -35,30 +35,23 @@ from evenfield.decision.farm import FarmStatic
 from evenfield.decision.plan_inputs import FarmUnits
 from evenfield.decision.simulator import load_field_inputs
 from evenfield.farms.catalogue import ACRE_M2, FARMS_DIR, Farm, sites
+from evenfield.farms.crops import CropProfile, crop_like, crop_shape, is_wheat_like, profile, wheat_shape
 from evenfield.models.channels import EPOCH, OC, StoreConfig
 from evenfield.registry import Assumptions, Registry
 
 log = get_logger(__name__)
 RESULTS = PROJECT_ROOT / "results" / "farms"
 FIELDS_DIR = PROJECT_ROOT / "data" / "phase4" / "fields"
-HOLDOUT_RUN = PROJECT_ROOT / "data" / "phase3" / "runs" / "spatiotemporal_seed0" / "pi_fusion"
-SEASON = ("2025-10-15", "2026-04-15")  # the season the data covers end to end (Rabi 2025-26)
 DATA_END = pd.Timestamp("2026-04-15")
-# the pilot's own intervals (docs/v2/DECISIONS.md D35), applied to every farm's phenology
-SOWING_BEFORE_EMERGENCE = 9  # days: emergence follows sowing by about a week (pilot: 28 Nov to 7 Dec)
-MATURITY_AFTER_PEAK = 53  # days from the NDVI peak (heading) to maturity (pilot: 16 Feb to 10 Apr), used when the
-# farm's NDVI has not fallen back by the data end
-REPLAY_BEFORE_EMERGENCE = 6  # the replay starts a few days before emergence (pilot: 1 Dec)
 ACRES_PER_UNIT = 11.1  # about 11 acres per irrigation unit, as on the pilot farm (44.4 acres, k = 4)
-# what this season's wheat looks like in NDVI (docs/farms/DECISIONS.md, M14): a full canopy in February, and no
-# second green-up in early April (potato or a fodder crop followed by spring maize green up again after March)
-WHEAT_FEB_NDVI = 0.5  # median clear-sky NDVI in February at or above this
-REGREEN_NDVI = 0.2  # the 1-15 April maximum more than this above the March minimum: a second crop
+# each crop's season, phenology intervals and holdout model come from configs/crops.yaml (evenfield.farms.crops)
+RUNS = PROJECT_ROOT / "data" / "phase3" / "runs"
 
 
 class FarmContext:
     def __init__(self, farm: Farm) -> None:
         self.farm = farm
+        self.crop: CropProfile = profile(farm.crop)
         self.root = FARMS_DIR / farm.id
         self.registry_path = RESULTS / farm.id / "registry.jsonl"
 
@@ -189,7 +182,7 @@ class FarmContext:
         path = self.root / "phenology.json"
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
-        ph = farm_phenology(self.static)
+        ph = farm_phenology(self.static, self.crop)
         self.root.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(ph, indent=1), encoding="utf-8")
         return ph
@@ -206,7 +199,8 @@ class FarmContext:
         if self.kind == "pilot":
             return a
         ph = self.phenology()
-        over: dict[str, Any] = {
+        over: dict[str, Any] = self.crop.assumption_overrides(self.farm.province)  # wheat: none
+        over |= {
             "sowing_date": ph["sowing_date"],
             "emergence_date": ph["emergence_date"],
             "b1_irrigation_days_after_sowing": ph["b1_days"],
@@ -229,16 +223,19 @@ class FarmContext:
 
     # ------------------------------------------------------------------ weather
     def shortwave(self) -> pd.Series:
-        """Hourly shortwave at the farm (Open-Meteo archive), for the solar well; cached under the farm folder."""
+        """Hourly shortwave at the farm over its crop's season (Open-Meteo archive), for the solar well; cached under
+        the farm folder."""
         path = self.root / "hourly_shortwave.csv"
         if not path.exists():
             from evenfield.ingestion.weather import OpenMeteoProvider
 
             lon, lat = self.farm.center
             try:
-                df = OpenMeteoProvider().hourly_archive(lat, lon, pd.Timestamp("2025-11-01"), DATA_END)
+                df = OpenMeteoProvider().hourly_archive(lat, lon, self.crop.start, min(self.crop.end, DATA_END))
                 df[["shortwave_radiation"]].to_csv(path)
-            except Exception as exc:  # offline: the pilot farm's series, recorded as an approximation
+            except Exception as exc:  # offline: the pilot farm's series (Rabi 2025-26), recorded as an approximation
+                if self.crop.name != "wheat":
+                    raise
                 log.warning(
                     "hourly shortwave unavailable for %s (%s); using the pilot farm's series", self.farm.id, exc
                 )
@@ -253,65 +250,58 @@ class FarmContext:
         from evenfield.api.main import load_conformal
         from evenfield.engine.field_forecast import FieldForecaster
 
-        if which == "holdout":
-            m = json.loads((HOLDOUT_RUN / "metrics.json").read_text(encoding="utf-8"))
+        if which == "holdout":  # a model that never saw the farm's season (docs/crops/DECISIONS.md C02)
+            run = RUNS / self.crop.holdout_run / "pi_fusion"
+            m = json.loads((run / "metrics.json").read_text(encoding="utf-8"))
             return FieldForecaster(
-                checkpoint=[HOLDOUT_RUN / "model.pt"], conformal=m["dr"]["cqr"]["offsets"], store_cfg_fn=self.store_cfg
+                checkpoint=[run / "model.pt"], conformal=m["dr"]["cqr"]["offsets"], store_cfg_fn=self.store_cfg
             )
         return FieldForecaster(conformal=load_conformal(), store_cfg_fn=self.store_cfg)
 
 
 # ---------------------------------------------------------------------- phenology from the farm's own NDVI
-def wheat_shape(dates: pd.DatetimeIndex, ndvi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """February median NDVI and April regreening (1-15 April maximum less the March minimum); time is axis 0.
-
-    NaN marks cloudy observations; a window with no clear observation gives NaN.
-    """
-
-    def agg(fn, a: str, b: str) -> np.ndarray:
-        x = ndvi[(dates >= pd.Timestamp(a)) & (dates <= pd.Timestamp(b))]
-        if not len(x):
-            return np.full(ndvi.shape[1:], np.nan)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RuntimeWarning)
-            return fn(x, axis=0)
-
-    feb = agg(np.nanmedian, "2026-02-01", "2026-02-28")
-    regreen = agg(np.nanmax, "2026-04-01", "2026-04-15") - agg(np.nanmin, "2026-03-01", "2026-03-31")
-    return feb, regreen
-
-
-def is_wheat_like(feb: np.ndarray, regreen: np.ndarray) -> np.ndarray:
-    """A full February canopy and no April regreening; a missing February counts as not wheat-like."""
-    return (feb >= WHEAT_FEB_NDVI) & ~(regreen > REGREEN_NDVI)
-
-
-def farm_phenology(static: FarmStatic) -> dict[str, Any]:
-    """Sowing, emergence, peak and maturity of the farm's wheat from its Sentinel-2 NDVI (clear patches only).
+def farm_phenology(static: FarmStatic, crop: CropProfile) -> dict[str, Any]:
+    """Sowing, emergence, peak and maturity of the farm's crop from its Sentinel-2 NDVI (clear patches only), in the
+    crop's season (configs/crops.yaml).
 
     Emergence is the green-up date at 20 % of the season's NDVI amplitude, as for the pilot farm, and maturity the date
-    NDVI falls back to that level; the peak is taken as heading. Where the farm is not yet senescent when the data
-    end, maturity is the peak plus the pilot's interval. Sowing and the replay window follow from the pilot's intervals
-    (module constants), and the calendar policy's three waterings are re-timed by stage: crown root, booting two days
-    before the peak, grain formation 26 days after it (docs/v2/DECISIONS.md D35, docs/farms/DECISIONS.md M08, M15).
+    NDVI falls back to that level; the peak, looked for in the crop's peak window, is taken as heading (or the boll and
+    cob peak). Where the farm is not yet senescent when the season's data end, maturity is the peak plus the crop's
+    interval. Sowing and the replay window follow from the crop's intervals. Wheat's calendar policy re-times its three
+    waterings by stage: crown root, booting two days before the peak, grain formation 26 days after it; cotton and maize
+    take their calendars from their profiles (docs/v2/DECISIONS.md D35, docs/farms/DECISIONS.md M08, M15,
+    docs/crops/DECISIONS.md C03).
     """
     z = np.load(static.tensors)
     r, c = static.rc[:, 0], static.rc[:, 1]
     opt = z["opt"][:, r, c, :].astype(float)
     ok = opt[..., OC["valid_frac"]] >= 0.5
     dates = EPOCH + pd.to_timedelta(np.round(z["opt_t"]).astype(int), unit="D")
-    lo, hi = pd.Timestamp(SEASON[0]), pd.Timestamp(SEASON[1])
+    lo, hi = crop.start, min(crop.end, DATA_END)
     keep = (ok.mean(1) >= 0.6) & (dates >= lo) & (dates <= hi)
     ndvi = np.where(ok, opt[..., OC["ndvi"]], np.nan)
     series = [(d, float(np.nanmean(v))) for d, v, k in zip(dates, ndvi, keep, strict=True) if k]
-    out: dict[str, Any] = {"ndvi": [[str(d.date()), round(v, 3)] for d, v in series], "reliable": False}
-    if series:  # this season's wheat shape on the farm's mean NDVI; None when February had no clear scene
+    out: dict[str, Any] = {
+        "crop": crop.name,
+        "season": crop.season_name,
+        "ndvi": [[str(d.date()), round(v, 3)] for d, v in series],
+        "reliable": False,
+    }
+    if series:  # this season's crop shape on the farm's mean NDVI; None when a test window had no clear scene
         sd = pd.DatetimeIndex([d for d, _ in series])
-        feb, regreen = wheat_shape(sd, np.array([v for _, v in series]))
-        out["feb_ndvi"] = None if np.isnan(feb) else round(float(feb), 3)
-        out["april_regreen"] = None if np.isnan(regreen) else round(float(regreen), 3)
-        out["wheat_like"] = None if np.isnan(feb) else bool(is_wheat_like(feb, regreen))
-    win = [(d, v) for d, v in series if pd.Timestamp("2026-01-01") <= d <= pd.Timestamp("2026-03-31")]
+        sv = np.array([v for _, v in series])
+        shape_f = crop_shape(crop.name, sd, sv)
+        for k, v in shape_f.items():
+            out[k] = None if np.isnan(v) else round(float(v), 3)
+        if crop.name == "wheat":  # as before (M14): only a missing February leaves it undecided
+            out["crop_like"] = None if np.isnan(shape_f["feb_ndvi"]) else bool(crop_like("wheat", sd, sv))
+            out["wheat_like"] = out["crop_like"]
+        else:
+            out["crop_like"] = (
+                None if any(np.isnan(v) for v in shape_f.values()) else bool(crop_like(crop.name, sd, sv))
+            )
+    p0, p1 = crop.peak_window
+    win = [(d, v) for d, v in series if p0 <= d <= p1]
     if len(series) >= 6 and win:
         peak_d, peak_v = max(win, key=lambda x: x[1])
         before = [(d, v) for d, v in series if d < peak_d]
@@ -341,28 +331,36 @@ def farm_phenology(static: FarmStatic) -> dict[str, Any]:
             out["peak_date"] = str(peak_d.date())
             if senescence is not None:
                 out["senescence_date"] = str(senescence.date())
-    if not out["reliable"]:  # no clear wheat signal: the pilot farm's dates, flagged
-        out |= {"emergence_date": "2025-12-07", "peak_date": "2026-02-16"}
+    if not out["reliable"]:  # no clear signal of the crop: the profile's fallback dates, flagged
+        out |= {"emergence_date": crop.fallback_emergence, "peak_date": crop.fallback_peak}
     emergence, peak = pd.Timestamp(out["emergence_date"]), pd.Timestamp(out["peak_date"])
-    sowing = emergence - pd.Timedelta(days=SOWING_BEFORE_EMERGENCE)
+    sowing = emergence - pd.Timedelta(days=crop.sowing_before_emergence)
+    last_day = hi - pd.Timedelta(days=1)
     if "senescence_date" in out:  # seen in the farm's own NDVI
-        maturity = min(pd.Timestamp(out["senescence_date"]), DATA_END - pd.Timedelta(days=1))
+        maturity = min(pd.Timestamp(out["senescence_date"]), last_day)
         out["maturity_from"] = "ndvi"
-    else:  # not yet senescent when the data end: the pilot's interval from the peak
-        maturity = min(peak + pd.Timedelta(days=MATURITY_AFTER_PEAK), DATA_END - pd.Timedelta(days=1))
+    else:  # not yet senescent when the season's data end: the crop's interval from the peak
+        maturity = min(peak + pd.Timedelta(days=crop.maturity_after_peak), last_day)
         out["maturity_from"] = "peak"
     to_peak = (peak - sowing).days
+    b1 = (
+        [22, max(30, to_peak - 2), to_peak + 26]
+        if crop.name == "wheat"
+        else [int(x) for x in crop.assumptions["b1_irrigation_days_after_sowing"]["value"]]
+    )
     out |= {
         "sowing_date": str(sowing.date()),
         "maturity_date": str(maturity.date()),
-        "replay_start": str((emergence - pd.Timedelta(days=REPLAY_BEFORE_EMERGENCE)).date()),
+        "replay_start": str((emergence - pd.Timedelta(days=crop.replay_before_emergence)).date()),
         "replay_end": str((maturity - pd.Timedelta(days=2)).date()),
-        "b1_days": [22, max(30, to_peak - 2), to_peak + 26],
+        "b1_days": b1,
     }
-    # the crop map at the peak: the share of the farm's patches classed as wheat
+    # the crop map at the peak: the share of the farm's patches classed as the farm's crop
     day_t = z["day_t"]
     i = int(np.argmin(np.abs(day_t - (peak - EPOCH).days)))
-    out["wheat_share"] = round(float((z["crop"][i, r, c] == 1).mean()), 3)
+    out["crop_share"] = round(float((z["crop"][i, r, c] == crop.crop_code).mean()), 3)
+    if crop.name == "wheat":
+        out["wheat_share"] = out["crop_share"]
     return out
 
 

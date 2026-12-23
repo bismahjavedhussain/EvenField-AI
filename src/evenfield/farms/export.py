@@ -157,7 +157,7 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
     plans, usual = build_plans(week, k, farm.name, issued, unit_ids, {}, prob_values, prefix=prefix)
 
     season = {
-        "season": "Rabi 2025-26",
+        "season": ctx.crop.season_name,
         "energy": ctx.energy,
         "policies": POLICIES,
         "series_file": f"{base}season_series.json",
@@ -182,10 +182,10 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
             "id": farm.id,
             "name": farm.name,
             "district": farm.district,
-            "crop": "Wheat",
+            "crop": ctx.crop.name.capitalize(),
             "acres": round(float(static.patch_areas_m2().sum() / 4046.8564224), 2),
             "issued": issued,
-            "season": "Rabi 2025-26",
+            "season": ctx.crop.season_name,
             "t0": t0,
             "center": [lon, lat],
             "boundary": {"type": "Feature", "geometry": farm.boundary, "properties": {}},
@@ -199,7 +199,16 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
             "note": farm.note or None,
             "phenology": {
                 x: ph[x]
-                for x in ("sowing_date", "emergence_date", "peak_date", "maturity_date", "reliable", "wheat_share")
+                for x in (
+                    "sowing_date",
+                    "emergence_date",
+                    "peak_date",
+                    "maturity_date",
+                    "reliable",
+                    "crop_share",
+                    "crop_like",
+                    "wheat_share",
+                )
                 if x in ph
             },
         },
@@ -254,6 +263,7 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
     derived["week"] = week_d
     snap["derived"] = derived
     SnapshotV2.model_validate(snap)
+    crop_notes = ctx.crop.assumption_notes(farm.province)  # a crop's own value carries its own range and source
     files: dict[str, Any] = {
         "units.geojson": units_gj,
         "killas.geojson": killas_gj,
@@ -269,6 +279,7 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
                 "source": x.source,
                 "sensitivity": None,
             }
+            | crop_notes.get(n, {})
             for n, x in a.items_.items()
         ],
     }

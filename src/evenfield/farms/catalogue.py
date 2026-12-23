@@ -88,8 +88,16 @@ def new_farm_id(name: str, boundary: dict[str, Any]) -> str:
 
 
 def sites() -> list[dict[str, Any]]:
-    """The 30 Phase 2 sites (1.28 km chips) with their district, province, centre and UTM zone."""
-    return [f["properties"] for f in json.loads(SITES.read_text(encoding="utf-8"))["features"]]
+    """The 30 Phase 2 sites (1.28 km chips) with their district, province, centre and UTM zone.
+
+    ``utm_epsg`` is the zone of the site's own centre, the zone its cube was built in. The sites file records the zone
+    of the district's centroid (``ingestion/site_sampler.py``), which differs for VIHA-02, west of 72° E: read as the
+    district's zone, a farm drawn there landed about 580 km east (docs/crops/DECISIONS.md C09).
+    """
+    from evenfield.core.geometry import utm_epsg_for
+
+    props = (f["properties"] for f in json.loads(SITES.read_text(encoding="utf-8"))["features"])
+    return [p | {"utm_epsg": utm_epsg_for(p["lon"], p["lat"])} for p in props]
 
 
 def pilot_farm() -> Farm:
@@ -133,7 +141,11 @@ class Catalogue:
                 cur = self.farms.get(p["id"])
                 # a demonstration farm follows its config file: a moved boundary replaces the entry (and
                 # FarmContext.ensure_fresh clears what was derived from the old one)
-                if cur is None or (cur.kind == "demo" and (cur.boundary != feat["geometry"] or cur.name != p["name"])):
+                crop = p.get("crop", "wheat")
+                if cur is None or (
+                    cur.kind == "demo"
+                    and (cur.boundary != feat["geometry"] or cur.name != p["name"] or cur.crop != crop)
+                ):
                     self.farms[p["id"]] = Farm(
                         id=p["id"],
                         name=p["name"],
@@ -143,6 +155,7 @@ class Catalogue:
                         source={"kind": "site", "site_id": p["site_id"]},
                         kind="demo",
                         profile=p.get("profile", {}),
+                        crop=crop,
                         created=p.get("created", ""),
                         note=p.get("note", ""),
                         name_ur=p.get("name_ur", ""),

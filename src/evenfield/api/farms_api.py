@@ -57,6 +57,7 @@ class FarmIn(BaseModel):
     district: str | None = None
     province: str | None = None
     energy: str = Field("diesel", pattern="^(diesel|grid|solar)$")
+    crop: str = Field("wheat", pattern="^(wheat|cotton|maize)$")  # configs/crops.yaml
     pump_discharge_lps: float | None = Field(None, gt=5, lt=120)
 
 
@@ -121,6 +122,7 @@ async def add_farm(body: FarmIn) -> dict[str, Any]:
         source={"kind": "site", "site_id": site["site_id"]} if site else {"kind": "field", "field_id": fid},
         kind="user",
         profile=profile,
+        crop=body.crop,
     )
     if not 2.0 <= farm.acres <= 500.0:
         raise HTTPException(status_code=422, detail=f"the farm is {farm.acres:.1f} acres; 2 to 500 acres are supported")

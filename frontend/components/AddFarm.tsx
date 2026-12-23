@@ -80,6 +80,7 @@ export default function AddFarm() {
   const [outside, setOutside] = useState(false);
   const [name, setName] = useState("");
   const [energy, setEnergy] = useState("diesel");
+  const [crop, setCrop] = useState("wheat");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -309,6 +310,16 @@ export default function AddFarm() {
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} data-shot="farm-name" className="h-10 rounded-control bg-fill px-3 text-label text-ink" />
       </label>
       <label className="flex flex-col gap-2">
+        <span className={`text-label text-ink ${ur ? "urdu" : ""}`}>{t("crop", lang)}</span>
+        <select value={crop} onChange={(e) => setCrop(e.target.value)} data-shot="farm-crop" className="h-10 rounded-control bg-fill px-3 text-label text-ink">
+          {(["wheat", "cotton", "maize"] as const).map((c) => (
+            <option key={c} value={c}>
+              {localName(c, lang)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-2">
         <span className={`text-label text-ink ${ur ? "urdu" : ""}`}>{t("energy_source", lang)}</span>
         <select value={energy} onChange={(e) => setEnergy(e.target.value)} className="h-10 rounded-control bg-fill px-3 text-label text-ink">
           {(["diesel", "grid", "solar"] as const).map((e) => (
@@ -328,7 +339,7 @@ export default function AddFarm() {
           setBusy(true);
           setErr(null);
           try {
-            const f = await addFarm({ name: name.trim(), boundary: { type: "Polygon", coordinates: [[...shape, shape[0]]] }, energy });
+            const f = await addFarm({ name: name.trim(), boundary: { type: "Polygon", coordinates: [[...shape, shape[0]]] }, energy, crop });
             await refreshFarms();
             setFarmId(f.id);
             setSheet(null);

@@ -9,7 +9,7 @@ EvenField used to run its v2 pipeline for one pilot farm and one issue date. Now
 
 With the EvenField server, a user can also add a farm, drawing its real boundary on the satellite image, and run the model on it from the browser. The same work fixes the five backend inconsistencies found in the results review ([RESULTS_REVIEW.md](../ui/RESULTS_REVIEW.md), Part 3, items 1–3, 5 and 6; item 4, negative headline figures, was handled in the interface). It also answers how many farms the system can and should cover ([COVERAGE.md](COVERAGE.md)).
 
-The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M23, in [DECISIONS.md](DECISIONS.md).
+The plan is in [PLAN.md](PLAN.md), the progress record in [PROGRESS.md](PROGRESS.md) and every decision, M01 to M24, in [DECISIONS.md](DECISIONS.md). The farms then gained two Kharif crops, cotton and autumn maize ([Cotton and maize](#cotton-and-maize) below; [docs/crops](../crops/PLAN.md)).
 
 | Pick a farm in the farm panel | Its own dashboard |
 |---|---|
@@ -47,7 +47,36 @@ The pilot season was re-run under these fixes, and the registry, snapshot, paper
 
 There is one farm in each of the ten districts in the data, eight in Punjab and two in Sindh, beside the pilot. Each was placed on patches the crop map calls wheat and whose own NDVI looks like wheat (M07, M14). Each has a season replay and week plans from three issue dates across its own season. The boundaries are placed, not surveyed, and the dashboard says so; the satellite, weather and soil data under them are real.
 
-Across the ten, EvenField used a median 15.6 % less water than usual practice (from 4.1 % to 29.3 %), for a median value of Rs 1,326 per acre (from Rs 584 to Rs 5,110). On six of the ten it gave up some wheat for the water it saved, by at most 0.45 maunds per acre. The full tables and what they show are in [COVERAGE.md](COVERAGE.md#results-on-the-demonstration-farms).
+Across the ten, EvenField used a median 13.4 % less water than usual practice (from 6.0 % more on Qambar Shahdadkot to 29.3 % less), for a median value of Rs 1,326 per acre (from Rs 339 to Rs 5,110). On five of the ten it gave up some wheat for the water it saved, by at most 0.45 maunds per acre. The full tables and what they show are in [COVERAGE.md](COVERAGE.md#results-on-the-demonstration-farms).
+
+## Cotton and maize
+
+At the owner's request, the farms now cover cotton and autumn maize in Kharif 2025, beside wheat in Rabi 2025-26. The plan and the decisions, C01 to C09, are in [docs/crops](../crops/DECISIONS.md).
+
+| The farm panel, filtered to cotton | A cotton farm's own dashboard |
+|---|---|
+| ![The farm panel filtered to cotton: four farms in Bahawalnagar, Sahiwal, Vihari and Sanghar](../assets/farms_cotton_panel.png) | ![The Sahiwal cotton farm's Overview: 31 % less water than flooding on demand in Kharif 2025, 99.8 % of the expected seed cotton secured](../assets/farms_cotton.png) |
+- **Crop profiles.** Each crop's numbers are in `configs/crops.yaml`, each with its source (C03):
+  - its season, and where its NDVI peak is looked for;
+  - the FAO-33 yield response and the expected yield by province;
+  - the 2025 price (there is no support price);
+  - the calendar policy and the first-watering window.
+
+  The simulator already applied FAO-56 parameters per crop, patch and day from the crop map. Wheat overrides nothing, so the wheat results did not move.
+- **A fair test (C02, C06).** The deployed holdout-in-time model was trained up to October 2025, so it saw Kharif 2025. The Kharif replays use the same network retrained on data before May 2025.
+  - Its forecasts are as accurate as the wheat model's: 16.3 mm against 19.2 mm on their test windows.
+  - Its 90 % ranges are too narrow in summer: they held 72 % of cotton measurements and 77 % of maize. Its plans are therefore more confident than they should be.
+- **Six farms (C05).** Four cotton farms (Bahawalnagar, Sahiwal, Vihari and Sanghar) and two maize farms (Bahawalnagar and Vihari), one per district where the crop is common. Each is at least 78 % its crop and passes the crop's own NDVI shape test. Each has a season replay and three week plans.
+- **Results.** EvenField's season value beat usual practice on all six farms, and came within Rs 750 an acre of perfect foresight.
+  - *Cotton:* a median 21.8 % less water, from 6.9 % more on Sanghar (where it protected 0.56 maunds of seed cotton an acre) to 66.4 % less on Bahawalnagar. The median value was Rs 8,055 an acre.
+  - *Maize:* 58.8 % and 29.3 % less water, worth Rs 14,391 and Rs 5,015 an acre.
+  - *Bahawalnagar:* on its sandy soil, usual practice floods so often in the summer heat that 40 % of its water drains below the roots. Its savings therefore overstate a real farm's. There, EvenField also gave up some yield on both crops.
+
+  The tables are in [COVERAGE.md](COVERAGE.md#results-on-the-demonstration-farms).
+- **The dashboard.** Every figure is worded with the farm's crop and season: seed cotton (پھٹی in Urdu) for cotton, "Kharif 2025". The farm panel lists the crops, wheat first. A farm added in live mode can be wheat, cotton or maize.
+- **Two faults found on the way.**
+  - *C09, the site's UTM zone.* The sites file recorded each district's UTM zone, but each data cube was built in the zone of its own centre. The two differ only for VIHA-02, just west of 72° E. The Vihari farms placed there landed about 580 km east. Each site is now read in its cube's zone, and the two farms were placed and run again.
+  - *M24, the inlet corner.* On a square farm, two corners tie for "north", and rounding chose the inlet, which orders the units. Re-running Vihari's cotton farm flipped its inlet and moved its value from Rs 5,933 to Rs 4,020 an acre. The westernmost tied corner is now taken. Three wheat farms that had the other corner were run again.
 
 ## What the farms changed in the method
 
@@ -71,6 +100,14 @@ In short, from [COVERAGE.md](COVERAGE.md):
 ## Checks
 
 - `tests/test_farms.py` checks the catalogue, a farm's geometry on its site, the wheat-shape test and the setting aside of results after a boundary moves. It also checks every number in every exported farm document against that farm's registry, and that the coverage tables are current.
+- For the crops, it checks:
+  - the crop profiles: wheat overrides nothing, and every cotton and maize value has a source and lies in its range;
+  - the cotton and maize NDVI shape tests, on synthetic series;
+  - each crop farm's own season and its crop share;
+  - that a crop farm's document names its crop and season;
+  - that placing one crop keeps the other crops' farms;
+  - the crop of a farm added in live mode;
+  - that every site is read in its cube's own UTM zone (C09).
 - The pilot's tests (`test_scheduler.py`, `test_uq_events.py`, `test_v2_snapshot.py`, `test_ui_derived.py`) cover the single stress flag, the look-ahead after the cut-off and the renamed keys.
 - The full gate passes: pytest, ruff, the phase 1 to 4 and v2 verifiers, and the frontend typecheck and build. So do the design lint and the screenshots: every tab at three sizes, in English and Urdu, light and dark, plus all ten demonstration farms on every tab.
 - The final screenshot review found and fixed three interface faults:
@@ -83,7 +120,8 @@ In short, from [COVERAGE.md](COVERAGE.md):
 
 ## Limits
 
-- One season (Rabi 2025-26) and one crop (wheat). The data end on 15 April 2026, before some farms reached maturity.
+- Two seasons, one per crop: wheat in Rabi 2025-26; cotton and autumn maize in Kharif 2025. The data end on 15 April 2026, before some wheat farms reached maturity.
+- The Kharif model's 90 % ranges are too narrow in summer (C06).
 - Each demonstration farm's replay uses one sampling seed. On the pilot, four paired seeds gave wheat differences from −0.02 to +0.02 maunds per acre.
 - "Usual practice" is a rule, and each farm's own season is estimated from radar that can miss waterings. These are simulations: measured savings need the validation cohort.
 - One tube well per farm, with or without a canal turn. Farms over about 100 acres need multi-well scheduling first.

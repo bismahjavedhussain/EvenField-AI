@@ -11,6 +11,7 @@ import { FarmSlot } from "../farm/FarmStage";
 import { Stat } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
+import { cropWords } from "@/lib/crop";
 import { dateLabel, fmt, monthLabel, whenLong } from "@/lib/format";
 import { localName, t, tpl } from "@/lib/i18n";
 import { assumption, useData } from "@/lib/data-context";
@@ -41,12 +42,14 @@ export default function Overview() {
   const notDiesel = Boolean(snap.farm.energy && snap.farm.energy !== "diesel");
   const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
   const ym = assumption(assumptions, "expected_yield_maunds_per_acre");
+  const cw = cropWords(snap, lang);
   return (
     <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 [@media(max-height:820px)]:gap-y-6">
       <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2">
         <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
           {fill(tpl(heroKey, lang), {
             season: localName(snap.farm.season, lang),
+            harvest: cw.harvest,
             pct: <span dir="ltr">{fmt.pctOf(Math.abs(wPct))}</span>,
             points: <span dir="ltr">{fmt.one(yPts)}</span>,
             value: <span dir="ltr">{fmt.pkr(valuePa)}</span>,
@@ -56,7 +59,7 @@ export default function Overview() {
               </Term>
             ),
             yield: (
-              <Term label={t("more_about", lang, { term: t("yield_secured", lang) })} about={t("yield_about", lang, { ym: ym != null ? fmt.one(ym) : "…" })}>
+              <Term label={t("more_about", lang, { term: t("yield_secured", lang) })} about={t("yield_about", lang, { ...cw, ym: ym != null ? fmt.one(ym) : "…" })}>
                 <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>
               </Term>
             ),
@@ -212,7 +215,7 @@ function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
   const ur = lang === "ur";
   return (
     <div className="col-span-4 flex min-h-0 flex-col justify-center">
-      <Stat size="numeral" number={fmt.pkr(Math.abs(v))} label={t("value_per_acre", lang)} note={t(v >= 0 ? "value_ahead" : "value_behind", lang)} urdu={ur} />
+      <Stat size="numeral" number={fmt.pkr(Math.abs(v))} label={t("value_per_acre", lang)} note={t(v >= 0 ? "value_ahead" : "value_behind", lang, cropWords(snap, lang))} urdu={ur} />
       {range && (
         <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>
           <Term label={t("more_about", lang, { term: t("value_per_acre", lang) })} about={t("value_range_about", lang)}>

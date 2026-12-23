@@ -11,7 +11,7 @@ The farm is the one bold object: blocks rising out of the farm's own satellite i
 - **Compare:** why is this the better plan?
 - **Accuracy:** can these numbers be trusted?
 
-Colour means one of two things: water the farm keeps, or wheat at risk of drying. Nothing is coloured for decoration. Motion only shows the farm or its numbers changing.
+Colour means one of two things: water the farm keeps, or the crop at risk of drying. Nothing is coloured for decoration. Motion only shows the farm or its numbers changing.
 
 ## Where the tokens live
 
@@ -45,7 +45,7 @@ The palette (the owner's tokens, 2026-12-23) is earthy and agricultural with cle
 | `stress-severe` | `#ea580c` | `#fb923c` | Terracotta: well past the stress line |
 | `crop-healthy` | `#16a34a` | `#22c55e` | Healthy crop; the data-freshness dot |
 | `badge-ok-bg` / `-text` | `#dcfce7` / `#166534` | `#143a24` / `#86efac` | A farm whose weeks are planned |
-| `badge-warn-bg` / `-text` | `#ffedd5` / `#c2410c` | `#432612` / `#fdba74` | A farm not run yet; a farm that does not look like wheat (4.5 : 1, the minimum for small text) |
+| `badge-warn-bg` / `-text` | `#ffedd5` / `#c2410c` | `#432612` / `#fdba74` | A farm not run yet; a farm that does not look like its crop (4.5 : 1, the minimum for small text) |
 | `night-idle` | `#cbd5e1` | `#334155` | Night hours in the week plan (at half opacity) |
 | `energy-diesel` | `#475569` | `#94a3b8` | Diesel, in the energy switch |
 | `energy-grid` | `#0d9488` | `#2dd4bf` | Grid |
@@ -159,6 +159,7 @@ The easings are `--ease-out` `cubic-bezier(0.22, 1, 0.36, 1)` and `--ease-in-out
 - **Headlines:** each is positive and names its comparison. No headline number is negative or needs an explanation to read as good.
 - **Comparisons:** "flooding on demand" (flooding whenever any part needs water), "this farm's actual season" and "the v1 rule". Plan codes (B2, B5) appear only in the full results table.
 - **Terms:** use "stress line" and "evaporation" on primary surfaces; RAW and ET₀ appear only inside an explanation.
+- **The crop:** name the farm's crop, never "wheat" by default. Strings take `{crop}` for the plant and `{harvest}` for what is weighed in maunds (seed cotton, پھٹی, for cotton), from `lib/crop.ts`; the season's name comes from the document.
 - **When the plan can't do everything:** say what it achieves ("Three of four units watered before they stress. U4 starts Friday 09:00, after U1 and U2."), with no warning banner.
 - **Never:** arrows on buttons, middle-dot strings, spaced em dashes in labels, all-caps, or numbered markers on things that are not sequences.
 

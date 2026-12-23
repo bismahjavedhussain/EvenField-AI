@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T10:33:37",
+ "generated": "2026-12-23T06:24:42",
  "farms": [
   {
    "id": "jaranwala-pilot",
@@ -36,6 +36,42 @@
    "snapshot": "demo/snapshot.json"
   },
   {
+   "id": "bahawalnagar-cotton-demo",
+   "name": "Bahawalnagar cotton demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "بہاولنگر کپاس نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 24.99,
+   "center": [
+    73.64156202825494,
+    30.13244262852624
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-23",
+    "2025-08-15",
+    "2025-10-07"
+   ],
+   "season": [
+    "2025-06-02",
+    "2025-10-07"
+   ],
+   "default_date": "2025-10-07",
+   "snapshot": "farms/bahawalnagar-cotton-demo/{date}.json"
+  },
+  {
    "id": "bahawalnagar-demo",
    "name": "Bahawalnagar demonstration farm",
    "district": "Bahawalnagar",
@@ -70,6 +106,42 @@
    ],
    "default_date": "2026-03-14",
    "snapshot": "farms/bahawalnagar-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-maize-demo",
+   "name": "Bahawalnagar maize demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "maize",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
+   "name_ur": "بہاولنگر مکئی نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 24.99,
+   "center": [
+    73.6386063214716,
+    30.136021272461825
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-13",
+    "2025-09-08",
+    "2025-10-05"
+   ],
+   "season": [
+    "2025-07-23",
+    "2025-10-05"
+   ],
+   "default_date": "2025-10-05",
+   "snapshot": "farms/bahawalnagar-maize-demo/{date}.json"
   },
   {
    "id": "faisalabad-demo",
@@ -180,6 +252,42 @@
    "snapshot": "farms/okara-demo/{date}.json"
   },
   {
+   "id": "sahiwal-cotton-demo",
+   "name": "Sahiwal cotton demonstration farm",
+   "district": "Sahiwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SAHI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "ساہیوال کپاس نمائشی فارم",
+   "district_ur": "ساہیوال",
+   "acres": 18.7,
+   "center": [
+    72.50717719846759,
+    30.389379988709916
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-15",
+    "2025-08-15",
+    "2025-10-16"
+   ],
+   "season": [
+    "2025-05-25",
+    "2025-10-16"
+   ],
+   "default_date": "2025-10-16",
+   "snapshot": "farms/sahiwal-cotton-demo/{date}.json"
+  },
+  {
    "id": "sahiwal-demo",
    "name": "Sahiwal demonstration farm",
    "district": "Sahiwal",
@@ -288,6 +396,42 @@
    "snapshot": "farms/sheikhupura-demo/{date}.json"
   },
   {
+   "id": "vihari-cotton-demo",
+   "name": "Vihari cotton demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-23",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "وہاڑی کپاس نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 18.7,
+   "center": [
+    71.98521908598693,
+    29.99415049504489
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-26",
+    "2025-08-12",
+    "2025-09-29"
+   ],
+   "season": [
+    "2025-06-05",
+    "2025-09-29"
+   ],
+   "default_date": "2025-09-29",
+   "snapshot": "farms/vihari-cotton-demo/{date}.json"
+  },
+  {
    "id": "vihari-demo",
    "name": "Vihari demonstration farm",
    "district": "Vihari",
@@ -324,6 +468,42 @@
    "snapshot": "farms/vihari-demo/{date}.json"
   },
   {
+   "id": "vihari-maize-demo",
+   "name": "Vihari maize demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "maize",
+   "created": "2026-12-23",
+   "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
+   "name_ur": "وہاڑی مکئی نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 24.99,
+   "center": [
+    71.99040827439258,
+    29.987539365720007
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-30",
+    "2025-09-14",
+    "2025-09-29"
+   ],
+   "season": [
+    "2025-08-09",
+    "2025-09-29"
+   ],
+   "default_date": "2025-09-29",
+   "snapshot": "farms/vihari-maize-demo/{date}.json"
+  },
+  {
    "id": "qambar-shahdadkot-demo",
    "name": "Qambar Shahdadkot demonstration farm",
    "district": "Qambar Shahdadkot",
@@ -358,6 +538,42 @@
    ],
    "default_date": "2026-03-06",
    "snapshot": "farms/qambar-shahdadkot-demo/{date}.json"
+  },
+  {
+   "id": "sanghar-cotton-demo",
+   "name": "Sanghar cotton demonstration farm",
+   "district": "Sanghar",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "SANG-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "سانگھڑ کپاس نمائشی فارم",
+   "district_ur": "سانگھڑ",
+   "acres": 24.99,
+   "center": [
+    68.70185418853117,
+    26.10991087374566
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-21",
+    "2025-08-12",
+    "2025-10-04"
+   ],
+   "season": [
+    "2025-05-31",
+    "2025-10-04"
+   ],
+   "default_date": "2025-10-04",
+   "snapshot": "farms/sanghar-cotton-demo/{date}.json"
   },
   {
    "id": "sanghar-demo",

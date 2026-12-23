@@ -5,7 +5,8 @@ Short answer:
 - **Technically:** one workstation like the development machine can plan weeks for a few thousand farms a day; downloading and checking satellite data, not the model, sets the limit.
 - **Before scaling:** the results should be validated on about 60 farms over one Rabi season (30 following EvenField, 30 matched farms that do not), across at least six districts.
 - **Eligible population:** about 355,000 farms of 12.5 to 50 acres with their own tube well in canal-irrigated Punjab and Sindh, by the Agricultural Census 2024.
-- **What the ten demonstration farms show (simulation):** EvenField's season value against usual practice was positive on every farm but varied about tenfold between them, and on six of the ten it gave up some wheat for the water it saved (see "Results on the demonstration farms").
+- **What the ten wheat demonstration farms show (simulation):** EvenField's season value against usual practice was positive on every farm but varied about fifteenfold between them, and on five of the ten it gave up some wheat for the water it saved (see "Results on the demonstration farms").
+- **Cotton and maize (Kharif 2025, simulation):** on the four cotton and two maize farms, EvenField's season value against usual practice was positive on every farm, and within Rs 750 an acre of perfect foresight. On sandy farms, usual practice floods so often in the summer heat that the largest savings overstate what a farmer would see.
 
 The sections below give the basis for each figure; where a figure is an estimate rather than a measurement, it says so.
 
@@ -13,11 +14,12 @@ The sections below give the basis for each figure; where a figure is an estimate
 
 | Condition | Why it matters | Where it comes from |
 |---|---|---|
-| Wheat in Rabi | The crop model (FAO-56 dual Kc, FAO-33 yield response) and the stress line are for wheat | `configs/assumptions.yaml` |
+| Wheat in Rabi 2025-26; cotton and autumn maize in Kharif 2025 | The crop model (FAO-56 dual Kc, FAO-33 yield response) and the stress line are set per crop, with sourced values | `configs/assumptions.yaml`, `configs/crops.yaml`; `docs/crops/DECISIONS.md` C03 |
 | Canal-irrigated Indus plains of Punjab and Sindh | The model was trained on 8 districts and checked in 2 it never saw (Hafizabad and Sanghar): 89–92 % of measurements fell inside the 90 % ranges there | Accuracy tab; `docs/MODEL_CARD.md` |
 | One tube well, with or without a canal turn | The scheduler plans one well's hours; two or more wells need an extension | `docs/v2/DECISIONS.md` D13 |
-| A clear Sentinel-2 wheat season | Sowing, emergence, heading and maturity come from the farm's own NDVI; without a clear season the pilot's dates are used and the dashboard says so | `docs/farms/DECISIONS.md` M08 |
-| Wheat by its NDVI shape, not only by the crop map | In 2025-26 the crop map cannot run its harvest test (the data end on 15 April), so potato followed by spring maize passes as wheat. A farm whose own NDVI lacks a full February canopy, or greens up again in April, is flagged | `docs/farms/DECISIONS.md` M14 |
+| A clear Sentinel-2 season of the crop | Sowing, emergence, the crop's peak and maturity come from the farm's own NDVI; without a clear season the crop's typical dates are used (the pilot's, for wheat) and the dashboard says so | `docs/farms/DECISIONS.md` M08; `docs/crops/DECISIONS.md` C05 |
+| The crop by its NDVI shape, not only by the crop map | In 2025-26 the crop map cannot run its harvest test (the data end on 15 April), so potato followed by spring maize passes as wheat. A farm whose own NDVI lacks a full February canopy, or greens up again in April, is flagged. Cotton and maize have their own shape tests; NDVI alone does not separate autumn maize from rice, so maize also needs the crop map's radar flood test | `docs/farms/DECISIONS.md` M14; `docs/crops/DECISIONS.md` C05 |
+| The Kharif model's ranges | The Kharif replays use a model trained on data before May 2025. Its forecasts are as accurate as the wheat model's, but its 90 % ranges held 72 % of cotton measurements and 77 % of maize, so its plans are more confident than they should be | `docs/crops/DECISIONS.md` C06 |
 
 Districts outside the ten in the data are plausible but unchecked: before serving a new district, its calibration should be measured the way Hafizabad and Sanghar were.
 
@@ -54,25 +56,29 @@ Each of the 30 data sites covers 1.28 km × 1.28 km, about 405 acres, of almost 
 - **By area:** the wheat-like land adds up to 303 farms of 25 acres (64 patches each) across the 30 sites. The crop map alone would say 363.
 - **As compact farms:** a greedy search finds 146 non-overlapping square 25-acre farms that are at least 90 % wheat-like. Real holdings are not square, so this is a lower bound.
 
-So about 150 to 300 wheat farms can be added and run today, with their data already on disk. Okara and Sahiwal contribute little: most of their Rabi land in these sites is potato followed by spring maize (no square 25-acre farm in Sahiwal's three sites is 90 % wheat-like; its demonstration farm is 88 %). The ten demonstration farms are one per district, placed where the crop map shows wheat and the NDVI agrees.
+So about 150 to 300 wheat farms can be added and run today, with their data already on disk. Okara and Sahiwal contribute little: most of their Rabi land in these sites is potato followed by spring maize (no square 25-acre farm in Sahiwal's three sites is 90 % wheat-like; its demonstration farm is 88 %). The ten wheat demonstration farms are one per district, placed where the crop map shows wheat and the NDVI agrees.
+
+For Kharif 2025, counted with each crop's own tests (the crop map's class in the crop's peak window, and the crop's NDVI shape; docs/crops/DECISIONS.md C05), the cotton-like land adds up to about 43 farms of 25 acres, four fifths of it in Sanghar, Sahiwal, Vihari and Bahawalnagar. The maize-like land in Punjab adds up to about 7. Far fewer cotton and maize farms than wheat farms can therefore be run without new data.
 
 ## Results on the demonstration farms
 
 <!-- farms:results:start -->
+### Wheat, Rabi 2025-26
+
 Season replay of Rabi 2025-26 on a diesel well, EvenField against usual practice (a rule that floods every unit when any part of the farm nears its stress line). A positive difference means EvenField did better.
 
 | Farm | Acres | Units | Days | Water, usual practice (m³) | Water, EvenField (m³) | Water saved | Diesel saved (L) | Wheat (maunds/acre) | Value (Rs/acre) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Jaranwala pilot farm (pilot) | 44.3 | 4 | 129 | 68,769 | 62,045 | +9.8 % | +139 | −0.01 | +951 |
-| Bahawalnagar | 25.3 | 2 | 122 | 45,846 | 41,771 | +8.9 % | +84 | −0.13 | +587 |
+| Bahawalnagar | 25.3 | 2 | 122 | 45,846 | 42,382 | +7.6 % | +71 | −0.08 | +620 |
 | Faisalabad | 50.6 | 5 | 129 | 109,419 | 77,327 | +29.3 % | +662 | +0.29 | +5,110 |
 | Hafizabad | 25.3 | 2 | 127 | 38,205 | 29,851 | +21.9 % | +172 | −0.11 | +1,760 |
-| Okara | 50.6 | 5 | 123 | 63,573 | 51,042 | +19.7 % | +258 | +0.45 | +3,191 |
+| Okara | 50.6 | 5 | 123 | 61,128 | 52,061 | +14.8 % | +187 | +0.55 | +3,089 |
 | Sahiwal | 25.3 | 2 | 140 | 61,128 | 57,257 | +6.3 % | +80 | +0.27 | +1,948 |
 | Sargodha | 50.6 | 5 | 117 | 61,128 | 53,793 | +12.0 % | +151 | −0.06 | +722 |
 | Sheikhupura | 25.3 | 2 | 120 | 38,205 | 30,768 | +19.5 % | +153 | −0.14 | +1,399 |
 | Vihari | 50.6 | 5 | 123 | 114,309 | 92,303 | +19.2 % | +454 | −0.45 | +1,253 |
-| Qambar Shahdadkot | 25.3 | 2 | 96 | 45,540 | 42,076 | +7.6 % | +71 | −0.09 | +584 |
+| Qambar Shahdadkot | 25.3 | 2 | 96 | 40,650 | 43,095 | −6.0 % | −50 | +0.28 | +339 |
 | Sanghar | 50.6 | 5 | 123 | 147,318 | 141,308 | +4.1 % | +124 | +0.12 | +1,195 |
 
 Days with no unit stressed, and stress-days (the farm's area above its stress line, counted in stressed units, summed over days):
@@ -80,28 +86,73 @@ Days with no unit stressed, and stress-days (the farm's area above its stress li
 | Farm | Days with no unit stressed: usual practice | EvenField | Stress-days: usual practice | EvenField |
 |---|---:|---:|---:|---:|
 | Jaranwala pilot farm (pilot) | 93 % | 84 % | 0.8 | 1.0 |
-| Bahawalnagar | 100 % | 93 % | 0.0 | 1.5 |
+| Bahawalnagar | 100 % | 94 % | 0.0 | 0.5 |
 | Faisalabad | 90 % | 56 % | 9.0 | 6.4 |
 | Hafizabad | 100 % | 95 % | 0.0 | 0.3 |
-| Okara | 89 % | 91 % | 4.4 | 0.4 |
+| Okara | 89 % | 86 % | 4.8 | 0.8 |
 | Sahiwal | 89 % | 43 % | 9.4 | 10.6 |
 | Sargodha | 99 % | 81 % | 0.2 | 0.9 |
 | Sheikhupura | 100 % | 90 % | 0.0 | 1.1 |
 | Vihari | 89 % | 30 % | 3.5 | 7.4 |
-| Qambar Shahdadkot | 99 % | 83 % | 0.1 | 1.8 |
+| Qambar Shahdadkot | 88 % | 90 % | 4.3 | 1.0 |
 | Sanghar | 76 % | 76 % | 10.1 | 6.0 |
 
-Across the 10 demonstration farms, EvenField used a median 15.6 % less water than usual practice (from 4.1 % to 29.3 %), for a median value of Rs 1,326 per acre (from Rs 584 to Rs 5,110). The wheat difference ranges from -0.45 to 0.45 maunds per acre. On the pilot, four paired sampling seeds gave from -0.02 to 0.02 maunds per acre; each farm's replay uses one seed.
+Across the 10 wheat demonstration farms, EvenField used a median 13.4 % less water than usual practice (from 6.0 % more to 29.3 % less), for a median value of Rs 1,326 per acre (from Rs 339 to Rs 5,110). The wheat difference ranges from −0.45 to +0.55 maunds per acre. On the pilot, four paired sampling seeds gave from −0.02 to +0.02 maunds per acre; each farm's replay uses one seed.
+
+### Cotton, Kharif 2025
+
+Season replay of Kharif 2025 on a diesel well, EvenField against usual practice (a rule that floods every unit when any part of the farm nears its stress line). A positive difference means EvenField did better.
+
+| Farm | Acres | Units | Days | Water, usual practice (m³) | Water, EvenField (m³) | Water saved | Diesel saved (L) | Seed cotton (maunds/acre) | Value (Rs/acre) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bahawalnagar | 25.3 | 2 | 164 | 193,470 | 64,999 | +66.4 % | +2,648 | −0.22 | +31,258 |
+| Sahiwal | 19.0 | 2 | 181 | 108,400 | 74,270 | +31.5 % | +704 | +0.06 | +12,090 |
+| Vihari | 19.0 | 2 | 153 | 92,915 | 81,708 | +12.1 % | +231 | +0.03 | +4,020 |
+| Sanghar | 25.3 | 2 | 163 | 145,179 | 155,163 | −6.9 % | −206 | +0.56 | +1,521 |
+
+Days with no unit stressed, and stress-days (the farm's area above its stress line, counted in stressed units, summed over days):
+
+| Farm | Days with no unit stressed: usual practice | EvenField | Stress-days: usual practice | EvenField |
+|---|---:|---:|---:|---:|
+| Bahawalnagar | 32 % | 16 % | 6.5 | 18.0 |
+| Sahiwal | 75 % | 71 % | 10.2 | 7.5 |
+| Vihari | 82 % | 62 % | 10.5 | 8.4 |
+| Sanghar | 72 % | 75 % | 23.6 | 8.4 |
+
+Across the 4 cotton demonstration farms, EvenField used a median 21.8 % less water than usual practice (from 6.9 % more to 66.4 % less), for a median value of Rs 8,055 per acre (from Rs 1,521 to Rs 31,258). The seed cotton difference ranges from −0.22 to +0.56 maunds per acre. Each farm's replay uses one sampling seed.
+
+### Maize, Kharif 2025
+
+Season replay of Kharif 2025 on a diesel well, EvenField against usual practice (a rule that floods every unit when any part of the farm nears its stress line). A positive difference means EvenField did better.
+
+| Farm | Acres | Units | Days | Water, usual practice (m³) | Water, EvenField (m³) | Water saved | Diesel saved (L) | Maize (maunds/acre) | Value (Rs/acre) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bahawalnagar | 25.3 | 2 | 100 | 104,223 | 42,993 | +58.8 % | +1,262 | −0.44 | +14,391 |
+| Vihari | 25.3 | 2 | 77 | 66,018 | 46,661 | +29.3 % | +399 | +0.02 | +5,015 |
+
+Days with no unit stressed, and stress-days (the farm's area above its stress line, counted in stressed units, summed over days):
+
+| Farm | Days with no unit stressed: usual practice | EvenField | Stress-days: usual practice | EvenField |
+|---|---:|---:|---:|---:|
+| Bahawalnagar | 33 % | 31 % | 8.7 | 10.0 |
+| Vihari | 77 % | 83 % | 2.6 | 2.7 |
+
+On the two maize demonstration farms (Bahawalnagar and Vihari), EvenField used 58.8 % and 29.3 % less water than usual practice, for a value of Rs 14,391 and Rs 5,015 per acre. The maize difference was −0.44 and +0.02 maunds per acre. Each farm's replay uses one sampling seed.
 <!-- farms:results:end -->
 
 The tables are written from the farm registries by `python -m evenfield.farms report`; `tests/test_farms.py` checks they are current.
 
 What the farms show:
-- **Where EvenField helps most.** On the larger five-unit farms, where usual practice floods often (Faisalabad, Okara), it both protects more wheat and uses a fifth to nearly a third less water.
+- **Where EvenField helps most.** On the larger five-unit farms, where usual practice floods often (Faisalabad, Okara), it both protects more wheat and uses a seventh to nearly a third less water.
 - **Where it trades wheat for water.** On Vihari, units mix fast- and slow-drying patches. The plan accepts part of a unit above its stress line rather than flooding the whole unit, and gives up some wheat for the diesel it saves. A farmer who wants no stress at all would choose the cautious setting (CVaR), which the season replay does not test.
 - **Mixed cropping.** Sahiwal's farm is 88 % wheat-like (M14). Its other patches, potato followed by maize, trip the per-unit stress flag under any plan that does not flood the whole farm, so its days with no unit stressed understate how the wheat did: EvenField protected more of it.
 - **The end of the season.** Before M16 the planner could reach the irrigation cut-off with the soil part-empty: on Bahawalnagar that cost all of the season's value. With the look-ahead it waters before the cut-off. In a wet finish that water is partly wasted (Hafizabad, where about 90 mm of rain fell after the cut-off in 2026), which is the price of not losing the crop in a dry one.
-- **Sindh.** On Sanghar usual practice itself left the crop stressed on many days; EvenField reduced that and protected more wheat while using a little less water. Water savings on the two Sindh farms were among the smallest of the ten.
+- **Sindh.** On the two Sindh farms EvenField saved the least water. On Sanghar, usual practice itself left the crop stressed on many days; EvenField reduced that and protected more wheat while using 4.1 % less water. On Qambar Shahdadkot it used 6.0 % more water than usual practice, cut the stress-days from 4.3 to 1.0 and protected 0.28 maunds of wheat an acre.
+- **Cotton and maize.** On every Kharif farm EvenField's value came within Rs 750 an acre of perfect foresight, either side, so its savings depend on how wasteful usual practice is.
+  - *Bahawalnagar:* on its sandy soil the rule floods the cotton 101 times in 164 days, and 746 mm of its 1,890 mm drains below the roots. EvenField used 635 mm, close to perfect foresight's 623 mm. No farmer floods that often, so Bahawalnagar's Rs 31,258 an acre for cotton and Rs 14,391 for maize overstate what a real farm would gain.
+  - *Yield given up:* on both Bahawalnagar farms EvenField gave up some yield (0.22 maunds of seed cotton and 0.44 of maize an acre); at these prices the diesel saved is worth more.
+  - *Sanghar's cotton:* usual practice could not keep the crop out of stress (23.6 stress-days against EvenField's 8.4). EvenField used 6.9 % more water and protected 0.56 maunds of seed cotton an acre.
+- **The inlet.** The corner the water enters from orders the units, and so which unit a queue of floods reaches first. On Vihari's cotton farm the other corner gave Rs 5,933 an acre rather than Rs 4,020 (M24). Three wheat farms moved to their north-west corner when the rule was made explicit. On Qambar Shahdadkot that turned 7.6 % less water and 0.09 maunds of wheat given up into 6.0 % more water and 0.28 maunds protected. A real farm's inlet should be recorded with its boundary.
 
 These are simulations against a usual-practice rule, on one season and one sampling seed per farm. They show where the method works and where it needs care; measured savings need the cohort below.
 

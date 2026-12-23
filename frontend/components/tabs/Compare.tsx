@@ -11,6 +11,7 @@ import { FarmSlot } from "../farm/FarmStage";
 import { Stat } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
+import { cropWords } from "@/lib/crop";
 import { useData } from "@/lib/data-context";
 import { dateLabel, fmt } from "@/lib/format";
 import { POLICY_NAME, t } from "@/lib/i18n";
@@ -57,6 +58,7 @@ function Frontier() {
   const { snap } = useData();
   const { lang } = useUi();
   const ur = lang === "ur";
+  const cw = cropWords(snap, lang);
   const [box, { w, h }] = useBox<HTMLDivElement>();
   const svg = useRef<SVGSVGElement | null>(null);
   const [hi, setHi] = useState<string | null>(null);
@@ -88,8 +90,8 @@ function Frontier() {
         pts.map((q) => ({ id: q.p, px: x(q.x), py: y(q.y), r: q.p === "B5" ? 7 : 5, width: POLICY_NAME[q.p][lang].length * (q.p === "B5" ? 7.6 : 6.4), ...PLACE[q.p], strong: q.p === "B5" })),
         { x0: 2, x1: w - 2, y0: 0, y1: h - m.b + 8 },
         [
-          { x0: 0, x1: m.l - 36 + t("axis_risk", lang).length * 6.4, y0: 0, y1: 18 },
-          { x0: m.l + 8, x1: m.l + 30 + t("better_corner", lang).length * 6.4, y0: h - m.b - 28, y1: h - m.b - 12 },
+          { x0: 0, x1: m.l - 36 + t("axis_risk", lang, cw).length * 6.4, y0: 0, y1: 18 },
+          { x0: m.l + 8, x1: m.l + 30 + t("better_corner", lang, cw).length * 6.4, y0: h - m.b - 28, y1: h - m.b - 12 },
           ...(arrow ? Array.from({ length: 11 }, (_, i) => along((i + 1) / 12)).map(([ax, ay]) => ({ x0: ax - 3, x1: ax + 3, y0: ay - 3, y1: ay + 3 })) : []),
         ],
       ),
@@ -97,7 +99,7 @@ function Frontier() {
     [w, h, lang, tot],
   );
   const ys = snap.derived.yield_secured;
-  const title = t("frontier_title", lang);
+  const title = t("frontier_title", lang, cw);
   return (
     <ChartFrame
       title={title}
@@ -118,7 +120,7 @@ function Frontier() {
             <g transform={`translate(${m.l + 8} ${h - m.b - 12})`}>
               <path d="M14 -14 L2 -2 M2 -10 V-2 H10" fill="none" stroke={CSSV.muted} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
               <Label x={22} y={-4}>
-                {t("better_corner", lang)}
+                {t("better_corner", lang, cw)}
               </Label>
             </g>
             {grid.map((v) => (
@@ -174,8 +176,8 @@ function Frontier() {
         )}
         {w > 0 && (
           <div className={`absolute top-0 text-caption text-muted ${ur ? "urdu" : ""}`} style={{ left: m.l - 36 }}>
-            <Term label={t("more_about", lang, { term: t("axis_risk", lang) })} about={t("risk_about", lang)}>
-              {t("axis_risk", lang)}
+            <Term label={t("more_about", lang, { term: t("axis_risk", lang, cw) })} about={t("risk_about", lang, cw)}>
+              {t("axis_risk", lang, cw)}
             </Term>
           </div>
         )}
@@ -184,7 +186,7 @@ function Frontier() {
             <>
               <div className="mb-1 font-semibold text-ink">{POLICY_NAME[hi][lang]}</div>
               <TipRow label={t("tip_water", lang)} value={fmt.m3(tot[hi].water_m3.value)} />
-              <TipRow label={t("tip_risk", lang)} value={fmt.num(tot[hi].wheat_loss_maunds_per_acre.value, 3)} />
+              <TipRow label={t("tip_risk", lang, cw)} value={fmt.num(tot[hi].wheat_loss_maunds_per_acre.value, 3)} />
               <TipRow label={t("yield_secured", lang)} value={fmt.pct(ys[hi].value, 1)} />
             </>
           )}
@@ -198,6 +200,7 @@ function TwoWays() {
   const { snap } = useData();
   const { lang } = useUi();
   const ur = lang === "ur";
+  const cw = cropWords(snap, lang);
   const d = snap.derived;
   const notDiesel = Boolean(snap.farm.energy && snap.farm.energy !== "diesel");
   // the farm's radar-detected season is a headline comparison only where it was reviewed: the pilot (D36, M17)
@@ -237,22 +240,22 @@ function TwoWays() {
             t("against_actual", lang),
             t("actual_about", lang),
             <>
-              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { v: fmt.pct(d.yield_secured.F.value, 1) })} urdu={ur} />
+              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { ...cw, v: fmt.pct(d.yield_secured.F.value, 1) })} urdu={ur} />
               <Stat
                 number={fmt.two(Math.abs(d.vs.F.wheat_protected_maunds_per_acre.value))}
-                label={t(d.vs.F.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang)}
+                label={t(d.vs.F.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang, cw)}
                 urdu={ur}
               />
             </>,
           )
         : block(
-            t("wheat_against_flooding", lang),
-            t("wheat_flooding_about", lang),
+            t("wheat_against_flooding", lang, cw),
+            t("wheat_flooding_about", lang, cw),
             <>
-              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { v: fmt.pct(d.yield_secured.B2.value, 1) })} urdu={ur} />
+              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { ...cw, v: fmt.pct(d.yield_secured.B2.value, 1) })} urdu={ur} />
               <Stat
                 number={fmt.two(Math.abs(d.vs.B2.wheat_protected_maunds_per_acre.value))}
-                label={t(d.vs.B2.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang)}
+                label={t(d.vs.B2.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang, cw)}
                 urdu={ur}
               />
             </>,

@@ -32,7 +32,7 @@ const ONLY = opt("only", null); // a substring filter on shot names
 const LIVE = opt("live", null); // base URL of a live build served elsewhere
 const RUN_FARM = opt("run-farm", null); // live: a farm with no week plan yet (the run view)
 const NEW_FARM = opt("new-farm", null); // live: a farm run through the API (its dashboard)
-const FARMS = opt("farms", null)?.split(","); // the demonstration farms to capture on every tab (default: two)
+const FARMS = opt("farms", null)?.split(","); // the demonstration farms to capture on every tab (default: four, three crops)
 const DEST = resolve(ROOT, opt("out", BEFORE ? "../docs/ui/before" : "../outputs/ui/shots/latest"));
 
 // ---------------------------------------------------------------- a small static server for out/
@@ -154,10 +154,14 @@ function plan() {
         for (const tab of TABS)
           shots.push({ name: `${tab}_${w}x${h}_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w, h, theme, lang });
   // farms of the catalogue: a demonstration farm on every tab (and one in Urdu), from the static farm list
-  for (const farm of FARMS ?? (QUICK ? ["hafizabad-demo"] : ["hafizabad-demo", "sanghar-demo"]))
+  for (const farm of FARMS ?? (QUICK ? ["hafizabad-demo"] : ["hafizabad-demo", "sanghar-demo", "sanghar-cotton-demo", "vihari-maize-demo"]))
     for (const tab of TABS)
       shots.push({ name: `farm_${farm}_${tab}`, query: `/?farm=${farm}&tab=${tab}`, w: 1440, h: 900, theme: "light", lang: "en" });
-  if (!QUICK) shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
+  if (!QUICK) {
+    shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
+    // a cotton farm in Urdu: the crop's words (کپاس, پھٹی) and the Kharif season's name
+    shots.push({ name: "farm_sanghar-cotton-demo_overview_ur", query: "/?farm=sanghar-cotton-demo&tab=overview&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
+  }
   const state = (name, query, actions) => ({ name: `state_${name}`, query, w: 1440, h: 900, theme: "light", lang: "en", actions });
   if (LIVE) {
     const live = [
@@ -179,6 +183,8 @@ function plan() {
     state("date_picker_open", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
     // the farm panel filtered to one area
     state("farm_panel_sindh", "/?farm=sanghar-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-province-Sindh]" }]),
+    // the farm panel filtered to one crop
+    state("farm_panel_cotton", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-crop-cotton]" }]),
     // the theme switch in a light browser: the page and the 3D farm should both turn dark
     state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
   );

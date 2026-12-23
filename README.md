@@ -348,19 +348,27 @@ The command centre is not tied to the pilot farm. Pick a farm in the farm panel 
 
 <p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm panel: every farm with its district, size, crop and status, filtered by crop and area"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
 
-The static build ships the pilot and ten demonstration farms, one per district in the data. Each is placed where the crop map shows wheat and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). With the EvenField server you can also add a farm from the browser, by drawing its boundary corner by corner (or placing a square) on one of the 30 data sites, squares whose satellite, weather and soil data are already prepared, and run the model on it there. A background job reports each stage as it runs. A farm anywhere else is added with its boundary through the API or `python -m evenfield.farms add`, giving its district and province; its data is then downloaded. A farm you added can be removed from the panel, with its local data and results.
+The static build ships the pilot and sixteen demonstration farms:
+- ten wheat farms (Rabi 2025-26), one per district in the data;
+- four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common.
+
+Each farm is placed where the crop map shows its crop and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). Each crop's numbers (season, yield response, expected yield, price, calendar) are in `configs/crops.yaml`, each with its source. The Kharif replays use the network retrained on data before May 2025, so they are tested on a season the model never saw ([docs/crops](docs/crops/DECISIONS.md)).
+
+<p align="center"><img src="docs/assets/farms_cotton_panel.png" width="49%" alt="The farm panel filtered to cotton: four farms in Bahawalnagar, Sahiwal, Vihari and Sanghar"> <img src="docs/assets/farms_cotton.png" width="49%" alt="The Sahiwal cotton farm's Overview: 31 % less water than flooding on demand in Kharif 2025, 99.8 % of the expected seed cotton secured"></p> With the EvenField server you can also add a farm from the browser, by drawing its boundary corner by corner (or placing a square) on one of the 30 data sites (squares whose satellite, weather and soil data are already prepared), choose its crop, and run the model on it there. A background job reports each stage as it runs. A farm anywhere else is added with its boundary through the API or `python -m evenfield.farms add`, giving its district and province; its data is then downloaded. A farm you added can be removed from the panel, with its local data and results.
 
 ```bash
 python -m evenfield.farms list                        # the farm catalogue and what has been run
 python -m evenfield.farms run hafizabad-demo --date auto           # season replay, and weeks from three dates in its season
 python -m evenfield.farms run hafizabad-demo --date 2026-03-10     # or a week from a date of your choice
+python -m evenfield.farms demo --crop cotton          # place the cotton demonstration farms (wheat, cotton or maize)
+python -m evenfield.farms run sanghar-cotton-demo --date auto      # a cotton farm's Kharif 2025 season and weeks
 python -m evenfield.farms export                      # dashboard documents into frontend/public/farms
 python -m evenfield.farms report                      # the results table in docs/farms/COVERAGE.md
 uvicorn evenfield.api.main:app                        # live mode: /v1/farms, runs, documents
 cd frontend && NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000 npm run dev
 ```
 
-How many farms the system can and should cover, and why, is in [docs/farms/COVERAGE.md](docs/farms/COVERAGE.md). What changed and why, including the five fixes, is in [docs/farms/REPORT.md](docs/farms/REPORT.md); the decisions are in [docs/farms/DECISIONS.md](docs/farms/DECISIONS.md).
+How many farms the system can and should cover, and why, with the season results of every farm by crop, is in [docs/farms/COVERAGE.md](docs/farms/COVERAGE.md). What changed and why, including the five fixes, is in [docs/farms/REPORT.md](docs/farms/REPORT.md); the decisions are in [docs/farms/DECISIONS.md](docs/farms/DECISIONS.md).
 
 ## Repository layout
 

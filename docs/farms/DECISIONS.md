@@ -120,7 +120,7 @@ The pilot week's further analyses (the other policies, the value of information,
   - *Filters:* by crop (with counts), then by area: province, then district.
   - *Layout:* farms are grouped by district, and each shows its crop and a status badge (planned, running, not run yet).
   - *Actions:* the sheet also holds the remove button (M21) and "Add a farm". It replaces the farm popover.
-  - *Crops:* every farm is wheat so far; the crop filter is ready for the crops that follow.
+  - *Crops:* wheat, cotton and maize (docs/crops), wheat first.
 
 **M23. The owner's palette.**
 - *Request:* a livelier, more scannable palette, earthy with clear water, given as design tokens for light. It was applied with judgment where the brief stopped, and screenshots were reviewed before any commit.
@@ -130,3 +130,9 @@ The pilot week's further analyses (the other policies, the value of information,
   - *`water-text` for small water-coloured text,* because cobalt is 4.1 : 1 on white.
   - *The stress ramp* now runs from deep crop green through marigold to terracotta. It keeps comfortable soil dark and stressed soil bright, and the blocks' height carries the same reading.
   - *Lint:* `npm run lint` checks all 25 colour tokens in all three blocks (light, system dark, chosen dark).
+
+**M24. The inlet corner of a square farm.**
+- *Problem:* a farm's killas are numbered, and its units ordered head to tail, from the inlet corner: the corner of the farm's rectangle furthest towards `inlet_corner` (north). On a demonstration farm, whose rectangle follows the satellite grid, two corners tie for north to within a nanometre. Rounding in the reprojection decided which one won: the north-west on 13 farms, the north-east on three wheat farms (Bahawalnagar, Okara and Qambar Shahdadkot).
+- *Effect:* the unit order decides which unit a queue of floods reaches first when the well is short of water. When the zone fix (docs/crops/DECISIONS.md C09) flipped the Vihari cotton farm's inlet, its value against usual practice moved from Rs 5,933 to Rs 4,020 an acre. The rules reproduce exactly given the same boundary, but another PROJ version could flip a corner.
+- *Rule:* corners within 0.5 m of the furthest are tied, and the westernmost of them (inlet north or south) or the northernmost (east or west) is taken (`decision.killas.grid_frame`). A farm with one clear northern corner is unchanged, the pilot included (its next corner is 192 m lower). The three wheat farms were run again with their north-west inlet.
+- *Test:* `tests/test_killas.py`.

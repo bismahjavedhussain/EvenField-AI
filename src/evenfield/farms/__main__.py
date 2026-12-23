@@ -22,13 +22,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(prog="python -m evenfield.farms", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
-    sub.add_parser("demo")
+    demo = sub.add_parser("demo")
+    demo.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
     add = sub.add_parser("add")
     add.add_argument("--name", required=True)
     add.add_argument("--boundary", type=Path, required=True, help="GeoJSON file with the farm polygon (WGS84)")
     add.add_argument("--district")
     add.add_argument("--province")
     add.add_argument("--energy", default="diesel", choices=["diesel", "grid", "solar"])
+    add.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
     rm = sub.add_parser("remove")
     rm.add_argument("farm")
     run = sub.add_parser("run")
@@ -57,7 +59,7 @@ def main() -> int:
     elif args.cmd == "demo":
         from evenfield.farms.demo import main as demo_main
 
-        demo_main()
+        demo_main(["--crop", args.crop])
         Catalogue()  # seeds the new farms into the live catalogue
     elif args.cmd == "add":
         gj = json.loads(args.boundary.read_text(encoding="utf-8"))
@@ -77,6 +79,7 @@ def main() -> int:
             source={"kind": "site", "site_id": site["site_id"]} if site else {"kind": "field", "field_id": fid},
             kind="user",
             profile={"energy": args.energy},
+            crop=args.crop,
         )
         Catalogue().add(farm)
         print(f"added {fid} ({farm.acres:.1f} acres, {farm.source})")

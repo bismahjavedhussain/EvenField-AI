@@ -53,6 +53,10 @@ def derived_items(
     ym = _val(a["expected_yield_maunds_per_acre"])
     season = {p: {m.split(".")[-1]: lat[m].value for m in lat if m.startswith(f"season.{p}.")} for p in POLICIES}
     items: list[dict[str, Any]] = []
+    # the farm's season and crop (the keys keep their wheat names, docs/crops/DECISIONS.md C04)
+    season_name = str(snap.get("farm", {}).get("season") or "Rabi 2025-26")
+    crop = str(snap.get("farm", {}).get("crop") or "wheat").lower()
+    harvest = {"cotton": "seed cotton"}.get(crop, crop)
 
     def add(key: str, value: Any, unit: str, description: str) -> None:
         items.append({"key": f"derived.{key}", "value": value, "unit": unit, "description": description})
@@ -63,7 +67,8 @@ def derived_items(
             f"yield_secured.{p}",
             round(ys[p], 6),
             "share",
-            f"Rabi 2025-26 replay, {p}: share of the expected wheat yield ({ym:g} maunds/acre) not lost to water stress",
+            f"{season_name} replay, {p}: share of the expected {harvest} yield ({ym:g} maunds/acre) not lost to water"
+            " stress",
         )
 
     b5 = season["B5"]
@@ -98,7 +103,7 @@ def derived_items(
             f"vs.{c}.value_pkr_per_acre",
             lat[f"season.b5_vs_{c.lower()}.rupees_per_acre"].value,
             "PKR/acre",
-            f"EvenField's value over {words}: energy saved plus wheat protected, per acre",
+            f"EvenField's value over {words}: energy saved plus {harvest} protected, per acre",
         )
 
     runs = [s[side]["value"] for s in snap.get("sensitivity", []) for side in ("low", "high")]

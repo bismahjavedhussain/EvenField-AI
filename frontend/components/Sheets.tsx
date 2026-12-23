@@ -7,8 +7,9 @@ import FarmPanel from "./FarmPanel";
 import { Sheet } from "./ui/Overlay";
 import { useOptionalData } from "@/lib/data-context";
 import { assetUrl } from "@/lib/data";
+import { cropWords } from "@/lib/crop";
 import { fmt } from "@/lib/format";
-import { POLICY_NAME, t } from "@/lib/i18n";
+import { POLICY_NAME, localName, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 
 const PLANS = ["B5", "B2", "F", "B3", "B4", "B1", "oracle", "B0"] as const;
@@ -120,14 +121,14 @@ function Results() {
     [t("col_diesel", lang), (p) => fmt.int(tot[p].fuel_l.value)],
     [t("col_cost", lang), (p) => fmt.int(tot[p].energy_cost_pkr.value)],
     [t("col_co2", lang), (p) => fmt.int(tot[p].co2_kg.value)],
-    [t("col_risk", lang), (p) => fmt.num(tot[p].wheat_loss_maunds_per_acre.value, 3)],
+    [t("col_risk", lang, cropWords(snap, lang)), (p) => fmt.num(tot[p].wheat_loss_maunds_per_acre.value, 3)],
     [t("yield_secured", lang), (p) => fmt.pct(ys[p].value, 2)],
     [t("col_stress", lang), (p) => fmt.two(tot[p].stress_days.value)],
     [t("col_unstressed", lang), (p) => fmt.pct(tot[p].days_all_units_served.value, 1)],
   ];
   return (
     <div className="flex flex-col gap-4">
-      <p className={`text-label text-muted ${lang === "ur" ? "urdu" : ""}`}>{t("results_note", lang)}</p>
+      <p className={`text-label text-muted ${lang === "ur" ? "urdu" : ""}`}>{t("results_note", lang, { season: localName(snap.farm.season, lang) })}</p>
       <table className="w-full text-label">
         <thead className="text-muted">
           <tr>

@@ -124,7 +124,9 @@ function Tonight() {
               {nUnits === 1
                 ? t(onTime >= 1 ? "one_on_time" : "one_late", lang)
                 : onTime >= nUnits
-                  ? t("all_on_time", lang, { n: count(nUnits, lang) })
+                  ? nUnits === 2
+                    ? t("both_on_time", lang)
+                    : t("all_on_time", lang, { n: count(nUnits, lang) })
                   : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
             </Term>{" "}
             {late.map((u) => {

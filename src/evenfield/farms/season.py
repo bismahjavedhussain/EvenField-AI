@@ -1,10 +1,11 @@
-"""The season replay of one farm (Rabi 2025-26): model states, every policy, outputs and registry keys.
+"""The season replay of one farm in its crop's season: model states, every policy, outputs and registry keys.
 
 The same replay as the pilot's ``scripts/run_season.py`` main run, for any farm in the catalogue:
 
-1. **Model states.** The holdout-in-time model (trained before October 2025) runs on every decision day of the farm's
-   season. Its output covers the whole 32 x 32 site grid and is cached per data source
-   (``data/farms/sources/<id>/``), so farms drawn in the same site share it.
+1. **Model states.** The holdout-in-time model of the farm's crop (``configs/crops.yaml``: wheat's was trained before
+   October 2025, the Kharif crops' before May 2025) runs on every decision day of the farm's season. Its output
+   covers the whole 32 x 32 site grid and is cached per data source (``data/farms/sources/<id>/``), so farms drawn in
+   the same site share it.
 2. **Replays**, in worker processes: the rules (B0, B1, B2, B3 and the farm's own radar-detected season F), the
    deterministic plan and perfect foresight (B4, oracle), and EvenField (B5). They re-plan daily with 100 scenarios on
    the farm's well, from its own emergence to its maturity (:mod:`evenfield.farms.context`).
@@ -45,7 +46,9 @@ def source_dir(ctx: FarmContext) -> Path:
 
 def model_states(ctx: FarmContext, start: str, end: str, log: Callable[[str], None] = print) -> Path:
     """The holdout-in-time model on every decision day, for the farm's whole site grid; cached per data source."""
-    path = source_dir(ctx) / f"states_holdout_{start}_{end}.npz"
+    # wheat's states keep their first name; a crop replayed by another holdout model gets its own file
+    run = "" if ctx.crop.name == "wheat" else f"_{ctx.crop.holdout_run}"
+    path = source_dir(ctx) / f"states_holdout{run}_{start}_{end}.npz"
     if path.exists():
         return path
     fc_model = ctx.forecaster("holdout")
@@ -78,7 +81,7 @@ def model_states(ctx: FarmContext, start: str, end: str, log: Callable[[str], No
     return path
 
 
-def load_states(path: Path, farm) -> dict:
+def load_states(path: Path, farm, source: str) -> dict:
     """The farm's patches out of the site-grid states, as the replay's day states."""
     from evenfield.decision.farm import DayState
     from evenfield.models.channels import EPOCH
@@ -97,7 +100,7 @@ def load_states(path: Path, farm) -> dict:
             dr0=z["dr0"][i][r, c],
             taw=z["taw"][i][r, c],
             raw=z["raw"][i][r, c],
-            source="holdout-in-time model (trained before Oct 2025)",
+            source=source,
         )
     return out
 
@@ -130,7 +133,7 @@ def job(spec: dict) -> dict:
     res = rp.run_replay(
         farm,
         fu,
-        load_states(Path(spec["states"]), farm),
+        load_states(Path(spec["states"]), farm, ctx.crop.holdout_label),
         a,
         cfg,
         WeatherSampler(build_library()),
@@ -192,11 +195,11 @@ def outputs(ctx: FarmContext) -> int:
     def rec(key, value, unit, desc):
         items.append({"key": key, "value": value, "unit": unit, "description": desc, "interval": None})
 
-    name = ctx.farm.name
+    name, season_name = ctx.farm.name, ctx.crop.season_name
     for p, t in totals.items():
         for k, unit in TOTAL_KEYS.items():
             if k in t:
-                rec(f"season.{p}.{k}", t[k], unit, f"{name}, Rabi 2025-26 replay, {ctx.energy} well, {p}: {k}")
+                rec(f"season.{p}.{k}", t[k], unit, f"{name}, {season_name} replay, {ctx.energy} well, {p}: {k}")
     val = value_vs_b2(totals["B2"], totals["B5"], acres, price)
     for k, unit in VALUE_KEYS.items():
         rec(f"season.b5_vs_b2.{k}", val[k], unit, f"{name}: EvenField (B5) against usual practice (B2), {k}")
@@ -218,7 +221,8 @@ def outputs(ctx: FarmContext) -> int:
     (season / "series.json").write_text(
         json.dumps(
             {
-                "season": "Rabi 2025-26",
+                "season": season_name,
+                "crop": ctx.crop.name,
                 "units": runs[0]["units"],
                 "acres": round(acres, 2),
                 "energy": ctx.energy,
