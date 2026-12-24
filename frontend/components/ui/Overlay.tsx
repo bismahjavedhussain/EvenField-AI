@@ -162,7 +162,7 @@ export function Term({ children, about, label }: { children: ReactNode; about: R
   const ref = useRef<HTMLButtonElement | null>(null);
   return (
     <>
-      <button ref={ref} type="button" className="term" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
+      <button ref={ref} type="button" className="term text-start" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
         {children}
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={label}>

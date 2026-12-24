@@ -95,6 +95,10 @@ On short screens (under 820 px tall, such as 1366 × 768) the large roles step d
 
 - **Grid:** 56 px side margins, 12 columns, 24 px gutters, an 8 px rhythm (4 px for small insets).
 - **Height:** a 64 px top bar; every tab composes into the rest without scrolling at 1440 × 900 and 1366 × 768.
+- **Smaller screens:** each change applies only below its width, so 1366 px and wider is untouched.
+  - **Under 1024 px** (a tablet upright, a phone): each tab becomes one column that scrolls under the top bar, in the desktop's reading order, with the farm and the charts at fixed heights (`max-lg:` classes). The top bar takes two rows: the tabs go below and share the width, scrolling sideways only when they do not fit. Side margins are 32 px.
+  - **Under 768 px** (a phone): side margins are 16 px. The large type roles step down (numeral 30, display 28, stat 24), so the four figures sit two to a row. The top bar shows the date without "Week from" and the wordmark's glyph without its name, and leaves the freshness label to the Accuracy tab. A chart narrower than 480 px puts its row labels above the bars and keeps only the end labels' width at the right (`max-md:` classes).
+  - **1024–1365 px** (a tablet sideways, a small laptop): the top bar stays one row but gives up the wordmark's name, the long date and the freshness label, and its tabs are no longer centred. The numeral steps down to 40 px.
 - **Hierarchy:** one hero per tab, at most five elements, about 60 words of body copy. Size and space carry the hierarchy; surfaces appear only where grouping helps.
 - **Radii:** they follow nesting, and the tokens are the only radii: `rounded-sheet` 20, `-panel` 16, `-group` 12, `-control` 10, `-chip` 8, `-pill`.
 - **Elevation:** two shadows, both for floating things: `shadow-float` (popovers, tooltips, the selected segment, map controls) and `shadow-sheet`.

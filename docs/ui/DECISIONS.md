@@ -81,3 +81,10 @@ The stack is `-apple-system, BlinkMacSystemFont, Inter, sans-serif`. `system-ui`
 - Stacking both panels at the top left a band of empty space at 1440 × 900.
 
 **U09. A compact step for short screens.** Below 820 px of height, the numeral, display and stat roles step down one notch, Urdu included, so the five tabs fit 1366 × 768 without scrolling. The roles, weights and hierarchy do not change, and no component sets its own size.
+
+**U10. Phones and tablets.** The deployed demo opened on a phone drew the headline, the four figures and the charts on top of one another. The tab bar also covered the farm's name, so a phone could not change the farm. A tablet upright (768 px) failed the same way, and at 1024 px the date sat under the tabs. Each change below applies only under its width, so the designed sizes (1366 × 768, 1440 × 900, 1920 × 1080) do not change:
+- **Under 1024 px:** each tab is one column that scrolls under the top bar, in the desktop's reading order. The farm stage stays one shared element: it is positioned inside the scrolling area, so it scrolls with its slot, and the slot is measured again when the column above it changes height. The top bar takes two rows, the tabs below sharing the width.
+- **Under 768 px:** the large type roles step down. Charts narrower than 480 px put their row labels above the bars and shorten their end-label column. The farm panel puts each farm's badges under its name.
+- **1024–1365 px:** the top bar gives up the wordmark's name, the long date and the freshness label, and the numeral steps down to 40 px.
+
+Phone and tablet captures (every tab at 390 × 844, 768 × 1024 and 1024 × 768) are now part of `npm run shots`.

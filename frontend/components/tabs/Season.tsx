@@ -21,16 +21,17 @@ import type { Lang, SeasonSeries } from "@/lib/types";
 export default function Season() {
   const { series } = useData();
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-x-6 gap-y-8">
-      <div className="col-span-8 min-h-0">{series && <SoilWater series={series} />}</div>
+    // under 1024 px: one column, soil water, the farm with its season slider, water per month, cost and CO2
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
+      <div className="col-span-8 min-h-0 max-lg:h-80">{series && <SoilWater series={series} />}</div>
       <div className="col-span-4 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="season" className="min-h-0 flex-1" />
+        <FarmSlot tab="season" className="min-h-0 flex-1 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
         {series && <SeasonControls series={series} />}
       </div>
-      <div className="col-span-7 min-h-0">
+      <div className="col-span-7 min-h-0 max-lg:h-64">
         <MonthlyBars />
       </div>
-      <div className="col-span-5 min-h-0">{series && <DieselAndCo2 series={series} />}</div>
+      <div className="col-span-5 min-h-0 max-lg:h-72">{series && <DieselAndCo2 series={series} />}</div>
     </div>
   );
 }
@@ -45,7 +46,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
   const b = series.policies.B5;
   const n = b.date.length;
   const lanes = 30;
-  const m = { l: 4, r: 168, t: 24, b: 34 + lanes };
+  const m = { l: 4, r: w < 480 ? 128 : 168, t: 24, b: 34 + lanes }; // the end labels need less room on a phone
   const x = scaleLinear().domain([0, n - 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
   const top = Math.max(...a.dr_mean, ...b.dr_mean, ...b.raw_mean) * 1.06;
   const y = scaleLinear().domain([0, top]).nice(3).range([Math.max(m.t + 10, h - m.b), m.t]);
@@ -197,6 +198,9 @@ function MonthlyBars() {
   const y = scaleLinear().domain([0, top]).nice(2).range([Math.max(m.t + 10, h - m.b), m.t]);
   const bw = Math.min(56, x.bandwidth() / 2 - 1);
   const off = (x.bandwidth() - (2 * bw + 2)) / 2; // the pair sits in the middle of its month
+  // a phone's months are narrow: each label goes on two lines, the amount over its words ("7,099 m³" over "saved")
+  const narrow = w > 0 && x.step() < 96;
+  const words = (s: number) => (s >= 0 ? t("month_saved", lang, { v: "" }) : t("month_more", lang, { v: "" })).trim();
   const title = t("per_month", lang);
   return (
     <ChartFrame
@@ -222,9 +226,20 @@ function MonthlyBars() {
                 <g key={r.m} onPointerEnter={() => setHi(i)} onPointerLeave={() => setHi(null)} opacity={hi != null && hi !== i ? 0.55 : 1}>
                   <path d={barUp(x0 + off, y(r.a), bw, y(0))} fill={CSSV.neutral} />
                   <path d={barUp(x0 + off + bw + 2, y(r.b), bw, y(0))} fill={CSSV.water} />
-                  <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
-                    {r.s >= 0 ? t("month_saved", lang, { v: fmt.m3(r.s) }) : t("month_more", lang, { v: fmt.m3(-r.s) })}
-                  </Label>
+                  {narrow ? (
+                    <>
+                      <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 22} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
+                        {fmt.m3(Math.abs(r.s))}
+                      </Label>
+                      <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone="muted">
+                        {words(r.s)}
+                      </Label>
+                    </>
+                  ) : (
+                    <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
+                      {r.s >= 0 ? t("month_saved", lang, { v: fmt.m3(r.s) }) : t("month_more", lang, { v: fmt.m3(-r.s) })}
+                    </Label>
+                  )}
                   <text x={x0 + x.bandwidth() / 2} y={h - 6} textAnchor="middle" className="fill-muted text-caption">
                     {monthLabel(r.m, lang)}
                   </text>

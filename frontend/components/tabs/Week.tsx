@@ -23,17 +23,21 @@ import type { ActionV2, Lang, Variant } from "@/lib/types";
 const H = 168; // the plan's window, in hours from the issue time
 
 export default function Week() {
+  const { snap } = useData();
+  // on a phone the plan is as tall as its units need (title, a 30 px row per unit, day names, legend)
+  const planH = { "--plan-h": `${Math.max(176, 100 + 30 * snap.units.length)}px` } as React.CSSProperties;
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto] gap-x-6 gap-y-6">
+    // under 1024 px: one column, the farm and its days, "Tonight", the plan, the chance of stress
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto] gap-x-6 gap-y-6 max-lg:flex max-lg:h-auto max-lg:flex-col">
       <div className="col-span-8 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="week" className="min-h-0 flex-1" />
+        <FarmSlot tab="week" className="min-h-0 flex-1 max-lg:h-72 max-lg:flex-none md:max-lg:h-96" />
         <DayScrubber />
       </div>
       {/* "Tonight" fills the row beside the farm; the chance strip sits beside the plan, both read per unit and day */}
       <div className="col-span-4 min-h-0">
         <Tonight />
       </div>
-      <div className="col-span-8 h-48">
+      <div className="col-span-8 h-48 max-lg:h-(--plan-h)" style={planH}>
         <PlanTimeline />
       </div>
       <div className="col-span-4 flex min-h-0 flex-col justify-end">
@@ -50,7 +54,7 @@ function DayScrubber() {
   const days = [snap.farm.t0, ...snap.farm.lead_dates];
   const on = playing === "week";
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-4 max-lg:flex-wrap max-lg:gap-3">
       <button
         type="button"
         onClick={() => setPlaying(on ? null : "week")}
@@ -59,7 +63,7 @@ function DayScrubber() {
         {on ? <Pause size={14} strokeWidth={2.5} /> : <Play size={14} strokeWidth={2.5} />}
         <span className={ur ? "urdu leading-none" : ""}>{on ? t("pause", lang) : t("play", lang)}</span>
       </button>
-      <div className="grid flex-1 grid-cols-8 gap-1" role="group" aria-label={t("tab_week", lang)} dir="ltr">
+      <div className="grid flex-1 grid-cols-8 gap-1 max-lg:basis-full" role="group" aria-label={t("tab_week", lang)} dir="ltr">
         {days.map((iso, i) => (
           <button
             key={iso}
@@ -69,7 +73,7 @@ function DayScrubber() {
               setPlaying(null);
               setDay(i);
             }}
-            className={`flex h-9 items-center justify-center gap-2 rounded-control text-label transition-colors ${day === i ? "bg-surface font-semibold text-ink shadow-float" : "text-muted hover:bg-fill hover:text-ink"}`}
+            className={`flex h-9 items-center justify-center gap-2 rounded-control text-label transition-colors max-md:h-12 max-md:flex-col max-md:gap-0 max-md:text-caption ${day === i ? "bg-surface font-semibold text-ink shadow-float" : "text-muted hover:bg-fill hover:text-ink"}`}
           >
             <span className={ur ? "urdu leading-none" : ""}>{i === 0 ? t("today", lang) : weekdayShort(iso, lang)}</span>
             <span className="font-semibold">{Number(iso.slice(8, 10))}</span>
@@ -251,7 +255,7 @@ function PlanTimeline() {
       const b = Math.min(H, hoursSince(`${d}T00:00+05:00`, issued) + 24);
       return { d, a, b };
     })
-    .filter(({ a, b }) => b > a && x(b) - x(a) >= 48);
+    .filter(({ a, b }) => b > a && x(b) - x(a) >= (w < 480 ? 36 : 48)); // a phone's days are narrower
   const nowH = day === 0 ? 0 : hoursSince(`${snap.farm.plan_days[day]}T00:00+05:00`, issued);
   const title = t("plan_title", lang);
   return (

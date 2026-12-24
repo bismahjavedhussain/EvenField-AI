@@ -1,6 +1,8 @@
 // Screenshots of the command centre with Playwright's Chromium (software WebGL through SwiftShader).
 //
-//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, plus the interaction states
+//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, every tab on a phone (390 x 844, the
+//                                       whole scrolled column) and on a tablet (768 x 1024, 1024 x 768), plus the
+//                                       interaction states
 //   npm run shots -- --quick            1440 x 900 only, English, light and dark
 //   npm run shots -- --before           the interface before the redesign (no tabs), into docs/ui/before
 //   npm run shots -- --out <dir>        output folder (default: ../outputs/ui/shots/latest, which git ignores)
@@ -158,6 +160,15 @@ function plan() {
     for (const tab of TABS)
       shots.push({ name: `farm_${farm}_${tab}`, query: `/?farm=${farm}&tab=${tab}`, w: 1440, h: 900, theme: "light", lang: "en" });
   if (!QUICK) {
+    // a phone: each tab is one scrolling column, captured whole (tall); English and Urdu, light and dark
+    for (const [lang, theme] of [["en", "light"], ["ur", "light"], ["en", "dark"]])
+      for (const tab of TABS)
+        shots.push({ name: `phone_${tab}_390x844_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w: 390, h: 844, theme, lang, mobile: true, tall: true });
+    // a tablet: upright (the scrolling column, captured whole) and sideways (the desktop grid)
+    for (const tab of TABS) {
+      shots.push({ name: `tablet_${tab}_768x1024_en_light`, query: `/?tab=${tab}`, w: 768, h: 1024, theme: "light", lang: "en", mobile: true, tall: true });
+      shots.push({ name: `tablet_${tab}_1024x768_en_light`, query: `/?tab=${tab}`, w: 1024, h: 768, theme: "light", lang: "en", mobile: true });
+    }
     shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
     // a cotton farm in Urdu: the crop's words (کپاس, پھٹی) and the Kharif season's name
     shots.push({ name: "farm_sanghar-cotton-demo_overview_ur", query: "/?farm=sanghar-cotton-demo&tab=overview&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
@@ -187,6 +198,8 @@ function plan() {
     state("farm_panel_cotton", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-crop-cotton]" }]),
     // the theme switch in a light browser: the page and the 3D farm should both turn dark
     state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
+    // the farm panel on a phone: every row's name in full, its badges below it
+    { ...state("phone_farm_panel", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]), w: 390, h: 844, mobile: true },
   );
   return ONLY ? shots.filter((s) => s.name.includes(ONLY)) : shots;
 }
@@ -202,7 +215,8 @@ async function main() {
   const report = [];
   let failures = 0;
   for (const s of plan()) {
-    const context = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: s.theme, deviceScaleFactor: 1 });
+    const mobile = Boolean(s.mobile); // a phone or tablet: touch, and the page's own viewport width
+    const context = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: s.theme, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     const errors = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 240)));
@@ -233,6 +247,14 @@ async function main() {
         }
       }
       await page.waitForTimeout(a.wait ?? 700);
+    }
+    if (s.tall) {
+      // the whole scrolled column: on a phone the heights are fixed, so a taller window shows the same layout, all of it
+      const full = await page.evaluate(() => (document.querySelector("header")?.offsetHeight ?? 0) + (document.querySelector("main")?.scrollHeight ?? 0));
+      if (full > s.h) {
+        await page.setViewportSize({ width: s.w, height: full });
+        await page.waitForTimeout(1500);
+      }
     }
     if (s.scrollTo) {
       for (let i = 0; i < 2; i++) {

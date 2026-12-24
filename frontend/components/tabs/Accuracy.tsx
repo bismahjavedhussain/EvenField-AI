@@ -20,14 +20,15 @@ const TARGETS = ["ssm", "ndmi", "dr"] as const;
 export default function Accuracy() {
   const { snap } = useData();
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-8">
-      <div className="col-span-7 min-h-0">
+    // under 1024 px: one column, calibration, skill, value across assumptions (or this farm's inputs), data freshness
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
+      <div className="col-span-7 min-h-0 max-lg:h-60">
         <Calibration />
       </div>
-      <div className="col-span-5 min-h-0">
+      <div className="col-span-5 min-h-0 max-lg:h-80">
         <Skill />
       </div>
-      <div className="col-span-7 min-h-0">{snap.sensitivity.length ? <ValueAcross /> : <FarmInputs />}</div>
+      <div className={`col-span-7 min-h-0 ${snap.sensitivity.length ? "max-lg:h-[34rem]" : ""}`}>{snap.sensitivity.length ? <ValueAcross /> : <FarmInputs />}</div>
       <div className="col-span-5 min-h-0">
         <Freshness />
       </div>
@@ -43,7 +44,8 @@ function Calibration() {
   const svg = useRef<SVGSVGElement | null>(null);
   const [hi, setHi] = useState<{ t: string; d: string | null } | null>(null);
   const model = snap.model;
-  const m = { l: 168, r: 56, t: 34, b: 24 };
+  const narrow = w > 0 && w < 480; // a phone: shorter label column, labels at label size
+  const m = { l: narrow ? 120 : 168, r: narrow ? 24 : 56, t: 34, b: 24 };
   const x = scaleLinear().domain([0.8, 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
   const y = scaleBand<string>().domain([...TARGETS]).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.3);
   const districts = model.test_districts;
@@ -83,7 +85,7 @@ function Calibration() {
               return (
                 <g key={k}>
                   <line x1={m.l} x2={w - m.r} y1={cy} y2={cy} stroke={CSSV.hairline} />
-                  <text x={ur ? m.l - 16 : 0} y={cy + 5} textAnchor={ur ? "end" : "start"} className={`fill-ink text-body ${ur ? "urdu" : ""}`} fontWeight={600}>
+                  <text x={ur ? m.l - 16 : 0} y={cy + 5} textAnchor={ur ? "end" : "start"} className={`fill-ink ${narrow ? "text-label" : "text-body"} ${ur ? "urdu" : ""}`} fontWeight={600}>
                     {rtl(t(`t_${k}`, lang))}
                   </text>
                   {districts.map((d) => {
@@ -125,9 +127,13 @@ function Skill() {
   const rows = Object.entries(snap.model.ablation)
     .filter(([, v]) => v.ssm_skill)
     .map(([k, v]) => ({ k, v: v.ssm_skill.value }));
-  const m = { l: 190, r: 104, t: 6, b: 6 };
+  // a phone: each model's name above its bar, so the bars get the full width
+  const narrow = w > 0 && w < 480;
+  const m = { l: narrow ? 0 : 190, r: 104, t: narrow ? 20 : 6, b: 6 };
   const x = scaleLinear().domain([0, Math.max(...rows.map((r) => r.v)) * 1.05]).range([m.l, Math.max(m.l + 10, w - m.r)]);
-  const y = scaleBand<string>().domain(rows.map((r) => r.k)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.38);
+  const y = scaleBand<string>().domain(rows.map((r) => r.k)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(narrow ? 0.2 : 0.38);
+  const barY = (cy: number) => (narrow ? cy + 2 : cy - 8);
+  const barH = narrow ? 12 : 16;
   const title = t("skill_title", lang);
   return (
     <ChartFrame
@@ -147,15 +153,21 @@ function Skill() {
               const cy = (y(r.k) ?? 0) + y.bandwidth() / 2;
               return (
                 <g key={r.k}>
-                  <text x={lang === "ur" ? m.l - 12 : 0} y={cy + 4} textAnchor={lang === "ur" ? "end" : "start"} className={`text-label ${on ? "fill-ink" : "fill-muted"}`} fontWeight={on ? 600 : 400}>
+                  <text
+                    x={lang === "ur" ? (narrow ? w : m.l - 12) : 0}
+                    y={narrow ? cy - 6 : cy + 4}
+                    textAnchor={lang === "ur" ? "end" : "start"}
+                    className={`text-label ${on ? "fill-ink" : "fill-muted"}`}
+                    fontWeight={on ? 600 : 400}
+                  >
                     {rtl(VARIANT_NAME[r.k]?.[lang] ?? r.k)}
                   </text>
-                  <path d={barRight(m.l, cy - 8, Math.max(2, x(r.v) - m.l), 16)} fill={on ? CSSV.water : CSSV.neutral} />
-                  <Label x={x(r.v) + 8} y={cy + 4} tone={on ? "ink" : "muted"} weight={on ? 600 : 400}>
+                  <path d={barRight(m.l, barY(cy), Math.max(2, x(r.v) - m.l), barH)} fill={on ? CSSV.water : CSSV.neutral} />
+                  <Label x={x(r.v) + 8} y={barY(cy) + barH / 2 + 4} tone={on ? "ink" : "muted"} weight={on ? 600 : 400}>
                     {fmt.two(r.v)}
                   </Label>
                   {on && (
-                    <Label x={x(r.v) + 44} y={cy + 4} tone="ink" weight={600}>
+                    <Label x={x(r.v) + 44} y={barY(cy) + barH / 2 + 4} tone="ink" weight={600}>
                       {t("deployed", lang)}
                     </Label>
                   )}
@@ -176,10 +188,16 @@ function ValueAcross() {
   const svg = useRef<SVGSVGElement | null>(null);
   const [hi, setHi] = useState<number | null>(null);
   const rows = [...snap.sensitivity].sort((a, b) => Math.abs(b.high.value - b.low.value) - Math.abs(a.high.value - a.low.value));
-  const m = { l: 232, r: 70, t: 22, b: 6 };
+  // a phone: each assumption's two lines above its range, so the ranges get the full width
+  const narrow = w > 0 && w < 480;
+  const m = { l: narrow ? 1 : 232, r: 70, t: 22, b: 6 };
   const max = Math.max(...rows.flatMap((r) => [r.low.value, r.high.value]));
   const x = scaleLinear().domain([0, max * 1.04]).range([m.l, Math.max(m.l + 10, w - m.r)]);
-  const y = scaleBand<number>().domain(rows.map((_, i) => i)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(0.2);
+  const y = scaleBand<number>().domain(rows.map((_, i) => i)).range([m.t, Math.max(m.t + 10, h - m.b)]).padding(narrow ? 0.08 : 0.2);
+  // where a row's words start: on a phone just clear of the zero line, which then runs down the left edge
+  const lx = lang === "ur" ? (narrow ? w : m.l - 16) : narrow ? 12 : 0;
+  const ly = (cy: number) => (narrow ? cy - 20 : cy - 3); // the assumption's name; its value and range one line below
+  const by = (cy: number) => (narrow ? cy + 14 : cy); // the range's middle
   const title = t("tornado_title", lang);
   return (
     <ChartFrame
@@ -198,7 +216,7 @@ function ValueAcross() {
         {w > 0 && (
           <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
             <line x1={x(0)} x2={x(0)} y1={m.t - 6} y2={h - m.b} stroke={CSSV.muted} strokeWidth={1} />
-            <Label x={x(0)} y={m.t - 10} anchor="middle">
+            <Label x={narrow ? x(0) + 4 : x(0)} y={m.t - 10} anchor={narrow ? "start" : "middle"}>
               Rs 0
             </Label>
             {rows.map((r, i) => {
@@ -208,16 +226,16 @@ function ValueAcross() {
               return (
                 <g key={r.assumption} onPointerEnter={() => setHi(i)} onPointerLeave={() => setHi(null)}>
                   {/* each row is also the assumption itself: its value in the replay and the range tested */}
-                  <text x={lang === "ur" ? m.l - 16 : 0} y={cy - 3} textAnchor={lang === "ur" ? "end" : "start"} className="fill-ink text-label">
+                  <text x={lx} y={ly(cy)} textAnchor={lang === "ur" ? "end" : "start"} className="fill-ink text-label">
                     {rtl(r.label[lang])}
                   </text>
-                  <text x={lang === "ur" ? m.l - 16 : 0} y={cy + 13} textAnchor={lang === "ur" ? "end" : "start"} className="fill-muted text-caption">
+                  <text x={lx} y={ly(cy) + 16} textAnchor={lang === "ur" ? "end" : "start"} className="fill-muted text-caption">
                     {rtl(t("assumption_line", lang, { v: assumption(assumptions, r.assumption) ?? "…", lo: r.low_value, hi: r.high_value }))}
                   </text>
-                  <rect x={x(a)} y={cy - 4} width={Math.max(2, x(b) - x(a))} height={8} rx={4} fill={CSSV.water} opacity={0.32} />
-                  <circle cx={x(r.low.value)} cy={cy} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
-                  <circle cx={x(r.high.value)} cy={cy} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
-                  <Label x={x(b) + 10} y={cy + 4} tone="ink" weight={600}>
+                  <rect x={x(a)} y={by(cy) - 4} width={Math.max(2, x(b) - x(a))} height={8} rx={4} fill={CSSV.water} opacity={0.32} />
+                  <circle cx={x(r.low.value)} cy={by(cy)} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
+                  <circle cx={x(r.high.value)} cy={by(cy)} r={4.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
+                  <Label x={x(b) + 10} y={by(cy) + 4} tone="ink" weight={600}>
                     {fmt.pkr(b)}
                   </Label>
                 </g>

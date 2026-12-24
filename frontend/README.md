@@ -36,6 +36,8 @@ The UI has two modes:
   - for the pilot farm, `public/demo/`.
 
   `python -m evenfield.farms export` writes the farms; `python scripts/export_snapshot_v2.py` writes the pilot. Every number comes from the farm's registry.
+
+  The demo is deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app). Vercel builds this folder (root directory `frontend`) from the `farms` branch, with the build command `npm run build`, which copies MapLibre's worker before `next build`; a plain `next build` skips that step and the map does not load. No environment variable is set, so the build is demo mode.
 - **Live mode:** set `NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000` before building, and run the FastAPI service (`uvicorn evenfield.api.main:app`). The farm list comes from `GET /v1/farms`. You can add a farm from the farm panel, drawing its boundary on a data site's satellite image (or placing a square), remove one you added, run the model on it (`POST /v1/farms/{id}/runs`, a background job with stages), and plan a week from any date in its season.
 
 URL parameters make views reproducible:

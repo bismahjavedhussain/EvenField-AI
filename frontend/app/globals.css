@@ -299,6 +299,40 @@
   }
 }
 
+/* 1024–1365 px wide (a tablet held sideways, a small laptop): four figures to a row need a smaller numeral, or
+   "Rs 220,899" runs into its neighbour. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .text-numeral {
+    font-size: 40px;
+    line-height: 44px;
+  }
+}
+
+/* Under 1024 px each tab is one scrolling column (the max-lg: classes). Phones (under 768 px wide): the large roles
+   step down too, so four figures fit two to a row. Same hierarchy, same weights. */
+@media (max-width: 767px) {
+  .text-numeral {
+    font-size: 30px;
+    line-height: 34px;
+  }
+  .text-display {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .text-stat {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .urdu.text-display {
+    font-size: 24px;
+    line-height: 48px;
+  }
+  .urdu.text-stat {
+    font-size: 20px;
+    line-height: 40px;
+  }
+}
+
 @layer components {
   /* a term with an explanation behind it: a dotted underline, never an icon */
   .term {

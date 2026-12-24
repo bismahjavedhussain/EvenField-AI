@@ -185,6 +185,11 @@ function Root() {
     return () => window.removeEventListener("keydown", on);
   }, [tab, nSeason, setDay, setSeasonDay, setCompareDay, setPlaying, ui.compareDay]);
 
+  // under 1024 px the tab scrolls: a new tab starts at its top
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [tab]);
+
   const onArrived = useCallback(() => {
     document.documentElement.dataset.ready = "1";
   }, []);
@@ -216,7 +221,9 @@ function Root() {
       <MotionConfig reducedMotion="user">
         <div className="flex h-dvh flex-col overflow-hidden bg-page text-ink">
           <TopBar />
-          <main ref={main} className="relative min-h-0 flex-1">
+          {/* desktop: every tab fits the screen; under 1024 px: the tab is one column that scrolls under the top bar, and the
+              farm stage, positioned inside main, scrolls with it */}
+          <main ref={main} className="relative min-h-0 flex-1 max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain">
             <FarmSlotProvider root={main}>
               {(rect) => (
                 <>
@@ -226,13 +233,13 @@ function Root() {
                       id={`panel-${tab}`}
                       role="tabpanel"
                       aria-label={t(`tab_${tab}`, lang)}
-                      className="absolute inset-0 px-14 pt-4 pb-8"
+                      className="absolute inset-0 px-14 pt-4 pb-8 max-lg:bottom-auto max-lg:px-8 max-lg:pt-4 max-lg:pb-12 max-md:px-4"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={T.tab}
                     >
-                      <div className="mx-auto h-full w-full max-w-[1720px]">
+                      <div className="mx-auto h-full w-full max-w-[1720px] max-lg:h-auto">
                         <View />
                       </div>
                     </motion.section>
@@ -256,12 +263,12 @@ function Loading({ lang }: { lang: "en" | "ur" }) {
       <p className="sr-only" role="status">
         {t("loading", lang)}
       </p>
-      <div className="flex h-16 items-center gap-6 px-14">
+      <div className="flex h-16 items-center gap-6 px-14 max-lg:px-8 max-md:px-4">
         <span className="h-5 w-28 rounded-chip bg-fill" />
-        <span className="mx-auto h-8 w-[30rem] rounded-control bg-fill" />
-        <span className="h-6 w-24 rounded-chip bg-fill" />
+        <span className="mx-auto h-8 w-[30rem] rounded-control bg-fill max-lg:hidden" />
+        <span className="h-6 w-24 rounded-chip bg-fill max-lg:ms-auto" />
       </div>
-      <div className="grid flex-1 grid-cols-12 gap-6 px-14 pt-4 pb-8">
+      <div className="grid flex-1 grid-cols-12 gap-6 px-14 pt-4 pb-8 max-lg:flex max-lg:flex-col max-lg:px-8 max-md:px-4">
         <div className="col-span-5 flex flex-col gap-4 pt-6">
           {[100, 92, 84, 60].map((w) => (
             <span key={w} className="h-9 rounded-chip bg-fill" style={{ width: `${w}%` }} />
@@ -276,7 +283,7 @@ function Loading({ lang }: { lang: "en" | "ur" }) {
 function ErrorView({ message, lang, inline = false }: { message: string; lang: "en" | "ur"; inline?: boolean }) {
   const ur = lang === "ur";
   return (
-    <div className={`flex flex-col bg-page px-14 ${inline ? "min-h-0 flex-1 pt-16" : "h-dvh pt-24"}`} role="alert">
+    <div className={`flex flex-col bg-page px-14 max-lg:px-8 max-md:px-4 ${inline ? "min-h-0 flex-1 pt-16" : "h-dvh pt-24"}`} role="alert">
       <h1 className={`text-display text-ink ${ur ? "urdu" : ""}`}>{t("error_title", lang)}</h1>
       <p className="mt-3 max-w-prose text-body text-muted">{message}</p>
       <button type="button" onClick={() => window.location.reload()} className="mt-6 flex h-9 w-fit items-center gap-2 rounded-pill bg-ink px-4 text-label font-semibold text-page">

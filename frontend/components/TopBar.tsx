@@ -35,36 +35,51 @@ export default function TopBar() {
   const { lang, setLang, tab, setTab } = useUi();
   const data = useOptionalData();
   const ur = lang === "ur";
+  // under 1024 px: two rows, the wordmark, the farm, the date, language and theme above, the tabs below (scrolling
+  // sideways when they do not fit, the chosen one kept in view)
+  const tabs = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = tabs.current;
+    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!el || !on || el.scrollWidth <= el.clientWidth) return;
+    on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [tab, lang]);
   return (
-    <header className="relative z-30 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-14">
-      <div className="flex min-w-0 items-center gap-4">
-        <span className="flex shrink-0 items-center gap-2 text-title text-ink" dir="ltr" lang="en">
+    // 1024–1365 px (a tablet held sideways, a small laptop): one row still, but the tabs no longer centred, and the
+    // wordmark's name, the long date and the freshness label give way so nothing overlaps
+    <header className="relative z-30 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-14 max-[1366px]:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:flex max-lg:h-auto max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-2 max-lg:px-8 max-md:px-4 max-lg:pt-2 max-lg:pb-2">
+      <div className="flex min-w-0 items-center gap-4 max-lg:flex-1 max-lg:gap-2 max-md:gap-1">
+        <span className="flex shrink-0 items-center gap-2 text-title text-ink" dir="ltr" lang="en" aria-label="EvenField">
           <Mark />
-          EvenField
+          <span className="max-md:hidden lg:max-[1366px]:hidden">EvenField</span>
         </span>
         <FarmSwitcher />
         <DatePicker />
       </div>
       {data ? (
-        <Segmented<Tab>
-          role="tablist"
-          accent
-          label={t("tabs_label", lang)}
-          value={tab}
-          onChange={setTab}
-          controls={(v) => `panel-${v}`}
-          options={TABS.map((v) => ({ value: v, label: t(`tab_${v}` as Key, lang), urdu: ur }))}
-        />
+        <div ref={tabs} className="no-scrollbar max-lg:order-last max-lg:-mx-8 max-lg:w-screen max-lg:overflow-x-auto max-lg:px-8 max-md:-mx-4 max-md:px-4">
+          <Segmented<Tab>
+            role="tablist"
+            accent
+            fill
+            label={t("tabs_label", lang)}
+            value={tab}
+            onChange={setTab}
+            controls={(v) => `panel-${v}`}
+            options={TABS.map((v) => ({ value: v, label: t(`tab_${v}` as Key, lang), urdu: ur }))}
+          />
+        </div>
       ) : (
-        <span />
+        <span className="max-lg:hidden" />
       )}
-      <div className="flex items-center justify-end gap-4">
+      <div className="flex items-center justify-end gap-4 max-md:gap-2">
         {data && <Freshness />}
         <Segmented<Lang>
           label={t("language", lang)}
           value={lang}
           onChange={setLang}
           size="sm"
+          compact
           options={[
             { value: "en", label: "EN" },
             { value: "ur", label: "اردو", urdu: true },
@@ -163,11 +178,14 @@ function DatePicker() {
         type="button"
         aria-expanded={open}
         data-shot="date-picker"
+        aria-label={t("week_from", lang, { date: dateLabel(date, lang) })}
         onClick={() => setOpen((v) => !v)}
         className="flex h-8 shrink-0 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink"
       >
-        <CalendarDays size={14} strokeWidth={2} className="shrink-0" />
-        <span className={ur ? "urdu leading-none" : ""}>{t("week_from", lang, { date: dateLabel(date, lang) })}</span>
+        <CalendarDays size={14} strokeWidth={2} className="shrink-0 max-md:hidden" />
+        {/* the long label where there is room; the date alone on a phone and at 1024–1365 px */}
+        <span className={`max-md:hidden lg:max-[1366px]:hidden ${ur ? "urdu leading-none" : ""}`}>{t("week_from", lang, { date: dateLabel(date, lang) })}</span>
+        <span className="hidden tabular-nums max-md:inline lg:max-[1366px]:inline">{dateLabel(date, lang)}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={t("dates_title", lang)} width={320}>
         <p className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("dates_lead", lang)}</p>
@@ -247,7 +265,7 @@ function Freshness() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-8 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink"
+        className="flex h-8 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink max-md:hidden lg:max-[1366px]:hidden"
       >
         <span className="size-1.5 rounded-pill bg-crop-healthy" aria-hidden />
         <span className={ur ? "urdu leading-none" : ""}>{t("data_fresh", lang, { date: dateLabel(snap.imagery?.date ?? snap.farm.t0, lang) })}</span>

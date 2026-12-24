@@ -44,8 +44,9 @@ export default function Overview() {
   const ym = assumption(assumptions, "expected_yield_maunds_per_acre");
   const cw = cropWords(snap, lang);
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 [@media(max-height:820px)]:gap-y-6">
-      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2">
+    // under 1024 px: one column, sentence, farm, figures two to a row, the season's water, value per acre
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col max-lg:gap-y-6 [@media(max-height:820px)]:gap-y-6">
+      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2 max-lg:gap-6 max-lg:pt-0">
         <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
           {fill(tpl(heroKey, lang), {
             season: localName(snap.farm.season, lang),
@@ -74,9 +75,9 @@ export default function Overview() {
           </button>
         )}
       </div>
-      <FarmSlot tab="overview" className="col-span-6 min-h-0" />
+      <FarmSlot tab="overview" className="col-span-6 min-h-0 max-lg:h-72 md:max-lg:h-96" />
 
-      <div className="col-span-12 grid grid-cols-4 gap-6 border-t border-hairline pt-6">
+      <div className="col-span-12 grid grid-cols-4 gap-6 border-t border-hairline pt-6 max-lg:grid-cols-2 max-lg:gap-x-4">
         <Stat
           size="numeral"
           number={fmt.int(Math.abs(b2.water_saved_m3.value))}
@@ -111,7 +112,7 @@ export default function Overview() {
         />
       </div>
 
-      <div className="col-span-8 min-h-0">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
+      <div className="col-span-8 min-h-0 max-lg:h-72">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
       <ValuePerAcre snap={snap} lang={lang} />
     </div>
   );
@@ -124,7 +125,7 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
   const a = series.policies.B2;
   const b = series.policies.B5;
   const n = b.date.length;
-  const m = { l: 4, r: 150, t: 24, b: 26 };
+  const m = { l: 4, r: w < 480 ? 140 : 150, t: 24, b: 26 }; // a phone keeps just the end labels' width
   const x = scaleLinear().domain([0, n - 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
   const top = Math.max(...a.cum_water_m3, ...b.cum_water_m3);
   const y = scaleLinear().domain([0, top]).nice(2).range([Math.max(m.t + 10, h - m.b), m.t]);
@@ -141,6 +142,7 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
   const ends = spread([ya - 8, yb - 8], 38, m.t - 6, h - m.b - 30);
   const months = monthTicks(b.date, x);
   const ex = x(n - 1);
+  const lx = w < 480 ? 18 : 20; // the end labels' offset from the bracket
   const title = t("water_through", lang);
   return (
     <ChartFrame
@@ -175,14 +177,14 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
             <Label x={ex - 10} y={Math.abs(yb - ya) < 30 ? Math.min(ya, yb) - 8 : (ya + yb) / 2 + 5} anchor="end" tone="ink" weight={600} size="label">
               {t(saved >= 0 ? "saved_amount" : "more_amount", lang, { v: fmt.m3(Math.abs(saved)) })}
             </Label>
-            <Label x={ex + 20} y={ends[0] + 4}>{t("flooding_title", lang)}</Label>
-            <Label x={ex + 20} y={ends[0] + 21} tone="ink" size="label">
+            <Label x={ex + lx} y={ends[0] + 4}>{t("flooding_title", lang)}</Label>
+            <Label x={ex + lx} y={ends[0] + 21} tone="ink" size="label">
               {fmt.m3(a.cum_water_m3[n - 1])}
             </Label>
-            <Label x={ex + 20} y={ends[1] + 4} tone="ink" weight={600}>
+            <Label x={ex + lx} y={ends[1] + 4} tone="ink" weight={600}>
               EvenField
             </Label>
-            <Label x={ex + 20} y={ends[1] + 21} tone="ink" weight={600} size="label">
+            <Label x={ex + lx} y={ends[1] + 21} tone="ink" weight={600} size="label">
               {fmt.m3(b.cum_water_m3[n - 1])}
             </Label>
             <Hover x0={m.l} x1={ex} y0={m.t} y1={h - m.b} n={n} xOf={x} active={hi} onIndex={setHi} />
@@ -214,7 +216,7 @@ function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
   const range = d.value_per_acre?.range;
   const ur = lang === "ur";
   return (
-    <div className="col-span-4 flex min-h-0 flex-col justify-center">
+    <div className="col-span-4 flex min-h-0 flex-col justify-center max-lg:border-t max-lg:border-hairline max-lg:pt-6">
       <Stat size="numeral" number={fmt.pkr(Math.abs(v))} label={t("value_per_acre", lang)} note={t(v >= 0 ? "value_ahead" : "value_behind", lang, cropWords(snap, lang))} urdu={ur} />
       {range && (
         <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>

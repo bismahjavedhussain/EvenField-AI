@@ -6,6 +6,8 @@
 - forecasts root-zone water stress 7 days ahead at 40 m, with calibrated uncertainty;
 - tells the farmer *when*, *how much* and *where* to irrigate, in Urdu or English over WhatsApp, with tube-well hours and the cost by well type.
 
+**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and the sixteen demonstration farms. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
+
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
 > **Status:** all 5 phases are complete.
@@ -348,7 +350,7 @@ The command centre is not tied to the pilot farm. Pick a farm in the farm panel 
 
 <p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm panel: every farm with its district, size, crop and status, filtered by crop and area"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
 
-The static build ships the pilot and sixteen demonstration farms:
+The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and sixteen demonstration farms:
 - ten wheat farms (Rabi 2025-26), one per district in the data;
 - four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common.
 

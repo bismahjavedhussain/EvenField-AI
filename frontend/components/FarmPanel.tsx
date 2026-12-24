@@ -129,9 +129,9 @@ export default function FarmPanel() {
                       setFarmId(f.id);
                       setSheet(null);
                     }}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-start"
+                    className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-start max-md:flex-col max-md:items-start max-md:gap-2"
                   >
-                    <span className="min-w-0">
+                    <span className="min-w-0 max-md:w-full">
                       <span className={`block truncate text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{farmName(f, lang)}</span>
                       <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>{t("farm_line", lang, { district: districtName(f), acres: fmt.one(f.acres) })}</span>
                     </span>
