@@ -23,7 +23,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     demo = sub.add_parser("demo")
-    demo.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
+    demo.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize", "rice"])
     demo.add_argument(
         "--fields", action="store_true", help="place the farms on real field outlines (evenfield.farms.fields)"
     )
@@ -33,7 +33,7 @@ def main() -> int:
     add.add_argument("--district")
     add.add_argument("--province")
     add.add_argument("--energy", default="diesel", choices=["diesel", "grid", "solar"])
-    add.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
+    add.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize", "rice"])
     rm = sub.add_parser("remove")
     rm.add_argument("farm")
     run = sub.add_parser("run")

@@ -83,6 +83,15 @@ def auto_dates(ctx: FarmContext) -> list[str]:
     return sorted({str(d.date()) for d in (early, mid.normalize(), last)})
 
 
+def paddy_state(ctx: FarmContext, t0: str) -> np.ndarray:
+    """(P,) a paddy's water level at the end of ``t0`` in EvenField's own replayed field (docs/crops/DECISIONS.md
+    C10): the model learned soils at or below field capacity and has no view of standing water, which the farmer sees."""
+    run = json.loads((ctx.root / "season" / "runs" / "B5.json").read_text(encoding="utf-8"))["policies"]["B5"]
+    dates = [d["date"] for d in run["days"]]
+    i = max((j for j, d in enumerate(dates) if d <= t0), default=0)
+    return np.asarray(run["dr"][i], dtype=float)
+
+
 def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> dict:
     t_start = time.perf_counter()
     a = ctx.assumptions()
@@ -115,10 +124,40 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
         p_range=p_range(a),
         seed=2026,
     )
-    js = joint.draw(
-        farm.inp, ds.t0_idx, ds.forecast, ds.q["no_irrigation"][0], ds.dr0, fu.unit_of_patch, sampler, cfg, ds.issue_day
-    )
-    js = joint.run_physics(farm.inp, js, de0, {"none": None})
+    paddy = ctx.paddy_config()
+    plan_farm = farm
+    js_b2 = None
+    if paddy:  # the replayed field's water level, read to obs_sd_mm; the plans see safe AWD's line (C10)
+        from dataclasses import replace
+
+        from scipy.stats import norm
+
+        plan_farm = replace(farm, inp=ctx.planner_inputs())
+        dr_state = paddy_state(ctx, t0)
+        cap = plan_farm.inp.state_cap(ds.t0_idx)
+        dr_state = np.clip(dr_state, 0.0, 0.999 * cap)
+        q1 = np.repeat((float(paddy["obs_sd_mm"]) * norm.ppf(joint.TAUS))[None, :], farm.n_patch, axis=0)
+        de0 = np.where(dr_state < farm.inp.params["pond_mm"][ds.t0_idx], 0.0, de0)
+        js = joint.draw(
+            plan_farm.inp, ds.t0_idx, ds.forecast, q1, dr_state, fu.unit_of_patch, sampler, cfg, ds.issue_day
+        )
+        js = joint.run_physics(plan_farm.inp, js, de0, {"none": None})
+        js_b2 = joint.draw(farm.inp, ds.t0_idx, ds.forecast, q1, dr_state, fu.unit_of_patch, sampler, cfg, ds.issue_day)
+        js_b2 = joint.run_physics(farm.inp, js_b2, de0, {"none": None})
+        b2_line = farm.inp.params["pond_mm"][min(ds.t0_idx + 1, len(farm.inp.days) - 1)] - float(paddy["trigger_mm"])
+    else:
+        js = joint.draw(
+            farm.inp,
+            ds.t0_idx,
+            ds.forecast,
+            ds.q["no_irrigation"][0],
+            ds.dr0,
+            fu.unit_of_patch,
+            sampler,
+            cfg,
+            ds.issue_day,
+        )
+        js = joint.run_physics(farm.inp, js, de0, {"none": None})
     s_opt = np.arange(int(a["scenarios_optimiser"]))
     shortwave = ctx.shortwave()
     results: dict = {"t0": t0, "issued": f"{t0}T06:00+05:00", "variants": {}, "meta": {}}
@@ -126,8 +165,13 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
     for energy, canal in VARIANTS:
         vn = vname(energy, canal)
         sup = build_supply(energy, issue_time(t0), a, canal=canal, shortwave=shortwave)
-        sched = {"B2": pol.b2_usual(pol.b2_trigger(js), sup, fu, a)}
-        sched["B5"], _p5, b5info = pol.b5_evenfield(js, s_opt, farm, fu, sup, a, etcs, de0, maturity)
+        trig = pol.b2_trigger(js_b2, line=b2_line) if paddy else pol.b2_trigger(js)
+        sched = {"B2": pol.b2_usual(trig, sup, fu, a)}
+        # on a paddy, the replay's candidates: no plan without the end-of-week value, which lets units pass safe AWD's
+        # line at the week's end (C10)
+        sched["B5"], _p5, b5info = pol.b5_evenfield(
+            js, s_opt, plan_farm, fu, sup, a, etcs, de0, maturity, include_no_terminal=not paddy
+        )
         vres: dict = {
             "supply": {
                 "energy": energy,
@@ -142,7 +186,7 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
         }
         for name in ("B2", "B5"):
             sc = sched[name]
-            exp = acc.score(f"{vn}:{name}", sc, sup, fu, farm, js, a, etcs, de0)
+            exp = acc.score(f"{vn}:{name}", sc, sup, fu, plan_farm, js, a, etcs, de0)
             apps, _ = act.killa_applications(
                 sc, sup, fu, float(a["min_gross_mm_per_irrigation"]), float(a["max_gross_mm_per_day"])
             )
@@ -164,12 +208,15 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
         rec(f"{prefix}.{vn}.B5.chosen", b5info["chosen"], "", "candidate plan chosen by the full simulator")
         # re-forecast every patch under B2 and B5 (net infiltrated depth; issue-day water folded into lead 1)
         for name in ("B2", "B5"):
-            net, _, _ = acc.plan_net(sched[name], sup, fu, a)
-            lead_net = net[1:].copy()
-            lead_net[0] += net[0]
-            pf = fcst.forecast(aoi, ctx.data_id, t0, plan_mm=to_grid(farm, lead_net))
-            q = pf.dr_q["prescription"][:, farm.rc[:, 0], farm.rc[:, 1], :]
-            coupled = joint.ecc(q, js.physics[f"{vn}:{name}"])
+            if paddy:  # no network re-forecast of standing water: the simulator's own samples (C10)
+                coupled = js.physics[f"{vn}:{name}"]
+            else:
+                net, _, _ = acc.plan_net(sched[name], sup, fu, a)
+                lead_net = net[1:].copy()
+                lead_net[0] += net[0]
+                pf = fcst.forecast(aoi, ctx.data_id, t0, plan_mm=to_grid(farm, lead_net))
+                q = pf.dr_q["prescription"][:, farm.rc[:, 0], farm.rc[:, 1], :]
+                coupled = joint.ecc(q, js.physics[f"{vn}:{name}"])
             summ = ev.summarise(coupled, js.raw, fu.unit_of_patch, theta=theta)
             patch_out[f"{vn}:{name}"] = {
                 "median_dr": np.median(coupled, 0),
@@ -181,7 +228,7 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
             f"{ctx.farm.id} {t0} {vn:18s} B5 {sched['B5'].status} | water B2 {b2['water_applied_m3']:.0f} "
             f"B5 {b5['water_applied_m3']:.0f} m3 | Rs B2 {b2['energy_cost_pkr']:.0f} B5 {b5['energy_cost_pkr']:.0f}"
         )
-    none_coupled = joint.ecc(ds.q["no_irrigation"], js.physics["none"])
+    none_coupled = js.physics["none"] if paddy else joint.ecc(ds.q["no_irrigation"], js.physics["none"])
     patch_out["B0"] = {
         "median_dr": np.median(none_coupled, 0),
         "patch_p": ev.patch_stress_probability(none_coupled, js.raw),
@@ -229,8 +276,8 @@ def run_week(ctx: FarmContext, t0: str, log: Callable[[str], None] = print) -> d
             )
     results["probabilities"] = probs
     results["raw_mm_patch"] = np.median(js.raw, 0).round(1).tolist()
-    results["dr0"] = np.round(ds.dr0, 1).tolist()
-    results["taw"] = np.round(ds.taw, 1).tolist()
+    results["dr0"] = np.round(dr_state if paddy else ds.dr0, 1).tolist()
+    results["taw"] = np.round(plan_farm.inp.state_cap(ds.t0_idx) if paddy else ds.taw, 1).tolist()
     results["meta"] = {
         "n_samples": js.n_samples,
         "n_scenarios_optimiser": len(s_opt),

@@ -17,6 +17,7 @@ from __future__ import annotations
 import itertools
 import json
 import shutil
+from dataclasses import replace
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -135,7 +136,17 @@ class FarmContext:
 
     @cached_property
     def static(self) -> FarmStatic:
-        """The farm's patches (centre inside the boundary) on the site's 32 x 32 grid, in the cube's flat order."""
+        """The farm's patches (centre inside the boundary) on the site's 32 x 32 grid, in the cube's flat order, with
+        the farm's own crop on every patch from its sowing where the crop map cannot say (a rice paddy: C10, C13)."""
+        base = self._record
+        if not self.crop.whole_farm or self.kind == "pilot":
+            return base
+        sowing = self.phenology()["sowing_date"]
+        return replace(base, inp=whole_farm_crop(base.inp, self.crop, sowing))
+
+    @cached_property
+    def _record(self) -> FarmStatic:
+        """The farm's patches with the inputs of its site cube as they are (the crop map's classes)."""
         if self.kind == "pilot":
             from evenfield.decision.farm import load_farm
 
@@ -182,10 +193,28 @@ class FarmContext:
         path = self.root / "phenology.json"
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
-        ph = farm_phenology(self.static, self.crop)
+        ph = farm_phenology(self._record, self.crop)  # the farm's own record, before any crop is laid over it
         self.root.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(ph, indent=1), encoding="utf-8")
         return ph
+
+    # ------------------------------------------------------------------ a flooded paddy (rice, C10)
+    def paddy_config(self) -> dict[str, float] | None:
+        """The replay's paddy settings (standing water at transplanting, usual practice's flood trigger, how well the
+        water level is read), or None for a crop that is not flooded."""
+        pv = self.crop.paddy_values(self.static.inp.soil.texture)
+        if pv is None:
+            return None
+        return {k: pv[k] for k in ("start_pond_mm", "trigger_mm", "obs_sd_mm")}
+
+    def planner_inputs(self):
+        """What the planning policies plan on: the farm's own inputs, and on a paddy the same with safe AWD's line
+        (:func:`paddy_lines`)."""
+        if self.crop.paddy is None:
+            return self.static.inp
+        from evenfield.decision.simulator import with_line
+
+        return with_line(self.static.inp, paddy_lines(self.static.inp, self.crop, self.phenology()))
 
     # ------------------------------------------------------------------ assumptions
     def units_k(self) -> int:
@@ -259,6 +288,49 @@ class FarmContext:
         return FieldForecaster(conformal=load_conformal(), store_cfg_fn=self.store_cfg)
 
 
+def whole_farm_crop(inp, crop: CropProfile, sowing: str | pd.Timestamp):
+    """The farm's FieldInputs with its crop's FAO-56 parameters on every patch from its sowing (transplanting) to the
+    season's end, as one Kharif 2025 season (so the root zone grows from the sowing), and on a paddy the paddy balance
+    with the soil's own seepage and percolation (docs/crops/DECISIONS.md C10, C13)."""
+    from evenfield.decision.simulator import with_crop
+    from evenfield.ingestion.dataset_builder import SEASONS
+    from evenfield.physics.fao56_evapotranspiration import CROPS
+
+    pv = crop.paddy_values(inp.soil.texture)
+    paddy = None if pv is None else {k: pv[k] for k in ("pond_mm", "sp_mm", "pan_m")}
+    end = min(crop.end, DATA_END)
+    return with_crop(inp, CROPS[crop.fao56], sowing, end, SEASONS.index(("kharif", 2025)), paddy)
+
+
+def paddy_lines(inp, crop: CropProfile, ph: dict[str, Any]) -> np.ndarray:
+    """(D, P) the planner's stress line on a paddy, mm below a full pond (safe AWD, C10): the standing water itself
+    from transplanting until AWD may start and from a week before to a week after flowering (the NDVI peak), and
+    otherwise the deficit of water 15 cm below the surface (the soil's water between saturation and field capacity
+    over that depth). The water balance never lets it pass FAO-56's own line."""
+    pv = crop.paddy_values(inp.soil.texture)
+    pond = inp.params["pond_mm"]
+    line = np.where(inp.params["paddy"] > 0.5, pond + inp.params["gs_per_m"] * pv["awd_mark_mm"] / 1000.0, np.nan)
+    tp, fl = pd.Timestamp(ph["emergence_date"]), pd.Timestamp(ph["peak_date"])
+    days = inp.days
+    est = (days >= tp) & (days < tp + pd.Timedelta(days=int(pv["flood_after_transplanting_days"])))
+    flower = np.abs((days - fl) / pd.Timedelta(days=1)) <= pv["flood_around_flowering_days"]
+    flooded = np.asarray(est | flower)
+    line[flooded] = pond[flooded]
+    return line
+
+
+def transplanting_date(static: FarmStatic, crop: CropProfile) -> str | None:
+    """A rice farm's transplanting: the median, over its patches the crop map calls rice, of the day Sentinel-1
+    saw the transplanting flood (the VH minimum of 15 June to 25 August that starts the cube's ponded days)."""
+    inp = static.inp
+    win = (inp.days >= crop.start) & (inp.days <= pd.Timestamp(f"{crop.start.year}-08-31"))
+    pond = inp.ponded[win]
+    starts = [int(np.argmax(pond[:, j])) for j in range(pond.shape[1]) if pond[:, j].any()]
+    if not starts:
+        return None
+    return str(inp.days[win][int(np.median(starts))].date())
+
+
 # ---------------------------------------------------------------------- phenology from the farm's own NDVI
 def farm_phenology(static: FarmStatic, crop: CropProfile) -> dict[str, Any]:
     """Sowing, emergence, peak and maturity of the farm's crop from its Sentinel-2 NDVI (clear patches only), in the
@@ -329,10 +401,21 @@ def farm_phenology(static: FarmStatic, crop: CropProfile) -> dict[str, Any]:
             out |= {"reliable": True, "amplitude": round(amp, 3), "peak_ndvi": round(peak_v, 3)}
             out["emergence_date"] = str(emergence.date())
             out["peak_date"] = str(peak_d.date())
+            out["ndvi_low_date"] = str(base_d.date())
             if senescence is not None:
                 out["senescence_date"] = str(senescence.date())
     if not out["reliable"]:  # no clear signal of the crop: the profile's fallback dates, flagged
         out |= {"emergence_date": crop.fallback_emergence, "peak_date": crop.fallback_peak}
+    if crop.name == "rice":  # transplanted: the crop is in the field from the transplanting flood (C11)
+        out["greenup_date"] = out["emergence_date"]
+        radar = transplanting_date(static, crop)
+        out["transplanting_radar"] = radar
+        # the flooded field shows in both the radar (VH minimum) and NDVI (its low before the peak): the earlier of the
+        # two, since rain can deepen the radar's minimum later in the window
+        marks = [(d, src) for d, src in ((radar, "radar"), (out.get("ndvi_low_date"), "ndvi_low")) if d]
+        if marks:
+            tp, src = min(marks)
+            out["emergence_date"], out["transplanting_from"] = tp, src
     emergence, peak = pd.Timestamp(out["emergence_date"]), pd.Timestamp(out["peak_date"])
     sowing = emergence - pd.Timedelta(days=crop.sowing_before_emergence)
     last_day = hi - pd.Timedelta(days=1)

@@ -3431,6 +3431,156 @@
     },
     "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated."
    }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.61171333669292,
+       31.949225353873118
+      ],
+      [
+       73.61423091899964,
+       31.949252857390437
+      ],
+      [
+       73.6142739766728,
+       31.94638473894813
+      ],
+      [
+       73.61175647252949,
+       31.94635723848038
+      ],
+      [
+       73.61171333669292,
+       31.949225353873118
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "hafizabad-rice-demo",
+    "name": "Hafizabad rice demonstration farm",
+    "name_ur": "حافظ آباد دھان نمائشی فارم",
+    "district": "Hafizabad",
+    "district_ur": "حافظ آباد",
+    "province": "Punjab",
+    "site_id": "HAFI-03",
+    "crop": "rice",
+    "patches": [
+     8,
+     6
+    ],
+    "crop_share": 0.792,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-25",
+    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.60453438932976,
+       31.98759506273098
+      ],
+      [
+       74.60790052687163,
+       31.987605507805352
+      ],
+      [
+       74.60791272914764,
+       31.984736632131938
+      ],
+      [
+       74.60454669635456,
+       31.98472618821525
+      ],
+      [
+       74.60453438932976,
+       31.98759506273098
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sheikhupura-rice-demo",
+    "name": "Sheikhupura rice demonstration farm",
+    "name_ur": "شیخوپورہ دھان نمائشی فارم",
+    "district": "Sheikhupura",
+    "district_ur": "شیخوپورہ",
+    "province": "Punjab",
+    "site_id": "SHEI-01",
+    "crop": "rice",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 0.984,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-25",
+    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.92569878478328,
+       27.44378650609865
+      ],
+      [
+       67.92891610150231,
+       27.44381127653545
+      ],
+      [
+       67.92894382196418,
+       27.440940868223763
+      ],
+      [
+       67.92572658847277,
+       27.440916100807286
+      ],
+      [
+       67.92569878478328,
+       27.44378650609865
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "qambar-shahdadkot-rice-demo",
+    "name": "Qambar Shahdadkot rice demonstration farm",
+    "name_ur": "قمبر شہدادکوٹ دھان نمائشی فارم",
+    "district": "Qambar Shahdadkot",
+    "district_ur": "قمبر شہدادکوٹ",
+    "province": "Sindh",
+    "site_id": "QAMB-03",
+    "crop": "rice",
+    "patches": [
+     8,
+     8
+    ],
+    "crop_share": 0.938,
+    "profile": {
+     "energy": "diesel"
+    },
+    "created": "2026-12-25",
+    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding."
+   }
   }
  ]
 }

@@ -11,7 +11,7 @@ import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, bar
 import { FarmSlot } from "../farm/FarmStage";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
-import { cropWords } from "@/lib/crop";
+import { cropId, cropWords } from "@/lib/crop";
 import { useData } from "@/lib/data-context";
 import { dateLabel, dateYear, fmt, monthLabel } from "@/lib/format";
 import { localName, t } from "@/lib/i18n";
@@ -122,7 +122,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
         {w > 0 && (
           <div className={`absolute flex items-center gap-2 text-caption text-muted ${lang === "ur" ? "urdu" : ""}`} style={{ left: ex + 12, top: ends[2] - 9 }}>
             <span className="w-3 border-t-2 border-dashed border-gold" aria-hidden />
-            <Term label={t("more_about", lang, { term: t("stress_line", lang) })} about={t("stress_line_about", lang, cropWords(snap, lang))}>
+            <Term label={t("more_about", lang, { term: t("stress_line", lang) })} about={t(cropId(snap) === "rice" ? "stress_line_about_rice" : "stress_line_about", lang, cropWords(snap, lang))}>
               {t("stress_line", lang)}
             </Term>
           </div>

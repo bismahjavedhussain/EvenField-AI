@@ -16,7 +16,10 @@ crop map's most frequent class in the crop's peak window is the crop and its own
 one (6 x 8, about 19 acres) where no murabba is crop enough, when at least 75 % of the window is the crop, clear of the
 farms already placed. Maize farms are in Punjab only: maize is negligible in Sindh (C01).
 
-Usage: python -m evenfield.farms.demo [--crop wheat|cotton|maize]
+Rice farms (Kharif 2025) are placed the same way but only in the three rice districts among the ten: the crop map's rice
+rule also fires on flood-irrigated and flooded fields across Punjab in 2025 (C11).
+
+Usage: python -m evenfield.farms.demo [--crop wheat|cotton|maize|rice]
 (a crop's farms replace that crop's earlier entries; the other crops' farms are kept)
 """
 
@@ -41,8 +44,13 @@ MARGIN = 2  # patches kept clear of the site's edge
 SHAPES = [(8, 8), (8, 16)]  # rows x columns of patches: one murabba, two murabbas
 CROP_SHAPES = [(8, 8), (6, 8), (8, 6)]  # cotton and maize: one murabba, else three quarters of one
 CROP_MIN_SHARE = 0.75  # share of the window that must be the crop
-CROP_PROVINCES = {"cotton": ("Punjab", "Sindh"), "maize": ("Punjab",)}
-CROP_UR = {"wheat": "گندم", "cotton": "کپاس", "maize": "مکئی"}
+CROP_PROVINCES = {
+    "cotton": ("Punjab", "Sindh"),
+    "maize": ("Punjab",),
+    "rice": ("Punjab", "Sindh"),
+}
+CROP_DISTRICTS = {"rice": ("Hafizabad", "Sheikhpura", "Qambar Shahdadkot")}  # the rice belts among the ten (C11)
+CROP_UR = {"wheat": "گندم", "cotton": "کپاس", "maize": "مکئی", "rice": "دھان"}
 DISTRICT_NAMES = {  # display spelling and Urdu
     "Faisalabad": ("Faisalabad", "فیصل آباد"),
     "Sargodha": ("Sargodha", "سرگودھا"),
@@ -196,7 +204,7 @@ def _probe(s: dict) -> FarmContext:
 def occupied(s: dict, feats: list[dict]) -> np.ndarray:
     """(32, 32) bool: the site's patches inside a farm already placed there."""
     out = np.zeros((32, 32), dtype=bool)
-    mine = [f for f in feats if f["properties"]["site_id"] == s["site_id"]]
+    mine = [f for f in feats if f["properties"].get("site_id") == s["site_id"]]  # outside farms have none
     if not mine:
         return out
     tf = _probe(s).patch_transform()
@@ -221,7 +229,7 @@ def place_crop(crop: str, taken: list[dict]) -> list[dict]:
     at least CROP_MIN_SHARE, the highest share first, clear of the farms in ``taken``."""
     by_district: dict[str, list[dict]] = {}
     for s in sites():
-        if s["province"] in CROP_PROVINCES[crop]:
+        if s["province"] in CROP_PROVINCES[crop] and s["district"] in CROP_DISTRICTS.get(crop, (s["district"],)):
             by_district.setdefault(s["district"], []).append(s)
     feats: list[dict] = []
     for district, ss in sorted(by_district.items(), key=lambda x: (x[1][0]["province"] != "Punjab", x[0])):
@@ -267,7 +275,7 @@ def place_crop(crop: str, taken: list[dict]) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
+    ap.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize", "rice"])
     args = ap.parse_args(argv)
     old = json.loads(DEMO_FARMS.read_text(encoding="utf-8"))["features"] if DEMO_FARMS.exists() else []
     keep = [f for f in old if f["properties"].get("crop", "wheat") != args.crop]

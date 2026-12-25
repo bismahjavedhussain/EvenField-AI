@@ -223,6 +223,10 @@ const S = {
     en: "The stress line is the readily available water (RAW, FAO-56): once the roots have used this much, {crop} starts to lose yield. Higher on the chart is drier.",
     ur: "دباؤ کی حد آسانی سے دستیاب پانی ہے (RAW، FAO-56): جڑیں اتنا پانی استعمال کر لیں تو {crop} کی پیداوار کم ہونے لگتی ہے۔ چارٹ پر اوپر کا مطلب زیادہ خشک ہے۔",
   },
+  stress_line_about_rice: {
+    en: "On a paddy the chart counts from a full pond: the first 100 mm is the standing water, then the soil drains. The stress line is FAO-56's for rice: once the soil has lost a fifth of its water between saturation and wilting, rice starts to lose yield. Higher on the chart is drier.",
+    ur: "دھان کے کھیت میں چارٹ بھرے ہوئے کھڑے پانی سے گنتا ہے: پہلے 100 ملی میٹر کھڑا پانی ہے، پھر مٹی سوکھتی ہے۔ دباؤ کی حد دھان کے لیے FAO-56 کی ہے: جب مٹی سیر شدہ اور مرجھانے کی حد کے درمیان کے پانی کا پانچواں حصہ کھو دے تو دھان کی پیداوار کم ہونے لگتی ہے۔ چارٹ پر اوپر کا مطلب زیادہ خشک ہے۔",
+  },
   waterings: { en: "waterings", ur: "پانی" },
   per_month: { en: "Water used per month", ur: "ماہانہ پانی" },
   month_saved: { en: "{v} saved", ur: "{v} بچت" },
@@ -302,6 +306,7 @@ const S = {
   f_patches_v: { en: "{n} ({acres} acres)", ur: "{n} ({acres} ایکڑ)" },
   f_units: { en: "Irrigation units", ur: "آبپاشی کے حصے" },
   f_emergence: { en: "Emergence (NDVI green-up)", ur: "اگاؤ (سبزہ بڑھنا)" },
+  f_transplant: { en: "Transplanting (flooded field)", ur: "پنیری کی منتقلی (پانی بھرا کھیت)" },
   f_peak: { en: "Crop peak (heading)", ur: "فصل کا عروج (بالیاں)" },
   f_peak_green: { en: "Crop peak (greenest canopy)", ur: "فصل کا عروج (سب سے زیادہ سبزہ)" },
   f_maturity: { en: "Maturity", ur: "پکنا" },
@@ -383,6 +388,11 @@ const S = {
     en: "A barani farm lives on rain. Its own season is the no-irrigation line; the plans show what a tube well run by EvenField would change.",
     ur: "بارانی فارم بارش پر چلتا ہے۔ اس کا اپنا موسم بغیر آبپاشی کی لکیر ہے؛ منصوبے دکھاتے ہیں کہ ایون فیلڈ کے تحت چلنے والا ٹیوب ویل کیا بدلتا۔",
   },
+  awd_pill: { en: "Paddy: safe wetting and drying", ur: "دھان: محفوظ گیلا اور خشک" },
+  awd_about: {
+    en: "On rice, EvenField plans safe alternate wetting and drying (AWD). It lets the standing water go and floods the field again before the water falls 15 cm below the surface, and keeps it flooded for two weeks after transplanting and from a week before to a week after flowering. Usual practice keeps standing water all season, flooding again as soon as it has gone.",
+    ur: "دھان پر ایون فیلڈ محفوظ AWD (باری باری گیلا اور خشک کرنا) کا منصوبہ بناتا ہے: کھڑا پانی ختم ہونے دیتا ہے اور پانی سطح سے 15 سینٹی میٹر نیچے جانے سے پہلے کھیت کو دوبارہ پانی لگاتا ہے، اور پنیری لگانے کے بعد دو ہفتے اور پھول آنے سے ایک ہفتہ پہلے سے ایک ہفتہ بعد تک کھیت میں پانی کھڑا رکھتا ہے۔ عام طریقہ پورا موسم پانی کھڑا رکھتا ہے اور پانی ختم ہوتے ہی دوبارہ لگاتا ہے۔",
+  },
   outside_pill: { en: "Outside the tested districts", ur: "جانچے گئے اضلاع سے باہر" },
   outside_about: {
     en: "The model was trained, calibrated and tested in ten districts of Punjab and Sindh. This farm is outside them, so its accuracy here has not been measured.",
@@ -413,6 +423,10 @@ const S = {
     en: "Flooding on demand pumped on {n} days of the season: {mm} of water, {dp} of it drained below the roots.",
     ur: "ہر بار پورے کھیت کو پانی دینے کے طریقے میں موسم کے {n} دن پانی چلایا گیا: {mm} پانی، جس میں سے {dp} جڑوں سے نیچے بہہ گیا۔",
   },
+  drivers_line_rice: {
+    en: "Continuous flooding pumped on {n} days of the season: {mm} of water, {dp} of it lost to seepage through the bunds and percolation below the roots.",
+    ur: "مسلسل کھڑے پانی کے طریقے میں موسم کے {n} دن پانی چلایا گیا: {mm} پانی، جس میں سے {dp} وٹوں سے رساؤ اور جڑوں سے نیچے بہاؤ میں ضائع ہوا۔",
+  },
   drivers_line_nodp: {
     en: "Flooding on demand pumped on {n} days of the season: {mm} of water.",
     ur: "ہر بار پورے کھیت کو پانی دینے کے طریقے میں موسم کے {n} دن پانی چلایا گیا: {mm} پانی۔",
@@ -439,13 +453,13 @@ const S = {
   about_button: { en: "About this data", ur: "اس ڈیٹا کے بارے میں" },
   about_what_t: { en: "What you are looking at", ur: "آپ کیا دیکھ رہے ہیں" },
   about_what: {
-    en: "Each farm is a replay of a past season: Rabi 2025–26 for wheat, Kharif 2025 for cotton and maize. EvenField planned it day by day from the satellite, weather and soil data it would have had each morning, and the plans were scored against what then happened. Nothing here is current advice.",
-    ur: "ہر فارم ایک گزرے ہوئے موسم کا ری پلے ہے: گندم کے لیے ربیع 2025–26، کپاس اور مکئی کے لیے خریف 2025۔ ایون فیلڈ نے اسے دن بہ دن اُسی سیٹلائٹ، موسم اور مٹی کے ڈیٹا سے چلایا جو ہر صبح دستیاب ہوتا، اور منصوبوں کو بعد کے اصل حالات سے جانچا گیا۔ یہاں کچھ بھی موجودہ مشورہ نہیں۔",
+    en: "Each farm is a replay of a past season: Rabi 2025–26 for wheat, Kharif 2025 for cotton, maize and rice. EvenField planned it day by day from the satellite, weather and soil data it would have had each morning, and the plans were scored against what then happened. Nothing here is current advice.",
+    ur: "ہر فارم ایک گزرے ہوئے موسم کا ری پلے ہے: گندم کے لیے ربیع 2025–26، کپاس، مکئی اور دھان کے لیے خریف 2025۔ ایون فیلڈ نے اسے دن بہ دن اُسی سیٹلائٹ، موسم اور مٹی کے ڈیٹا سے چلایا جو ہر صبح دستیاب ہوتا، اور منصوبوں کو بعد کے اصل حالات سے جانچا گیا۔ یہاں کچھ بھی موجودہ مشورہ نہیں۔",
   },
   about_compare_t: { en: "The comparison", ur: "موازنہ" },
   about_compare: {
-    en: "Usual practice is flooding on demand: when any part of the farm is likely to need water, every unit is flooded with 75 mm, one after another, on the same well. EvenField plans the same well and canal turns unit by unit, hour by hour. Both are replayed on the same farm, weather and well.",
-    ur: "عام طریقہ ہر بار پورے کھیت کو پانی دینا ہے: جب فارم کے کسی حصے کو پانی کی ضرورت کا امکان ہو تو ہر حصے کو باری باری اسی ٹیوب ویل سے 75 ملی میٹر پانی دیا جاتا ہے۔ ایون فیلڈ اسی ٹیوب ویل اور نہری باری کو حصہ بہ حصہ، گھنٹہ بہ گھنٹہ ترتیب دیتا ہے۔ دونوں کو ایک ہی فارم، موسم اور ٹیوب ویل پر دوبارہ چلایا جاتا ہے۔",
+    en: "Usual practice is flooding on demand: when any part of the farm is likely to need water, every unit is flooded with 75 mm, one after another, on the same well. On rice it keeps standing water, flooding again as soon as it has gone, and EvenField plans safe alternate wetting and drying. EvenField plans the same well and canal turns unit by unit, hour by hour. Both are replayed on the same farm, weather and well.",
+    ur: "عام طریقہ ہر بار پورے کھیت کو پانی دینا ہے: جب فارم کے کسی حصے کو پانی کی ضرورت کا امکان ہو تو ہر حصے کو باری باری اسی ٹیوب ویل سے 75 ملی میٹر پانی دیا جاتا ہے۔ دھان پر یہ کھڑا پانی رکھتا ہے اور پانی ختم ہوتے ہی دوبارہ لگاتا ہے، اور ایون فیلڈ محفوظ AWD (باری باری گیلا اور خشک کرنا) کا منصوبہ بناتا ہے۔ ایون فیلڈ اسی ٹیوب ویل اور نہری باری کو حصہ بہ حصہ، گھنٹہ بہ گھنٹہ ترتیب دیتا ہے۔ دونوں کو ایک ہی فارم، موسم اور ٹیوب ویل پر دوبارہ چلایا جاتا ہے۔",
   },
   about_data_t: { en: "The data", ur: "ڈیٹا" },
   about_data: {
@@ -521,6 +535,7 @@ const NAMES: Record<string, { en: string; ur: string }> = {
   wheat: { en: "Wheat", ur: "گندم" },
   cotton: { en: "Cotton", ur: "کپاس" },
   maize: { en: "Maize", ur: "مکئی" },
+  rice: { en: "Rice", ur: "دھان" },
   Punjab: { en: "Punjab", ur: "پنجاب" },
   Sindh: { en: "Sindh", ur: "سندھ" },
   "Khyber Pakhtunkhwa": { en: "Khyber Pakhtunkhwa", ur: "خیبر پختونخوا" },

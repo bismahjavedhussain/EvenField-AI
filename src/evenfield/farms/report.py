@@ -22,7 +22,7 @@ from evenfield.registry import Assumptions, Registry
 
 COVERAGE = PROJECT_ROOT / "docs" / "farms" / "COVERAGE.md"
 START, END = "<!-- farms:results:start -->", "<!-- farms:results:end -->"
-YIELD_WORD = {"wheat": "Wheat", "cotton": "Seed cotton", "maize": "Maize"}  # what the maunds per acre are of
+YIELD_WORD = {"wheat": "Wheat", "cotton": "Seed cotton", "maize": "Maize", "rice": "Paddy"}
 
 
 def _signed(x: float, digits: int = 0) -> str:
@@ -95,11 +95,17 @@ def markdown(rs: list[dict[str, Any]] | None = None) -> str:
 def _section(crop: str, rs: list[dict[str, Any]]) -> list[str]:
     p = profile(crop)
     word = YIELD_WORD.get(crop, crop.capitalize())
+    usual = (
+        "continuous flooding: every unit is flooded again as soon as the standing water has gone anywhere; EvenField"
+        " plans safe alternate wetting and drying, docs/crops/DECISIONS.md C10"
+        if p.paddy is not None
+        else "a rule that floods every unit when any part of the farm nears its stress line"
+    )
     lines = [
         f"### {crop.capitalize()}, {p.season_name}",
         "",
-        f"Season replay of {p.season_name} on a diesel well, EvenField against usual practice (a rule that floods every"
-        " unit when any part of the farm nears its stress line). A positive difference means EvenField did better.",
+        f"Season replay of {p.season_name} on a diesel well, EvenField against usual practice ({usual}). A positive"
+        " difference means EvenField did better.",
         "",
         "| Farm | Acres | Units | Days | Water, usual practice (m³) | Water, EvenField (m³) | Water saved |"
         f" Diesel saved (L) | {word} (maunds/acre) | Value (Rs/acre) |",

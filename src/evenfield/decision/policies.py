@@ -101,9 +101,13 @@ def b1_calendar(
     return empty_schedule(supply, fu.n_units), None
 
 
-def b2_trigger(js: JointSamples, horizon_day: int = 1) -> bool:
-    """Usual practice irrigates once any part of the field needs water: some patch with P(Dr > RAW) >= 0.5."""
-    p = (js.physics["none"][:, horizon_day - 1] > js.raw[:, horizon_day - 1]).mean(0)
+def b2_trigger(js: JointSamples, horizon_day: int = 1, line: np.ndarray | None = None) -> bool:
+    """Usual practice irrigates once any part of the field needs water: some patch with P(Dr > RAW) >= 0.5.
+
+    ``line`` (P,) replaces the stress line: on a flooded paddy, usual practice (continuous flooding) floods again
+    once the standing water falls to its trigger depth (docs/crops/DECISIONS.md C10)."""
+    lim = js.raw[:, horizon_day - 1] if line is None else np.asarray(line, dtype=float)[None, :]
+    p = (js.physics["none"][:, horizon_day - 1] > lim).mean(0)
     return bool(p.max() >= 0.5)
 
 
@@ -235,6 +239,8 @@ def subset_samples(js: JointSamples, idx: np.ndarray) -> JointSamples:
         taw=js.taw[idx],
         info=dict(js.info),
     )
+    if "paddy_sp" in js.info:
+        sub.info["paddy_sp"] = js.info["paddy_sp"][idx]
     for store_from, store_to in (
         (js.physics, sub.physics),
         (js.etc, sub.etc),
@@ -276,7 +282,33 @@ def candidate_plans(
     out["lighter_first"] = sequential_schedule(
         supply, [(u, gmin) for u in urgency] + [(u, dmax - gmin) for u in urgency], fu, 0, "lighter first"
     )
+    if "paddy_pond" in js_opt.info:
+        out["awd"] = awd_refill(js_opt, fu, supply, a)
     return out
+
+
+AWD_LOOKAHEAD_DAYS = 3  # a unit likely past its line within this many days is refilled now (a refill takes ~a day)
+AWD_REFILL_POND_MM = 50.0  # safe AWD floods again to about 5 cm of standing water (docs/crops/DECISIONS.md C10)
+
+
+def awd_refill(js: JointSamples, fu: FarmUnits, supply: Supply, a: Assumptions) -> Schedule:
+    """Safe AWD on a paddy, just in time: the units whose water is likely (P >= 0.5) to pass the planner's line within
+    ``AWD_LOOKAHEAD_DAYS`` without water, soonest first, each flooded back to about 5 cm of standing water (at least
+    the smallest even flood, at most one day's flood). Rain in the forecast delays the crossing, so it delays the flood.
+    """
+    k = min(AWD_LOOKAHEAD_DAYS, js.physics["none"].shape[1])
+    xu = unit_patch_means(js.physics["none"][:, :k], fu)  # (S, k, U)
+    lu = unit_patch_means(js.raw[:, :k], fu)
+    past = xu > lu
+    p_cross = past.any(axis=1).mean(0)  # (U,)
+    first = np.where(past.any(axis=1), past.argmax(axis=1), k).mean(0)  # mean first lead past the line
+    pond = unit_patch_means(np.asarray(js.info["paddy_pond"], dtype=float)[None], fu)[0]
+    x_now = unit_patch_means(js.dr0, fu).mean(0)
+    eta = float(a["application_efficiency"])
+    gmin, dmax = float(a["min_gross_mm_per_irrigation"]), float(a["max_gross_mm_per_day"])
+    due = sorted((u for u in range(fu.n_units) if p_cross[u] >= 0.5), key=lambda u: first[u])
+    queue = [(u, float(np.clip((x_now[u] - (pond[u] - AWD_REFILL_POND_MM)) / eta, gmin, dmax))) for u in due]
+    return sequential_schedule(supply, queue, fu, 0, "safe AWD refill")
 
 
 def tail_loss_pkr(
@@ -310,6 +342,7 @@ def select_plan(
     de0: np.ndarray,
     terminal_cost: float,
     tail: tuple[np.ndarray, np.ndarray] | None = None,
+    canopy: str = "persist",
 ) -> tuple[str, Schedule, dict[str, float]]:
     """Score each candidate with the full simulator on the optimiser's samples; the lowest expected cost wins.
 
@@ -325,7 +358,7 @@ def select_plan(
     costs = {}
     for name, sc in candidates.items():
         key = f"cand:{name}"
-        r = acc_mod.score(key, sc, supply, fu, farm, js_opt, a, etc_season, de0)
+        r = acc_mod.score(key, sc, supply, fu, farm, js_opt, a, etc_season, de0, canopy=canopy)
         after = tail_loss_pkr(js_opt, key, farm, a, etc_season, tail_days, tail_mid)
         starts = np.maximum(np.diff(np.concatenate([np.zeros((sc.x.shape[0], 1)), sc.x], 1), axis=1), 0).sum()
         water_price = float(a["groundwater_price_pkr_per_m3"]) * float((sc.x * supply.pump_m3h[None]).sum())
@@ -356,13 +389,18 @@ def b5_evenfield(
     de0: np.ndarray,
     maturity: str | None,
     include_no_terminal: bool = True,
+    canopy: str = "persist",
 ) -> tuple[Schedule, ScheduleProblem, dict]:
-    """EvenField's plan: the stochastic MILP proposes, the full simulator chooses (docs/v2/DECISIONS.md, D30)."""
+    """EvenField's plan: the stochastic MILP proposes, the full simulator chooses (docs/v2/DECISIONS.md, D30).
+
+    ``canopy`` "actual" scores the candidates on the field's own canopy (perfect foresight on a paddy, C10)."""
     js_opt = subset_samples(js, s_opt)
     prob = schedule_problem(js_opt, np.arange(len(s_opt)), fu, supply, a, etc_season, maturity=maturity)
     cands = candidate_plans(js_opt, prob, fu, supply, a, etc_season, maturity, include_no_terminal)
     tail = (prob.tail_days, prob.tail_mid) if prob.n_tail else None
-    best, chosen, costs = select_plan(cands, js_opt, farm, fu, supply, a, etc_season, de0, prob.terminal_cost, tail)
+    best, chosen, costs = select_plan(
+        cands, js_opt, farm, fu, supply, a, etc_season, de0, prob.terminal_cost, tail, canopy=canopy
+    )
     return (
         chosen,
         prob,

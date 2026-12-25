@@ -82,3 +82,48 @@ are placed, not surveyed.
 - [x] C6. Demonstration farms: four cotton and two maize, each with a season replay and three week plans (C05); the Vihari farms placed again after the UTM zone fix (C09)
 - [x] C7. The dashboard for any crop: crop and harvest words in English and Urdu, the season name, the peak label, the panel's crop order, a crop choice when adding a farm (C08)
 - [x] C8. Coverage by crop (`python -m evenfield.farms report`), report and README, tests, screenshots (151 captures and the re-taken screens), the full gate (all ten steps, pytest 197 passed), commit and push to pull request #3
+
+## Rice (25 December 2026)
+
+The owner asked for rice after the QA review. Rice stands under water, so it needs more than a crop profile: a paddy
+balance in which usual practice keeps the field flooded and EvenField plans safe alternate wetting and drying (C10).
+The owner's rule holds: a crop whose results are negative against usual practice is reported before it is committed.
+
+**R1. A paddy balance** in the FAO-56 simulator. It is used only on rice farms, so every other farm's results stay as
+they were (C10).
+
+**R2. The rice profile** with sources in `configs/crops.yaml`. A new FAO-56 parameter set (`CROPS["rice_paddy"]`)
+applies to the whole farm from its transplanting, with the root zone it grows (C10, C13).
+
+**R3. Recognising rice and placing the farms:** the crop map's rice class, the NDVI shape and the three rice districts
+among the ten (C11).
+
+**R4. Each farm's season:** transplanting from the flooded field, flowering from the NDVI peak (C11).
+
+**R5. The plans:**
+- usual practice on a paddy is continuous flooding;
+- EvenField's line follows safe AWD, with a safe-AWD refill among its candidates;
+- the deterministic plan and perfect foresight make the same choice on their own information;
+- the week plans start from the replayed field's water level (C10).
+
+**R6. The dashboard:** words, a pill, the panel and the add-farm form (C12).
+
+**R7. Runs, coverage, report, tests, screenshots, the full gate,** then commit and push to pull request #3.
+
+### Status
+
+- [x] R1. The paddy balance (paddy keys of `dual_kc_water_balance`), tested (`tests/test_paddy.py`)
+- [x] R2. The rice profile with sources; the whole-farm crop and its root zone (C13)
+- [x] R3. Shape test and placement: three rice farms (Hafizabad, Sheikhupura, Qambar Shahdadkot)
+- [x] R4. Seasons from each farm's own record
+- [x] R5. Replay and week plans for a paddy
+- [x] R6. The dashboard's words and pill
+- [ ] R7. Runs, coverage, report, screenshots, the full gate, commit and push
+
+### Next
+
+- *The evaporation from frequent watering.* The optimiser's daily balance takes crop ET from the no-irrigation
+  rollout, so it does not count the extra soil evaporation that its own waterings cause. Its light, frequent rounds
+  can therefore lose more water to evaporation than full floods lose to drainage, most of all on a farm with one unit,
+  in hot weather, under an open canopy. The full simulator, which scores the candidates, counts it; the proposals do
+  not. Counting it in the optimiser changes every crop's plans, so every farm would be run again.

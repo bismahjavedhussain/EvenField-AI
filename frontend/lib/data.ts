@@ -40,7 +40,7 @@ export interface FarmEntry {
   province: string;
   acres: number;
   kind: "pilot" | "demo" | "user";
-  crop?: string; // "wheat", "cotton" or "maize" (configs/crops.yaml); the farm panel filters by it
+  crop?: string; // "wheat", "cotton", "maize" or "rice" (configs/crops.yaml); the farm panel filters by it
   note?: string;
   center: [number, number];
   status: string; // "ready" | "season only" | "not run" | "needs data"

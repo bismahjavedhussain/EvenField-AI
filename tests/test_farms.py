@@ -114,10 +114,10 @@ def test_crop_profiles_set_their_own_planner_numbers() -> None:
     from evenfield.registry import Assumptions
 
     a = Assumptions()
-    assert set(profiles()) == {"wheat", "cotton", "maize"}
+    assert set(profiles()) == {"wheat", "cotton", "maize", "rice"}
     assert profile("wheat").assumption_overrides("Punjab") == {}
     assert p_range(a) == (0.5, 0.6)
-    for name in ("cotton", "maize"):
+    for name in ("cotton", "maize", "rice"):
         p = profile(name)
         assert p.start < p.peak_window[0] < p.peak_window[1] <= p.end
         for province in ("Punjab", "Sindh"):
@@ -181,11 +181,12 @@ def test_a_farm_added_in_live_mode_keeps_its_crop() -> None:
     g = {"type": "Polygon", "coordinates": [[[73.0, 31.0], [73.003, 31.0], [73.003, 31.003], [73.0, 31.0]]]}
     assert FarmIn(name="x", boundary=g).crop == "wheat"
     assert FarmIn(name="x", boundary=g, crop="cotton").crop == "cotton"
+    assert FarmIn(name="x", boundary=g, crop="rice").crop == "rice"
     with pytest.raises(ValidationError):
-        FarmIn(name="x", boundary=g, crop="rice")  # no rice profile
+        FarmIn(name="x", boundary=g, crop="barley")  # no barley profile
 
 
-def test_cotton_and_maize_demonstration_farms_look_like_their_crop() -> None:
+def test_every_crop_s_demonstration_farms_look_like_their_crop() -> None:
     import pandas as pd
 
     from evenfield.farms.context import FarmContext
@@ -201,7 +202,9 @@ def test_cotton_and_maize_demonstration_farms_look_like_their_crop() -> None:
         assert ph["crop"] == f.crop and ph["season"] == ctx.crop.season_name
         assert ph["reliable"] and ph["crop_like"] is True and ph["crop_share"] >= 0.75
         dates = [pd.Timestamp(ph[k]) for k in ("sowing_date", "emergence_date", "peak_date", "maturity_date")]
-        assert ctx.crop.start <= dates[0] < dates[1] < dates[2] < dates[3] <= ctx.crop.end
+        # transplanted rice is in the field from its transplanting: sowing and emergence are the same day (C11)
+        assert ctx.crop.start <= dates[0] <= dates[1] < dates[2] < dates[3] <= ctx.crop.end
+        assert (dates[0] == dates[1]) == (f.crop == "rice")
         a = ctx.assumptions()
         for k, v in ctx.crop.assumption_overrides(f.province).items():
             assert a[k] == v, k

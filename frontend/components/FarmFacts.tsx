@@ -4,6 +4,7 @@
 // a demonstration farm is simulated (placed on the crop, or on real field outlines); a barani farm has no well; a farm
 // outside the ten districts of the data sites is where the model's accuracy is unmeasured. Each pill opens its reason.
 import { PillTerm } from "./ui/Overlay";
+import { cropId } from "@/lib/crop";
 import { localName, t } from "@/lib/i18n";
 import type { Lang, SnapshotV2 } from "@/lib/types";
 
@@ -29,6 +30,11 @@ export default function FarmFacts({ snap, lang, className = "" }: { snap: Snapsh
       {demo && (
         <PillTerm label={t("sim_pill", lang)} about={t(isFieldOutlineFarm(snap) ? "sim_about_fields" : "sim_about", lang)} urdu={ur}>
           {t("sim_pill", lang)}
+        </PillTerm>
+      )}
+      {cropId(snap) === "rice" && (
+        <PillTerm label={t("awd_pill", lang)} about={t("awd_about", lang)} urdu={ur}>
+          {t("awd_pill", lang)}
         </PillTerm>
       )}
       {f.water === "rain-fed" && (

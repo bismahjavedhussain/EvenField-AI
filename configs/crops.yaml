@@ -138,3 +138,144 @@ maize:
       range: [0.50, 0.60]
       rationale: FAO-56 depletion fraction for maize (grain), the same as wheat's; each sample draws p uniformly from the range.
       source: "FAO-56 Table 22 (https://www.fao.org/4/x0490e/x0490e0e.htm)"
+rice:
+  crop_code: 3
+  fao56: rice_paddy  # every patch of the farm on the paddy balance (docs/crops/DECISIONS.md C10)
+  season: {id: kharif-2025, name: "Kharif 2025", start: "2025-06-01", end: "2025-12-15"}
+  peak_window: ["2025-08-15", "2025-10-31"]
+  fallback: {emergence: "2025-07-10", peak: "2025-09-25"}
+  # transplanting comes from the radar's transplanting flood (C11); these intervals are used only without one
+  intervals: {sowing_before_emergence: 0, maturity_after_peak: 40, replay_before_emergence: 0}
+  holdout_run: spatiotemporal_seed0_kharif2025
+  holdout_label: "holdout-in-time model (trained before May 2025)"
+  policies: [B0, B1, B2, B4, B5, oracle]  # the v1 rule and the radar season (F) have no meaning on a paddy (C10)
+  paddy:
+    pond_mm:
+      value: 100
+      range: [75, 150]
+      rationale: >-
+        Standing water the bunds hold before rain spills over them: FAO's 100 mm layer of standing water for paddy,
+        and IRRI's 5-10 cm of ponding behind bunds at least 20 cm high.
+      source: >-
+        FAO Irrigation Water Management Training Manual 3, ch. 4 (https://www.fao.org/4/s2022e/s2022e08.htm);
+        IRRI Rice Knowledge Bank, water management (http://www.knowledgebank.irri.org/step-by-step-production/growth/water-management)
+    sp_mm:
+      value: {clay: 4, silty clay: 4, sandy clay: 5, silty clay loam: 5, clay loam: 5, silt loam: 6, silt: 6, loam: 6, sandy clay loam: 6, sandy loam: 7, loamy sand: 8, sand: 8, default: 6}
+      range: [1, 30]
+      rationale: >-
+        Seepage and percolation under standing water, mm per day: FAO's 4 on heavy clay to 8 on sand (mean 6), by
+        texture in between (an assumption); IRRI measures 1-5 on heavy clay and up to 25-30 on sandy soils.
+      source: >-
+        FAO Training Manual 3, ch. 4 (https://www.fao.org/4/s2022e/s2022e08.htm); Bouman, Lampayan & Tuong 2007,
+        Water management in irrigated rice, IRRI (http://books.irri.org/9789712202193_content.pdf)
+    pan_m:
+      value: 0.15
+      range: [0.10, 0.25]
+      rationale: >-
+        Depth of the plough pan under the puddled layer. Once the standing water has gone, seepage through the bunds
+        (the main path of the loss) stops and percolation through the pan lasts only while the puddled layer above it
+        holds free water, so both fall linearly to zero as that layer drains to field capacity. Long rice-wheat
+        cropping leaves the densest layer at 15-20 cm in sandy loam, loam and clay loam; elsewhere 10-25 cm. Field
+        trials of AWD put most of its saving on this drop in seepage and percolation.
+      source: >-
+        Phytojournal 2020, 9(4):503-510, plough pan at 15-20 cm under rice-wheat (https://www.phytojournal.com/archives/2020/vol9issue4/PartG/9-4-5-913.pdf);
+        review of puddling, bunds as the major path of seepage and percolation (https://www.researchgate.net/publication/343236454_Puddling_and_its_effect_on_soil_physical_properties_and_growth_of_rice_and_post_rice_crops_A_review);
+        Bouman, Lampayan & Tuong 2007 (http://books.irri.org/9789712202193_content.pdf)
+    start_pond_mm:
+      value: 30
+      range: null
+      rationale: Standing water at transplanting, about 3 cm at first, rising to 5-10 cm as the plants grow.
+      source: "IRRI Rice Knowledge Bank, water management (http://www.knowledgebank.irri.org/step-by-step-production/growth/water-management)"
+    trigger_mm:
+      value: 0
+      range: null
+      rationale: >-
+        Usual practice (continuous flooding) floods again as soon as the standing water has gone. IRRI's continuous
+        flooding keeps 5-10 cm, so flooding at 0 cm is its leanest form, which keeps the comparison cautious.
+      source: assumption
+    awd_mark_mm:
+      value: 150
+      range: null
+      rationale: >-
+        Safe alternate wetting and drying (AWD): flood again to about 5 cm once the water in a field tube has fallen
+        15 cm below the surface. Mild AWD (water no deeper than 15 cm, or soil water at or above -20 kPa) caused no
+        significant yield loss across 56 studies and used 23 % less water. The planner takes that depth's deficit as
+        the soil's water between saturation and field capacity over 150 mm, and never goes past FAO-56's stress line.
+      source: >-
+        Carrijo, Lundy & Linquist 2017, Field Crops Research 203:173-180 (https://www.sciencedirect.com/science/article/pii/S0378429016307791);
+        CTC-N, Alternate wetting and drying (https://www.ctc-n.org/technologies/alternate-wetting-and-drying-rice)
+    flood_after_transplanting_days:
+      value: 14
+      range: [7, 21]
+      rationale: AWD starts one to two weeks after transplanting (two to three where weeds are heavy); until then the field stays flooded.
+      source: "CTC-N, Alternate wetting and drying (https://www.ctc-n.org/technologies/alternate-wetting-and-drying-rice)"
+    flood_around_flowering_days:
+      value: 7
+      range: null
+      rationale: >-
+        The field stays flooded from a week before to a week after flowering. Flowering is taken as the farm's NDVI
+        peak: heading falls near the vegetation index's maximum (heading-date error about 9 days).
+      source: >-
+        CTC-N (https://www.ctc-n.org/technologies/alternate-wetting-and-drying-rice); Sakamoto et al. 2005, Remote
+        Sensing of Environment 96:366-374 (https://www.researchgate.net/publication/222817733_A_crop_phenology_detection_method_using_time-series_MODIS_data)
+    obs_sd_mm:
+      value: 5
+      range: null
+      rationale: >-
+        How well the planner knows the water level: the standing water, or a perforated field tube once it has gone,
+        read to about a centimetre.
+      source: assumption
+  assumptions:
+    ky_wheat_seasonal:
+      value: 1.0
+      range: null
+      rationale: >-
+        FAO-66's table of seasonal Ky (from FAO-33) has no rice row, so yield is taken to fall in proportion to the ET
+        deficit. Rice is most sensitive at flowering, when the plans keep the field flooded.
+      source: "assumption; FAO-66 Ch. 2 (https://www.fao.org/4/i2800e/i2800e02.pdf)"
+    expected_yield_maunds_per_acre:
+      value: {Punjab: 33, Sindh: 55}
+      range: {Punjab: [32, 40], Sindh: [50, 57]}
+      rationale: >-
+        Maunds of paddy (unmilled) per acre, the unit paddy is sold in. Punjab basmati: 21.4 maunds of milled rice
+        per acre in 2024-25 and 22.7 in 2023-24, at 0.667 milled to paddy 32 and 34 of paddy; farmers surveyed in
+        2022-23 reported 40. Sindh IRRI rice: 55 maunds of paddy in that survey, and 57 from 38.3 maunds milled in
+        2021-22 (2022-23 was a flood year).
+      source: >-
+        Crop Reporting Service Punjab, final Kharif estimates 2024-25 (https://agripunjab.gov.pk/system/files/Final%20Kharif%20Estimates%202024-25_0.pdf);
+        Agriculture Policy Institute, Rice Policy 2022-23 (https://api.gov.pk/SiteImage/Policy/Rice%20Policy%202022-23.pdf);
+        AMIS, rice yield by province (http://www.amis.pk/agristatistics/Data/HTML%20Final/Rice/Yeild.html);
+        USDA FAS, Pakistan rice 2024/25, 9.75 Mt milled from 14.63 Mt rough (https://ipad.fas.usda.gov/countrysummary/?id=PK&crop=Rice)
+    wheat_price_pkr_per_maund:
+      value: {Punjab: 4800, Sindh: 2300}
+      range: {Punjab: [4500, 5000], Sindh: [2200, 3200]}
+      rationale: >-
+        Paddy, Rs per 40 kg, mid-November 2025: Super Basmati in Punjab 4,800-5,000 (early arrivals 4,500-4,600); in
+        Sindh IRRI-6 2,200-2,350 and IRRI-9 2,800-3,200. There is no support price.
+      source: "Rice News Today, weekly report vol. 32, 13 November 2025 (https://ricenewstoday.com/wp-content/uploads/2025/11/RNT-weekly-report-Volume-32-1.pdf)"
+    application_efficiency:
+      value: 0.75
+      range: [0.70, 0.85]
+      rationale: >-
+        On a paddy the field's own seepage and percolation are simulated, so only the losses in the channel from the
+        well are left out of the net: FAO's conveyance efficiency of an earthen channel in loam, 75 % over 200-2,000 m
+        (70 % longer, 85 % shorter). Wheat's 0.60 is a field application efficiency.
+      source: "FAO Irrigation Water Management Training Manual 4, Annex I, Table 7 (https://www.fao.org/4/t7202e/t7202e08.htm)"
+    irrigation_cutoff_days_before_maturity:
+      value: 10
+      range: [7, 15]
+      rationale: The field is drained 7-10 days before harvest (10-15 in older IRRI material).
+      source: "IRRI Rice Knowledge Bank, water management (http://www.knowledgebank.irri.org/step-by-step-production/growth/water-management)"
+    b1_irrigation_days_after_sowing:
+      value: [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77, 84, 91, 98, 105, 112]
+      range: null
+      rationale: >-
+        Calendar policy (B1): a flood every week from transplanting, the interval of a canal turn (warabandi), 16 in
+        all; farmers surveyed in 2022-23 gave a Punjab basmati crop about 19 floods of 3 inches, land preparation
+        included.
+      source: "Agriculture Policy Institute, Rice Policy 2022-23 (https://api.gov.pk/SiteImage/Policy/Rice%20Policy%202022-23.pdf)"
+    p_table_wheat:
+      value: 0.20
+      range: [0.15, 0.25]
+      rationale: FAO-56 depletion fraction for rice, of saturation; each sample draws p uniformly from the range.
+      source: "FAO-56 Table 22 (https://www.fao.org/4/x0490e/x0490e0e.htm)"

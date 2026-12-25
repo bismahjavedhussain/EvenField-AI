@@ -127,6 +127,124 @@ Wheat's values move to `configs/crops.yaml` unchanged, so the wheat results do n
   farms were placed again (the same windows) and run again. A test checks that every site's centre falls on its
   cube's grid in that zone.
 
+**C10. Rice on a flooded paddy balance.**
+- *Problem:* the FAO-56 root-zone balance counts depletion below field capacity. A paddy stands under water, so that
+  state says nothing about it. FAO-56 has no ponding model either [1, 3]: it only notes that early ETc on a flooded
+  field is mostly evaporation from the water.
+- *The balance* (`physics/fao56_evapotranspiration.py`, the paddy keys of `dual_kc_water_balance`). The state is
+  counted from a full pond:
+  - `X = 0` holds the standing water the bunds keep before they spill (100 mm [40, 41]);
+  - `X = pond` is a saturated soil with no water on top;
+  - below that, the soil first loses its water above field capacity (Rawls et al.'s porosity [42] less FAO-56's
+    theta_FC), then its TAW.
+  - FAO-56 sets p for rice relative to saturation (Table 22, 0.20 [3]). So the stress line is pond + p x (the water
+    between saturation and wilting point over the root zone).
+- *Seepage and percolation* run at 4 mm/day on heavy clay to 8 on sand under standing water. This is FAO's range
+  [40], set by texture in between as an assumption; IRRI measures 1-5 to 25-30 [43].
+  - Seepage through the bunds is the main path of the loss [44] and needs standing water.
+  - Percolation through the plough pan needs free water above it. Long rice-wheat cropping leaves the pan at 15-20 cm
+    [45].
+  - So once the standing water has gone, both fall linearly to zero as the 15 cm puddled layer above the pan drains to
+    field capacity. Field trials put most of AWD's saving on this drop [43].
+  - Rain beyond what the bunds hold spills over them. Both losses count as deep percolation, so the balance still
+    closes.
+- *Only rice farms use it.* Patches without the paddy flag are computed exactly as before; a test checks this.
+  The reanalysis keeps the crop map's rice parameters, so the data cubes and the model do not move.
+- *Usual practice (B2)* is continuous flooding. It floods every unit again (75 mm gross, head to tail) as soon as the
+  standing water has gone anywhere in the field. IRRI's continuous flooding keeps 5-10 cm [41]. Flooding at 0 cm is
+  its leanest form, so the comparison is cautious.
+- *EvenField (B5)* plans safe alternate wetting and drying (AWD), with the same optimiser and candidate plans as for
+  the other crops. Its stress line is the standing water itself in two windows: from transplanting until AWD may start,
+  two weeks later [46], and from a week before to a week after flowering [46]. Otherwise its line is the water 15 cm
+  below the surface: the soil's water between saturation and field capacity over 150 mm.
+  - The planner never goes past FAO-56's own line.
+  - Under its own line, stress reaches its worst by FAO-56's line, so the optimiser treats crossing it as costly. The
+    reported yields still come from FAO-56's line alone.
+  - The optimiser's daily loss includes the paddy's seepage and percolation (from the no-irrigation rollout).
+  - The candidates add a safe-AWD refill (`policies.awd_refill`). It takes the units likely to pass their line within
+    three days without water, soonest first, and floods each back to about 5 cm (40-75 mm gross). The full simulator
+    chooses between it and the optimiser's plans, as for every candidate (D30). Rain in the forecast delays the
+    crossing, so it delays the flood.
+  - Water left standing at the end of a plan is credited only at the share the crop will use: crop ET over crop ET
+    plus seepage and percolation. The end-of-week credit (D26) otherwise treats standing water as stored. In the first
+    run it did, and the optimiser kept the field flooded: even perfect foresight used as much water as continuous
+    flooding (62,758 against 62,962 m³ in Hafizabad).
+- *The benchmarks on a paddy.* The deterministic plan (B4) and perfect foresight take the same proposals and the same
+  full-simulator choice as EvenField. B4 plans on the forecast as issued; perfect foresight plans on the weather that
+  came and its own field, and scores its choice on the real canopy. With the optimiser alone they kept the field
+  flooded, so EvenField beat perfect foresight (55,117 against 62,656 m³ in Hafizabad). Other crops' benchmarks are
+  unchanged.
+  - Mild AWD of this kind caused no significant yield loss across 56 studies, and used 23 % less water [47]. Trials
+    in Punjab, Pakistan, found 27-29 % less water [48].
+- *What the planner knows.* The model learned depletion at or below field capacity, so its error is no use on a paddy.
+  The farmer sees the water level: the standing water, or a perforated field water tube once it has gone. Both plans
+  start from the field's own state read to 5 mm (an assumption). The weather forecast and the well's hours are those
+  of the other crops.
+- *Not replayed on a paddy:*
+  - the v1 rule (B3), which plans on the model's depletion;
+  - the radar season (F), because radar does not see separate irrigations on a field that is always wet.
+- *Other values:*
+  - One flood is 75 mm gross, as for the other crops (3 inches, as farmers report [49]).
+  - The well's water reaches the field at 75 %, FAO's conveyance efficiency of an earthen channel in loam [50]. The
+    paddy's own seepage is simulated, so wheat's 60 % field application efficiency would count it twice.
+  - The field is drained 10 days before harvest (7-10 [41], 10-15 in older IRRI material).
+  - The calendar (B1) floods weekly, the canal turn's interval: 16 floods, against about 19 that farmers report
+    including land preparation [49].
+- *Ky:* FAO-66's table of seasonal Ky (from FAO-33) has no rice row [4]. Yield is taken to fall in proportion to the
+  ET deficit (Ky = 1), an assumption. It matters only where a plan lets the field dry past FAO-56's line.
+- *The FAO-56 parameters* (`CROPS["rice_paddy"]`) are Table 17's Kcb mid and end, Table 22's rooting depth and p.
+  Kcb at transplanting is the bare value of the satellite Kcb (0.15), because the water's evaporation is in Ke. The
+  root zone then grows with the canopy.
+- *Not in the replay:* the nursery and the land preparation (puddling, about 200 mm [40]). They are the same for both
+  plans.
+
+**C11. Rice farms.**
+- *Where:* in the three rice districts among the ten: Hafizabad and Sheikhupura in Punjab's rice belt, and Qambar
+  Shahdadkot in Sindh's. In Kharif 2025 the crop map's rice rule (a radar flood, a VH rise, a canopy) fires on more
+  than half the patches of seven of the eighteen Punjab sites outside the rice belt, up to 99 % at BAHA-02 and 92 % at
+  FAIS-03. Flood irrigation and the floods of August and September 2025 probably leave the standing water it looks
+  for. So the district is part of the test, with the crop map's rice class and the NDVI shape (the same as autumn
+  maize's: bare and flooded in early July, a peak of at least 0.6, harvested by late November).
+- *The farms:*
+  - Hafizabad: HAFI-03, 8 x 6 patches, 79 % rice;
+  - Sheikhupura: SHEI-01, 8 x 8, 98 %;
+  - Qambar Shahdadkot: QAMB-03, 8 x 8, 94 %.
+  - Each is placed clear of the other farms, and every patch is managed as one paddy (`simulator.with_crop`).
+- *Transplanting:* the flooded field shows in two records: the Sentinel-1 VH minimum that starts the cube's ponded
+  days, and the lowest NDVI before the peak. The earlier of the two is taken, since late rain can deepen the radar
+  minimum later in the window. This gives 10 July (radar) in Hafizabad, 20 July (NDVI) in Sheikhupura and 7 August
+  (NDVI) in Qambar Shahdadkot. Qambar's radar minimum fell on 23 August, the day its crop greened up.
+- *Flowering* is the farm's NDVI peak: heading falls near the vegetation index's maximum, with an error of about 9 days
+  [51]. The peaks come 68, 60 and 71 days after transplanting, inside the 55-75 days AWD guidance gives for most
+  varieties [46]. Harvest is the NDVI's fall after the peak (2 and 14 November), else the peak plus 40 days (Qambar,
+  26 November).
+- *Yield and price*, in paddy (unmilled), the unit paddy is sold in:
+  - Punjab basmati: 21.4 maunds of milled rice per acre in 2024-25 and 22.7 in 2023-24 [52], at 0.667 milled to
+    paddy [53]. That is 32 and 34 of paddy, so 33; farmers surveyed in 2022-23 reported 40 [49].
+  - Sindh IRRI rice: 55 maunds of paddy per acre [49].
+  - Price in mid-November 2025: Super Basmati in Punjab Rs 4,800-5,000 per 40 kg; IRRI-6 in Sindh 2,200-2,350;
+    IRRI-9 2,800-3,200 [54]. So 4,800 and 2,300.
+
+**C12. The dashboard's words for rice.**
+- *Crop and harvest:* rice and paddy (دھان).
+- *Dates:* the first date reads "transplanting (flooded field)", and the peak reads "heading", as on wheat.
+- *Pill:* a rice farm carries "Paddy: safe wetting and drying", which opens what EvenField does on a paddy and what
+  usual practice does.
+- *Paddy charts:* the soil-water chart counts from a full pond, and its stress line opens FAO-56's rice line, of
+  saturation. The drivers line names the paddy's losses: seepage through the bunds and percolation below the roots.
+- *Forms:* the farm panel lists rice, and a farm added in live mode can be rice.
+
+**C13. A whole-farm crop's root zone.**
+- *Problem:* rice lays its FAO-56 parameters over every patch of the farm (`simulator.with_crop`). The planners'
+  rollouts start their root zone from the record's TAW, and that still came from the crop map's rice class: 0.2 m all
+  season, because its basal coefficient at transplanting (Table 17's 1.00, which includes the water's evaporation) is
+  rarely passed by the satellite Kcb. The paddy's own root zone grows to 0.5-0.7 m.
+- *Effect:* the planners saw a smaller root zone than the field held, so their states and stress lines were off from
+  the field's.
+- *Fix:* the record's TAW follows the crop's own root zone too, grown from its canopy exactly as the balance grows it.
+  The crop is laid over the farm from its own transplanting, so the root zone starts with the crop. A test checks
+  both.
+
 ## Research notes
 
 The sources, gathered for this work (2026-12-23):
@@ -155,3 +273,24 @@ The sources, gathered for this work (2026-12-23):
 
 Least certain: the Sindh seed-cotton yields (an assumed ginning outturn), the 2025 prices (press reports, one series
 for maize), the maize stage lengths (FAO analogue rows), and the first-watering windows (no standard schedule found).
+
+Rice (2026-12-25):
+
+40. FAO Irrigation Water Management Training Manual 3, ch. 4 (paddy: percolation, presaturation, standing water): https://www.fao.org/4/s2022e/s2022e08.htm
+41. IRRI Rice Knowledge Bank, water management (3 cm at first, then 5-10 cm, drained 7-10 days before harvest; bunds at least 20 cm): http://www.knowledgebank.irri.org/step-by-step-production/growth/water-management
+42. Rawls, Brakensiek & Saxton 1982, Estimation of soil water properties, Trans. ASAE 25(5):1316-1320 (total porosity by texture)
+43. Bouman, Lampayan & Tuong 2007, Water management in irrigated rice, IRRI: http://books.irri.org/9789712202193_content.pdf
+44. Review of puddling and its effect on soil physical properties (bunds as the major path of seepage and percolation): https://www.researchgate.net/publication/343236454_Puddling_and_its_effect_on_soil_physical_properties_and_growth_of_rice_and_post_rice_crops_A_review
+45. J. Pharmacognosy and Phytochemistry 9(4):503-510, 2020 (plough pan at 15-20 cm under rice-wheat): https://www.phytojournal.com/archives/2020/vol9issue4/PartG/9-4-5-913.pdf
+46. CTC-N, Alternate wetting and drying (start 1-2 weeks after transplanting; flooded a week either side of flowering, 55-75 days after transplanting): https://www.ctc-n.org/technologies/alternate-wetting-and-drying-rice
+47. Carrijo, Lundy & Linquist 2017, Field Crops Research 203:173-180: https://www.sciencedirect.com/science/article/pii/S0378429016307791
+48. Ishfaq et al. 2020, Journal of Integrative Agriculture (Punjab, AWD 27-29 % less water): https://www.sciencedirect.com/science/article/pii/S2095311919628765
+49. Agriculture Policy Institute, Rice Policy 2022-23 (calendar, irrigations, survey yields): https://api.gov.pk/SiteImage/Policy/Rice%20Policy%202022-23.pdf
+50. FAO Irrigation Water Management Training Manual 4, Annex I, Table 7 (conveyance efficiency): https://www.fao.org/4/t7202e/t7202e08.htm
+51. Sakamoto et al. 2005, Remote Sensing of Environment 96:366-374: https://www.researchgate.net/publication/222817733_A_crop_phenology_detection_method_using_time-series_MODIS_data
+52. Crop Reporting Service Punjab, final Kharif estimates 2024-25: https://agripunjab.gov.pk/system/files/Final%20Kharif%20Estimates%202024-25_0.pdf
+53. USDA FAS, Pakistan rice area, yield and production (2024/25, 9.75 Mt milled from 14.63 Mt rough): https://ipad.fas.usda.gov/countrysummary/?id=PK&crop=Rice
+54. Rice News Today, weekly report vol. 32, 13 November 2025: https://ricenewstoday.com/wp-content/uploads/2025/11/RNT-weekly-report-Volume-32-1.pdf
+
+Least certain here: the seepage and percolation rates (FAO's range set by texture), rice's Ky (no FAO value), and the
+water at the AWD mark (the soil's porosity less field capacity over 15 cm).

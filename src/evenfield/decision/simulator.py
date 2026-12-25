@@ -28,14 +28,17 @@ from evenfield.ingestion.soil import FAO56_TABLE19, USDA_TO_TABLE19, usda_textur
 from evenfield.models.channels import EPOCH
 from evenfield.physics.crop_typing import CROP_CODES, season_of
 from evenfield.physics.fao56_evapotranspiration import (
+    CropParams,
     SoilHydraulics,
     WaterBalance,
     canopy_height,
     crop_parameter_arrays,
     dual_kc_water_balance,
+    gravitational_water_per_m,
 )
 
 STATIC = ("theta_fc", "theta_wp", "taw_mm_per_m", "rew_mm", "tew_mm", "sand", "silt", "clay", "lat", "lon")
+CALENDAR_KEYS = ("line_mm",)  # per-day parameters a planner knows ahead (a paddy's flooded stages), not persisted
 
 
 @dataclass
@@ -73,6 +76,27 @@ class FieldInputs:
 
     def zr_from_taw(self, taw_mm: np.ndarray) -> np.ndarray:
         return np.asarray(taw_mm, float) / self.soil.taw_per_m
+
+    @property
+    def is_paddy(self) -> bool:
+        return "paddy" in self.params and bool((self.params["paddy"] > 0.5).any())
+
+    def paddy_mask(self, t: int) -> np.ndarray:
+        """(P,) bool: the patches managed as a flooded paddy on row t."""
+        if "paddy" not in self.params:
+            return np.zeros(self.n_patch, dtype=bool)
+        return self.params["paddy"][t] > 0.5
+
+    def state_cap(self, t: int, scale: np.ndarray | float = 1.0) -> np.ndarray:
+        """The largest depletion the balance allows on row t: the reanalysis TAW, or on a paddy the full pond, the
+        water above field capacity and the soil's TAW over the same root depth (docs/crops/DECISIONS.md C10)."""
+        cap = self.taw_det[t] * scale
+        if not self.is_paddy:
+            return cap
+        pad = self.paddy_mask(t)
+        zr = self.zr_from_taw(self.taw_det[t])
+        paddy_cap = self.params["pond_mm"][t] + (self.params["gs_per_m"][t] + self.soil.taw_per_m) * zr * scale
+        return np.where(pad, paddy_cap, cap)
 
     def subset(self, patch_mask: np.ndarray) -> FieldInputs:
         """Restrict to the patches where ``patch_mask`` (P,) is true."""
@@ -152,6 +176,53 @@ def load_field_inputs(site_nc: Path, tensors_npz: Path) -> FieldInputs:
         dr_det=dr_det,
         taw_det=taw_det,
     )
+
+
+def with_crop(
+    inp: FieldInputs,
+    crop: CropParams,
+    start: str | pd.Timestamp,
+    end: str | pd.Timestamp,
+    season_value: int,
+    paddy: dict[str, float] | None = None,
+) -> FieldInputs:
+    """Every patch carries the farm's own crop from ``start`` to ``end`` (inclusive): its FAO-56 parameters and canopy
+    height, its root zone (the record's TAW follows it), one crop season (so the root zone is not reset at the
+    Kharif-Rabi boundary of 1 October), and on a paddy
+    the paddy keys of the balance (``pond_mm``, ``sp_mm`` and ``pan_m``; the line is FAO-56's). Outside the window nothing
+    changes. Used where the crop map cannot say: inside a bunded paddy every patch is flooded together
+    (docs/crops/DECISIONS.md C10, C13)."""
+    rows = (inp.days >= pd.Timestamp(start)) & (inp.days <= pd.Timestamp(end))
+    params = {k: v.copy() for k, v in inp.params.items()}
+    for k in ("zr_min_m", "zr_max_m", "kcb_ini", "kcb_mid", "p_table", "kc_min", "h_max_m", "kcb_end"):
+        params[k][rows] = getattr(crop, k)
+    h = inp.h.copy()
+    h[rows] = canopy_height(inp.fc[rows], crop.h_max_m)
+    sid = inp.season_id.copy()
+    sid[rows] = season_value
+    # the root zone the balance grows for this crop (its running maximum from the canopy over the season), so that the
+    # planners' rollouts, which start from the record's TAW, see the same root zone as the field
+    kb = np.where(np.isfinite(inp.kcb[rows]), inp.kcb[rows], crop.kc_min)
+    prog = np.clip((kb - crop.kcb_ini) / max(crop.kcb_mid - crop.kcb_ini, 1e-6), 0.0, 1.0)
+    taw_det = inp.taw_det.copy()
+    taw_det[rows] = inp.soil.taw_per_m * np.maximum.accumulate(crop.zr_min_m + prog * (crop.zr_max_m - crop.zr_min_m))
+    if paddy is not None:
+        shape = params["p_table"].shape
+        params["paddy"] = np.zeros(shape)
+        params["paddy"][rows] = 1.0
+        for k in ("pond_mm", "sp_mm", "pan_m"):
+            params[k] = np.zeros(shape)
+            params[k][rows] = float(paddy[k])
+        params["gs_per_m"] = np.full(shape, gravitational_water_per_m(inp.soil))
+        params["line_mm"] = np.full(shape, np.nan)
+    return replace(inp, params=params, h=h, season_id=sid, taw_det=taw_det)
+
+
+def with_line(inp: FieldInputs, line_mm: np.ndarray) -> FieldInputs:
+    """A planner's view of a paddy: its own stress line ((D, P), mm below a full pond; NaN keeps FAO-56's)."""
+    params = dict(inp.params)
+    params["line_mm"] = np.asarray(line_mm, dtype=float)
+    return replace(inp, params=params)
 
 
 def replay_detected(inp: FieldInputs, start: int, end: int, spin_up: int = 30) -> WaterBalance:
@@ -249,6 +320,10 @@ def rollout(inp: FieldInputs, t0: int, ri: RolloutInputs, n_samples: int, canopy
         kcb, fc, h = (np.repeat(x[t0][None], n_h, axis=0) for x in (inp.kcb, inp.fc, inp.h))
         u2, rh = np.full(n_h, inp.u2[t0]), np.full(n_h, inp.rh_min[t0])
         params = {k: np.repeat(v[t0][None], n_h, axis=0) for k, v in inp.params.items()}
+        rows = slice(t0 + 1, t0 + 1 + n_h)
+        for k in CALENDAR_KEYS:  # a management calendar is known ahead, not observed: its own days
+            if k in inp.params and inp.params[k][rows].shape[0] == n_h:
+                params[k] = inp.params[k][rows]
         sid = np.repeat(inp.season_id[t0][None], n_h, axis=0)
         del rep
     params = {k: tile_patches(v, n_samples) for k, v in params.items()}

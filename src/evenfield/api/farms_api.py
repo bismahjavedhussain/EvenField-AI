@@ -57,7 +57,7 @@ class FarmIn(BaseModel):
     district: str | None = None
     province: str | None = None
     energy: str = Field("diesel", pattern="^(diesel|grid|solar)$")
-    crop: str = Field("wheat", pattern="^(wheat|cotton|maize)$")  # configs/crops.yaml
+    crop: str = Field("wheat", pattern="^(wheat|cotton|maize|rice)$")  # configs/crops.yaml
     pump_discharge_lps: float | None = Field(None, gt=5, lt=120)
 
 

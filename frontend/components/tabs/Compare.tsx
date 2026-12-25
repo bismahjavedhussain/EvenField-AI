@@ -11,7 +11,7 @@ import { FarmSlot } from "../farm/FarmStage";
 import { Stat } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
-import { cropWords } from "@/lib/crop";
+import { cropId, cropWords } from "@/lib/crop";
 import { useData } from "@/lib/data-context";
 import { dateLabel, fmt } from "@/lib/format";
 import { POLICY_NAME, t } from "@/lib/i18n";
@@ -222,7 +222,7 @@ function TwoWays() {
   // irrigation_events counts the days with any water pumped (decision/replay.py), not separate floods
   const drivers =
     b2t?.irrigation_events && b2t?.water_mm
-      ? t(b2t.deep_percolation_mm ? "drivers_line" : "drivers_line_nodp", lang, {
+      ? t(b2t.deep_percolation_mm ? (cropId(snap) === "rice" ? "drivers_line_rice" : "drivers_line") : "drivers_line_nodp", lang, {
           n: fmt.int(b2t.irrigation_events.value as number),
           mm: `${fmt.int(b2t.water_mm.value as number)} mm`,
           dp: b2t.deep_percolation_mm ? `${fmt.int(b2t.deep_percolation_mm.value as number)} mm` : "",

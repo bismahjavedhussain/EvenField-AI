@@ -96,3 +96,10 @@ Phone and tablet captures (every tab at 390 × 844, 768 × 1024 and 1024 × 768)
 - *Explanations:* "Plus Clay embeddings" (it read "Plus clay", and the Urdu said clay soil) and why the clay and no-forecast models are not used, from the snapshot's own figures; what drives a large saving (usual practice's days of pumping, its depth and its drainage, from `season.totals.*.water_mm`, derived at export); the value range in the value-per-acre figure where assumption runs exist.
 - *New surfaces:* "About this data" (the replay, the comparison, the data and their licences, the model, the assumptions, the limits, the export date) and a one-page report that prints or saves as a PDF in its own window; the farmer's message can be shared to WhatsApp (`wa.me`), and on screens under 1024 px "Tonight" comes first on This week.
 - *Web basics:* a favicon and touch icon drawn from the wordmark's glyph, a link-preview image from a real capture (`app/opengraph-image.png`), `robots.txt`.
+
+**U12. Rice (docs/crops/DECISIONS.md C12).**
+- *Words:* rice and paddy (دھان).
+- *Pill:* a rice farm has "Paddy: safe wetting and drying", which opens what EvenField does on a paddy and what usual practice does.
+- *Season dates (Accuracy):* "Transplanting (flooded field)" on rice, and its peak reads "heading", as on wheat.
+- *Paddy charts:* on a rice farm the soil-water chart counts from a full pond, and its stress line opens FAO-56's rice line, of saturation. The drivers line names the paddy's losses: seepage through the bunds and percolation below the roots.
+- *Lists:* the farm panel orders crops wheat, cotton, maize, rice, and adding a farm offers all four.

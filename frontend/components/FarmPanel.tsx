@@ -17,7 +17,7 @@ import { useUi } from "@/lib/store";
 const ALL = "all";
 const cropOf = (f: FarmEntry) => f.crop ?? "wheat";
 const KIND_ORDER = { pilot: 0, demo: 1, user: 2 } as const;
-const CROP_ORDER = ["wheat", "cotton", "maize"]; // configs/crops.yaml
+const CROP_ORDER = ["wheat", "cotton", "maize", "rice"]; // configs/crops.yaml
 const cropRank = (c: string) => (CROP_ORDER.includes(c) ? CROP_ORDER.indexOf(c) : CROP_ORDER.length);
 
 export default function FarmPanel() {

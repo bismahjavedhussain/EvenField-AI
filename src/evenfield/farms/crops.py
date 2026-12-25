@@ -14,6 +14,7 @@
 
   NDVI shape alone does not separate autumn maize from rice: both are bare in early July and peak in September or
   October. The crop map's radar flood test does that (``physics/crop_typing.py``), so maize farms need both tests.
+  - Rice: the same shape, and the crop map's rice class (its radar transplanting flood).
 """
 
 from __future__ import annotations
@@ -42,6 +43,10 @@ COTTON_SEP_MIN = 0.45  # median September at least this: a long season
 MAIZE_JUL_MAX = 0.30  # median 1-20 July at most this: bare before autumn maize is sown (15 July to 15 August)
 MAIZE_LATE_MAX = 0.45  # median 15-30 November at most this: harvested
 PEAK_MIN = 0.6  # the season's peak NDVI at least this, for both
+# rice in Kharif 2025 (C11): the same NDVI shape as autumn maize (bare and flooded at transplanting in early July, a
+# peak in September or October, harvested by late November); the crop map's radar flood test tells the two apart
+RICE_JUL_MAX = 0.30
+RICE_LATE_MAX = 0.45
 
 
 @dataclass(frozen=True)
@@ -61,6 +66,25 @@ class CropProfile:
     holdout_run: str  # data/phase3/runs/<run>/pi_fusion: a model that never saw this season (C02)
     holdout_label: str
     assumptions: dict[str, dict[str, Any]]  # name -> value, range, rationale, source
+    fao56: str = ""  # the physics/fao56_evapotranspiration.py CROPS entry; "" keeps the crop map's own classes
+    policies: tuple[str, ...] = ()  # the policies replayed; () = all of them
+    paddy: dict[str, dict[str, Any]] | None = None  # a flooded rice paddy's balance and rules (C10)
+
+    @property
+    def whole_farm(self) -> bool:
+        """Every patch of the farm carries this crop's FAO-56 parameters over its season, not the crop map's class
+        (inside a bunded paddy every patch is flooded together)."""
+        return bool(self.fao56)
+
+    def paddy_values(self, texture: str | None = None) -> dict[str, float] | None:
+        """The paddy's values, a per-texture value resolved for the soil (its "default" otherwise)."""
+        if self.paddy is None:
+            return None
+        out = {}
+        for k, e in self.paddy.items():
+            v = e["value"]
+            out[k] = float(v.get(texture, v["default"]) if isinstance(v, dict) else v)
+        return out
 
     def assumption_overrides(self, province: str) -> dict[str, Any]:
         """The planner assumptions this crop sets, a per-province value resolved for the farm's province."""
@@ -103,6 +127,9 @@ def profiles() -> dict[str, CropProfile]:
             holdout_run=str(p["holdout_run"]),
             holdout_label=str(p["holdout_label"]),
             assumptions=dict(p.get("assumptions") or {}),
+            fao56=str(p.get("fao56") or ""),
+            policies=tuple(p.get("policies") or ()),
+            paddy=p.get("paddy"),
         )
     return out
 
@@ -153,7 +180,7 @@ def crop_shape(crop: str, dates: pd.DatetimeIndex, ndvi: np.ndarray) -> dict[str
             "sep_ndvi": _agg(dates, ndvi, np.nanmedian, "2025-09-01", "2025-09-30"),
             "jul_oct_peak_ndvi": _agg(dates, ndvi, np.nanmax, "2025-07-01", "2025-10-31"),
         }
-    if crop == "maize":
+    if crop in ("maize", "rice"):
         return {
             "jul_ndvi": _agg(dates, ndvi, np.nanmedian, "2025-07-01", "2025-07-20"),
             "aug_nov_peak_ndvi": _agg(dates, ndvi, np.nanmax, "2025-08-15", "2025-11-15"),
@@ -175,6 +202,12 @@ def crop_like(crop: str, dates: pd.DatetimeIndex, ndvi: np.ndarray) -> np.ndarra
                 & (f["jul_ndvi"] >= COTTON_JUL_MIN)
                 & (f["sep_ndvi"] >= COTTON_SEP_MIN)
                 & (f["jul_oct_peak_ndvi"] >= PEAK_MIN)
+            )
+        if crop == "rice":
+            return (
+                (f["jul_ndvi"] <= RICE_JUL_MAX)
+                & (f["aug_nov_peak_ndvi"] >= PEAK_MIN)
+                & (f["late_nov_ndvi"] <= RICE_LATE_MAX)
             )
         return (
             (f["jul_ndvi"] <= MAIZE_JUL_MAX)

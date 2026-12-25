@@ -25,6 +25,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 
 from evenfield.decision import accounting as acc
 from evenfield.decision import actions as act
@@ -56,6 +57,9 @@ class ReplayConfig:
     seed: int = 2026
     maturity: str = "2026-04-10"
     record_patches: tuple[str, ...] = ("B2", "B5")
+    # a flooded rice paddy (docs/crops/DECISIONS.md C10): start_pond_mm (standing water at transplanting),
+    # trigger_mm (the depth at which usual practice floods again) and obs_sd_mm (how well the water level is read)
+    paddy: dict | None = None
 
 
 @dataclass
@@ -71,6 +75,7 @@ class PolicyState:
     crown_done: bool = False
     days: list = field(default_factory=list)
     patches: list = field(default_factory=list)
+    dr_log: list = field(default_factory=list)  # a paddy's state per patch at the end of each day (recorded policies)
 
 
 def truth_step(inp: FieldInputs, t_next: int, st: PolicyState, net_mm: np.ndarray) -> dict:
@@ -114,17 +119,27 @@ def perceived_samples(
     fu: FarmUnits,
     sampler,
     cfg: joint.SampleConfig,
+    obs_sd_mm: float = 5.0,
 ) -> tuple[joint.JointSamples, np.ndarray]:
     """Joint samples centred on the policy's perceived state: its truth plus the real model's error today.
 
     The error is measured against the reanalysis of the real record (``farm.inp``), so in a scenario that degrades
-    the planner's record (S04) the model's extra error stays in the planner's view (D32)."""
+    the planner's record (S04) the model's extra error stays in the planner's view (D32).
+
+    On a flooded paddy the water level is seen in the field (the standing water, or a perforated field water tube
+    once it has gone), so the planner starts from the policy's own state with a reading error of ``obs_sd_mm``
+    instead of the model's error, which was learned for soils at or below field capacity (docs/crops/DECISIONS.md
+    C10)."""
     err = ds.dr0 - farm.inp.dr_det[t]
-    taw = planner_inp.taw_det[t]
-    centre = np.clip(st.dr + err, 0.0, 0.999 * taw)
-    js = joint.draw(
-        planner_inp, t, ds.forecast, ds.q["no_irrigation"][0], centre, fu.unit_of_patch, sampler, cfg, ds.issue_day
-    )
+    q_lead1 = ds.q["no_irrigation"][0]
+    pad = planner_inp.paddy_mask(t)
+    if pad.any():
+        err = np.where(pad, 0.0, err)
+        spread = obs_sd_mm * norm.ppf(joint.TAUS)  # centred on zero; draw() moves it to the state
+        q_lead1 = np.where(pad[:, None], spread[None, :], q_lead1)
+    cap = planner_inp.state_cap(t)
+    centre = np.clip(st.dr + err, 0.0, 0.999 * cap)
+    js = joint.draw(planner_inp, t, ds.forecast, q_lead1, centre, fu.unit_of_patch, sampler, cfg, ds.issue_day)
     js = joint.run_physics(planner_inp, js, st.de, {"none": None})
     return js, centre
 
@@ -214,8 +229,15 @@ def run_replay(
     s0 = inp.day_index(days[0])
     de_start = surface_state(inp, s0)
     zr_start = inp.zr_from_taw(inp.taw_det[s0])
+    dr_start = inp.dr_det[s0].copy()
+    paddy = cfg.paddy
+    obs_sd = float(paddy["obs_sd_mm"]) if paddy else 5.0
+    if paddy:  # transplanted into standing water: the state is counted from a full pond (C10)
+        pad = inp.paddy_mask(s0)
+        dr_start = np.where(pad, inp.params["pond_mm"][s0] - float(paddy["start_pond_mm"]), dr_start)
+        de_start = np.where(pad, 0.0, de_start)
     states = {
-        p: PolicyState(p, inp.dr_det[s0].copy(), de_start.copy(), zr_start.copy(), unit_gross=np.zeros(fu.n_units))
+        p: PolicyState(p, dr_start.copy(), de_start.copy(), zr_start.copy(), unit_gross=np.zeros(fu.n_units))
         for p in cfg.policies
     }
     # agronomic rules (D35): loss and stress count from emergence; a crown-root water for the planning policies;
@@ -256,12 +278,15 @@ def run_replay(
             st = states[p]
             js = cache_js = None
             centre = st.dr
-            if p in CROWN_ROOT_POLICIES and not st.crown_done and cr_start <= (start - sowing).days <= cr_end:
+            crown_window = cr_start <= (start - sowing).days <= cr_end and not paddy  # a paddy has no dry sowing
+            if p in CROWN_ROOT_POLICIES and not st.crown_done and crown_window:
                 st.crown_done = True  # units not yet watered since emergence get the crown-root water first
                 st.queue = [(u, crown_mm) for u in pol.head_to_tail(fu) if st.unit_gross[u] < g_min]
             forced = p in CROWN_ROOT_POLICIES and bool(st.queue)
             if p in ("B2", "B3", "B4", "B5") and not forced:
-                js, centre = perceived_samples(farm, planner_inp, t, ds, st, fu, sampler, scfg)
+                # on a paddy, usual practice plans on the field as it is (no safe-AWD line): it floods on sight
+                view = inp if paddy and p == "B2" else planner_inp
+                js, centre = perceived_samples(farm, view, t, ds, st, fu, sampler, scfg, obs_sd)
                 cache_js = js
             if forced:
                 sched = queue_schedule(st, supply, fu)
@@ -279,7 +304,12 @@ def run_replay(
                             st.queue = [(u, float(a["max_gross_mm_per_day"])) for u in pol.head_to_tail(fu)]
                 sched = queue_schedule(st, supply, fu) if st.queue else pol.empty_schedule(supply, fu.n_units)
             elif p == "B2":
-                if not st.queue and pol.b2_trigger(js):
+                # on a paddy, usual practice floods again once the standing water falls to its trigger depth
+                line = None
+                if paddy:
+                    t1 = min(t + 1, len(inp.days) - 1)
+                    line = planner_inp.params["pond_mm"][t1] - float(paddy["trigger_mm"])
+                if not st.queue and pol.b2_trigger(js, line=line):
                     st.queue = [(u, float(a["max_gross_mm_per_day"])) for u in pol.head_to_tail(fu)]
                 sched = queue_schedule(st, supply, fu) if st.queue else pol.empty_schedule(supply, fu.n_units)
             elif p == "B3":
@@ -295,7 +325,12 @@ def run_replay(
             elif p == "B4":
                 jd = pol.deterministic_samples(js, ds.forecast, centre, float(a["p_table_wheat"]))
                 jd = joint.run_physics(planner_inp, jd, st.de, {"none": None})
-                sched, _ = pol.solve_policy(jd, np.array([0]), fu, supply, a, etc_season, maturity=cfg.maturity)
+                if paddy:  # on a paddy, EvenField's proposals and choice, on the forecast as issued (C10)
+                    sched, _, _ = pol.b5_evenfield(
+                        jd, np.array([0]), planner_farm, fu, supply, a, etc_season, st.de, cfg.maturity, False
+                    )
+                else:
+                    sched, _ = pol.solve_policy(jd, np.array([0]), fu, supply, a, etc_season, maturity=cfg.maturity)
             elif p == "B5":
                 sched, _, info = pol.b5_evenfield(
                     js,
@@ -323,8 +358,14 @@ def run_replay(
                     np.empty(0),
                     np.empty(0),
                 )
-                jo = joint.run_physics(inp, jo, st.de, {"none": None}, canopy="actual")
-                sched, _ = pol.solve_policy(jo, np.array([0]), fu, supply, a, etc_season, maturity=cfg.maturity)
+                # on a paddy the oracle keeps the planner's flooded stages; elsewhere it sees the true record
+                jo = joint.run_physics(planner_inp if paddy else inp, jo, st.de, {"none": None}, canopy="actual")
+                if paddy:  # EvenField's proposals and choice, knowing the weather and its own field (C10)
+                    sched, _, _ = pol.b5_evenfield(
+                        jo, np.array([0]), planner_farm, fu, supply, a, etc_season, st.de, cfg.maturity, False, "actual"
+                    )
+                else:
+                    sched, _ = pol.solve_policy(jo, np.array([0]), fu, supply, a, etc_season, maturity=cfg.maturity)
             if p == OBSERVED:
                 net, water, pump_h, unit_mm = observed_day(inp, t, n_exec, fu, a, patch_area, rates_obs)
                 pumped, canal_h = water, 0.0
@@ -380,6 +421,8 @@ def run_replay(
                 st.days.append(rec)
                 if p in cfg.record_patches:
                     st.patches.append(np.round(st.dr / np.maximum(out["raw"], 1e-6), 3))
+                    if paddy:  # the week plans start from this field's water level (C10)
+                        st.dr_log.append(np.round(st.dr, 2))
         if di % 10 == 0 or di == len(days) - 1:
             log(f"  [{cfg.label}] {day.date()} ({di + 1}/{len(days)}) {time.perf_counter() - t_run:.0f}s")
     return {"config": cfg, "states": states, "days": [str(d.date()) for d in days], "b5_chosen": chosen}

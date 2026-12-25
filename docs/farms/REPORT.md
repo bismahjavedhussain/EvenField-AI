@@ -112,9 +112,37 @@ A QA pass of the deployed demo (1440, 1024, 768 and 390 px wide) listed what to 
   The three outside farms are flagged as outside the tested area, and the Chakwal farm, which has no well or canal, shows what a tube well run by EvenField would change against rain alone: rain secured 95.4 % of the expected wheat in 2025-26, and the well would have raised it to 99.7 %.
 - **Not done, and why.**
   - *Real pilot farms:* they need farmers, wells, boundaries and records on the ground; none can be made from here. Field-outline farms are the closest substitute, and are labelled simulated.
-  - *Rice and sugarcane:* the simulator has no ponded-water balance for paddy, so a rice farm's savings would compare two unflooded strategies; sugarcane runs about 12 months across both seasons and needs a model trained before its planting. Recorded as their own project.
+  - *Sugarcane:* it runs about 12 months across both seasons; recorded as its own project. Rice, which needed a ponded-water balance, was added afterwards (below).
   - *Canal-only and saline-groundwater farms:* both need new modelling (no tube well; leaching).
   - *Punjabi and Sindhi messages:* the advice is in Urdu and English; translations into Punjabi and Sindhi need a native speaker to check them.
+
+## Rice (25 December 2026)
+
+Rice stands under water, so it needed a balance of its own (docs/crops/DECISIONS.md C10-C13).
+
+- **The paddy balance.** The state is counted from a full pond: the water the bunds hold (100 mm), then the soil's water above field capacity, then its TAW. FAO-56's rice stress line is relative to saturation (p = 0.20). Seepage and percolation run at FAO's 4-8 mm a day, by texture, under standing water. Once the water has gone they fall to zero as the 15 cm puddled layer above the plough pan drains, since seepage through the bunds needs standing water. Rain beyond the bunds spills. Only rice farms use it; every other patch is computed exactly as before.
+- **The comparison.** Usual practice is continuous flooding: it floods every unit again (75 mm) as soon as the standing water has gone. EvenField plans safe alternate wetting and drying with the same forecast, well and optimiser as for the other crops:
+  - the field stays flooded for two weeks after transplanting and from a week before to a week after flowering (the NDVI peak);
+  - otherwise the water may fall to 15 cm below the surface, never past FAO-56's line;
+  - its candidates add a safe-AWD refill, back to about 5 cm, and the full simulator chooses.
+  - Both plans read the field's water level, as a farmer does, so the satellite model's error does not enter.
+- **Three farms,** in the three rice districts among the ten, at 79-98 % rice. The crop map's rice class fires on more than half the patches of seven other Punjab sites, so the district is part of the test. Transplanting comes from the flooded field (radar or NDVI, the earlier).
+
+  | Farm | Acres | Water, continuous flooding | EvenField | Value | Paddy |
+  |---|---|---|---|---|---|
+  | Hafizabad | 19.0 | 62,962 m³ | 9.4 % less | +Rs 2,008 an acre | 0.00 maunds |
+  | Sheikhupura | 25.3 | 76,410 m³ | 13.2 % less | +Rs 2,579 | 0.00 |
+  | Qambar Shahdadkot | 25.3 | 152,820 m³ | 6.9 % less | +Rs 2,724 | +0.01 |
+
+  No rice farm came out behind usual practice. Usual practice's 1,510 mm in Qambar Shahdadkot is close to the 1,420 mm Sindh's farmers report.
+- **Three faults found on the way, all fixed:**
+  - *The plan never dried the field.* The optimiser takes seepage as given, and the end-of-week credit valued standing water as if it would keep. So even perfect foresight used as much water as continuous flooding. The fixes are the safe-AWD candidate and a credit only for the share of standing water the crop will use.
+  - *The benchmarks.* On a paddy, the deterministic plan and perfect foresight now make EvenField's choice on their own information. Before, perfect foresight did worse than EvenField.
+  - *The root zone* (C13). The planners started from the crop map's rice root zone (0.2 m all season) while the paddy's grew to 0.5-0.7 m. The record now follows the farm's own crop.
+- **Limits.**
+  - The seepage rates come from FAO's range, set by texture, and their stop once the field drains is an assumption that field trials support.
+  - Rice's Ky (1) has no FAO value. The yield model counts a loss only past FAO-56's line, while field trials of severe drying lose about 23 %, so plans that let a paddy dry look better than they would be. On Qambar Shahdadkot the weekly calendar comes out ahead of EvenField for that reason, at 18 stress-days.
+  - The optimiser's daily balance does not count the extra soil evaporation its own waterings cause. The full simulator, which chooses the plan, does. Counting it in the optimiser is the next step (docs/crops/PLAN.md).
 
 ## What the farms changed in the method
 

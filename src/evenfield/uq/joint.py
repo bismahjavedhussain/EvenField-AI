@@ -143,7 +143,7 @@ def draw(
     dr0 = np.empty((m, n_patch))
     for p in range(n_patch):
         dr0[:, p] = quantile_function(q0[p], u[:, p])
-    taw0 = inp.taw_det[t0][None, :] * scale
+    taw0 = inp.state_cap(t0, scale)  # the reanalysis TAW, or a paddy's whole store from a full pond
     dr0 = np.clip(dr0, 0.0, 0.999 * taw0)
     return JointSamples(
         t0=t0,
@@ -204,6 +204,10 @@ def run_physics(
         js.dp_day0[name] = dp0.reshape(m, n_patch)
         if name == "none":
             js.raw, js.taw = shape(wb.raw), shape(wb.taw)
+            if inp.is_paddy:  # a paddy's seepage and percolation, for the optimiser's daily loss (C10)
+                rate = tile_patches(np.asarray(inp.params["sp_mm"][js.t0], dtype=float), m)
+                js.info["paddy_sp"] = shape(np.minimum(wb.deep_percolation, rate[None, :]))
+                js.info["paddy_pond"] = np.asarray(inp.params["pond_mm"][js.t0], dtype=float)  # (P,)
     return js
 
 

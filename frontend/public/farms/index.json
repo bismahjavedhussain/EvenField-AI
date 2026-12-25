@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T16:16:16",
+ "generated": "2026-12-25T20:11:32",
  "farms": [
   {
    "id": "jaranwala-pilot",
@@ -364,6 +364,42 @@
    "snapshot": "farms/hafizabad-demo/{date}.json"
   },
   {
+   "id": "hafizabad-rice-demo",
+   "name": "Hafizabad rice demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "حافظ آباد دھان نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 18.7,
+   "center": [
+    73.61299367627274,
+    31.94780505459855
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-07-31",
+    "2025-09-07",
+    "2025-10-16"
+   ],
+   "season": [
+    "2025-07-10",
+    "2025-10-16"
+   ],
+   "default_date": "2025-10-16",
+   "snapshot": "farms/hafizabad-rice-demo/{date}.json"
+  },
+  {
    "id": "hafizabad-small-demo",
    "name": "Hafizabad small demonstration farm",
    "district": "Hafizabad",
@@ -655,6 +691,42 @@
    "snapshot": "farms/sheikhupura-grid-demo/{date}.json"
   },
   {
+   "id": "sheikhupura-rice-demo",
+   "name": "Sheikhupura rice demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SHEI-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "شیخوپورہ دھان نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "acres": 24.99,
+   "center": [
+    74.60622358547553,
+    31.986165855161065
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-10",
+    "2025-09-18",
+    "2025-10-28"
+   ],
+   "season": [
+    "2025-07-20",
+    "2025-10-28"
+   ],
+   "default_date": "2025-10-28",
+   "snapshot": "farms/sheikhupura-rice-demo/{date}.json"
+  },
+  {
    "id": "vihari-cotton-demo",
    "name": "Vihari cotton demonstration farm",
    "district": "Vihari",
@@ -834,6 +906,42 @@
    ],
    "default_date": "2026-03-06",
    "snapshot": "farms/qambar-shahdadkot-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-rice-demo",
+   "name": "Qambar Shahdadkot rice demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "قمبر شہدادکوٹ دھان نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 24.99,
+   "center": [
+    67.92732132434301,
+    27.442363694107584
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-28",
+    "2025-10-03",
+    "2025-11-09"
+   ],
+   "season": [
+    "2025-08-07",
+    "2025-11-09"
+   ],
+   "default_date": "2025-11-09",
+   "snapshot": "farms/qambar-shahdadkot-rice-demo/{date}.json"
   },
   {
    "id": "qambar-shahdadkot-small-demo",

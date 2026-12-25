@@ -6,7 +6,7 @@
 - forecasts root-zone water stress 7 days ahead at 40 m, with calibrated uncertainty;
 - tells the farmer *when*, *how much* and *where* to irrigate, in Urdu or English over WhatsApp, with tube-well hours and the cost by well type.
 
-**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and 26 simulated demonstration farms, each a replay of a past season. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
+**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and 29 simulated demonstration farms, each a replay of a past season. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
@@ -350,12 +350,13 @@ The command centre is not tied to the pilot farm. Pick a farm in the farm panel 
 
 <p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm panel: every farm with its district, size, crop and status, filtered by crop and area"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
 
-The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and 26 demonstration farms:
+The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and 29 demonstration farms:
 - ten wheat farms (Rabi 2025-26), one per district in the data;
 - four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common;
+- three rice farms (Hafizabad, Sheikhupura, Qambar Shahdadkot) in Kharif 2025, on a flooded-paddy water balance: usual practice keeps standing water, and EvenField plans safe alternate wetting and drying, which used 7 to 13 % less water with the same paddy ([C10](docs/crops/DECISIONS.md));
 - ten wheat farms on real field outlines from Fields of The World (2025, CC BY 4.0): small farms of 3 to 11 acres, a solar-pump and a grid-pump farm, two more in Sindh, and three outside the ten districts the model was trained and tested in (Dera Ismail Khan in KP, Nasirabad in Balochistan, and a rain-fed barani farm in Chakwal), whose data are downloaded per farm ([M26](docs/farms/DECISIONS.md)).
 
-Every demonstration farm is simulated: its satellite, weather and soil data are real, but its boundary is placed (or taken from a field outline), and its well and management are simulated. The dashboard labels each farm and says that every result is a replay of a past season. Three of the new farms come out behind usual practice, and the results say so ([docs/farms/COVERAGE.md](docs/farms/COVERAGE.md)).
+Every demonstration farm is simulated: its satellite, weather and soil data are real, but its boundary is placed (or taken from a field outline), and its well and management are simulated. The dashboard labels each farm and says that every result is a replay of a past season. Four of the ten field-outline farms come out behind usual practice, and the results say so ([docs/farms/COVERAGE.md](docs/farms/COVERAGE.md)).
 
 Each farm is placed where the crop map shows its crop and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). Each crop's numbers (season, yield response, expected yield, price, calendar) are in `configs/crops.yaml`, each with its source. The Kharif replays use the network retrained on data before May 2025, so they are tested on a season the model never saw ([docs/crops](docs/crops/DECISIONS.md)).
 
@@ -365,7 +366,7 @@ Each farm is placed where the crop map shows its crop and the farm's own NDVI ag
 python -m evenfield.farms list                        # the farm catalogue and what has been run
 python -m evenfield.farms run hafizabad-demo --date auto           # season replay, and weeks from three dates in its season
 python -m evenfield.farms run hafizabad-demo --date 2026-03-10     # or a week from a date of your choice
-python -m evenfield.farms demo --crop cotton          # place the cotton demonstration farms (wheat, cotton or maize)
+python -m evenfield.farms demo --crop cotton          # place the cotton demonstration farms (wheat, cotton, maize or rice)
 python -m evenfield.farms run sanghar-cotton-demo --date auto      # a cotton farm's Kharif 2025 season and weeks
 python -m evenfield.farms export                      # dashboard documents into frontend/public/farms
 python -m evenfield.farms report                      # the results table in docs/farms/COVERAGE.md

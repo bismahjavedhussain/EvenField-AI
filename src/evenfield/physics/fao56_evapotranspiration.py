@@ -313,6 +313,27 @@ CROPS: dict[str, CropParams] = {
         (30, 40, 50, 30),
         notes="unclassified or perennial land: generic field-crop parameters (flagged in outputs)",
     ),
+    # Applied to a whole rice farm by the farm replays (docs/crops/DECISIONS.md C10), never by the crop map, so the
+    # reanalysis is unchanged.
+    "rice_paddy": CropParams(
+        "rice_paddy",
+        1.10,
+        1.20,
+        0.75,
+        0.15,
+        1.15,
+        0.58,
+        1.0,
+        0.20,
+        0.75,
+        0.20,
+        (30, 30, 60, 30),
+        flooded=True,
+        notes=(
+            "transplanted rice on a farm's paddy balance: Table 17 Kcb mid and end, Table 22 Zr and p (of saturation);"
+            " Kcb_ini is the bare value of the satellite Kcb, since the standing water's evaporation is in Ke"
+        ),
+    ),
 }
 
 
@@ -447,6 +468,37 @@ class WaterBalance:
     rezone: np.ndarray = field(default_factory=lambda: np.zeros((1, 1)))
 
 
+# Total porosity (saturated water content) by USDA texture class: Rawls, Brakensiek & Saxton (1982), Estimation of
+# soil water properties, Trans. ASAE 25(5):1316-1320, Table 2 (means of 5,350 horizons). Silt has no row there and
+# takes silt loam's value. Used only by the paddy balance below.
+RAWLS_POROSITY: dict[str, float] = {
+    "sand": 0.437,
+    "loamy sand": 0.437,
+    "sandy loam": 0.453,
+    "loam": 0.463,
+    "silt loam": 0.501,
+    "silt": 0.501,
+    "sandy clay loam": 0.398,
+    "clay loam": 0.464,
+    "silty clay loam": 0.471,
+    "sandy clay": 0.430,
+    "silty clay": 0.479,
+    "clay": 0.475,
+}
+
+# Paddy keys of ``param_arrays`` ((D, N) arrays), set only on rice farms (docs/crops/DECISIONS.md C10):
+# paddy (1 = a puddled, bunded paddy), pond_mm (standing water the bunds hold before they spill), sp_mm (seepage and
+# percolation under standing water, mm/day), gs_per_m (water between field capacity and saturation, mm per m of
+# root zone), pan_m (depth of the plough pan under the puddled layer, m) and line_mm (a planner's stress line, mm below
+# a full pond; NaN = FAO-56's line, used for the truth).
+PADDY_KEYS = ("paddy", "pond_mm", "sp_mm", "gs_per_m", "pan_m", "line_mm")
+
+
+def gravitational_water_per_m(soil: SoilHydraulics) -> float:
+    """Water held between field capacity and saturation (mm per m of soil): Rawls porosity less FAO-56 theta_FC."""
+    return 1000.0 * max(RAWLS_POROSITY.get(soil.texture, 0.463) - soil.theta_fc, 0.0)
+
+
 def effective_precipitation(precip: np.ndarray, et0: np.ndarray) -> np.ndarray:
     """Rain below 0.2 ET0 is normally entirely evaporated and can be ignored (FAO-56 Ch. 8).
 
@@ -530,6 +582,17 @@ def dual_kc_water_balance(
     Zr at its maximum from mid-season). ``season_id`` (int (D, N)) marks crop seasons; a change resets
     Zr for the new crop and books any depletion beyond the new TAW as ``rezone``. Actual ET is capped
     by available water (Dr <= TAW), so the balance closes exactly.
+
+    **Paddy** (``param_arrays`` with the :data:`PADDY_KEYS`; docs/crops/DECISIONS.md C10). For a puddled rice field
+    the state is measured from a full pond: Dr = 0 holds ``pond_mm`` of standing water, Dr = pond_mm is a saturated
+    soil with no water on top, and below that the soil drains, first its water above field capacity (Gs = gs_per_m
+    x Zr), then its TAW. So TAW = pond + Gs + TAW_soil. FAO-56 sets p for rice relative to saturation (Table 22,
+    p = 0.20), so the stress line is pond + p (Gs + TAW_soil) and Ks falls linearly from there to 0 at TAW. Standing
+    water keeps the surface wet (De = 0). Seepage and percolation run at ``sp_mm`` a day under standing water. Seepage
+    through the bunds needs standing water, and percolation through the plough pan needs free water above it, so once
+    the pond is gone both fall linearly to zero as the puddled layer above the pan (``pan_m``) drains to field
+    capacity. Rain beyond the pond the bunds hold spills over them. Both losses are booked as deep percolation, so the
+    balance still closes. Elements without the paddy flag are computed exactly as before.
     """
     if crop is None and param_arrays is None:
         raise ValueError("provide crop or param_arrays")
@@ -552,6 +615,7 @@ def dual_kc_water_balance(
         zr_state = np.broadcast_to(np.asarray(zr_initial, float), (N,)).copy()
         season_prev = np.broadcast_to(season_id[0] if season_id is not None else np.zeros(N), (N,)).copy()
     scale = np.broadcast_to(np.asarray(taw_scale, float), (N,))
+    paddy_on = param_arrays is not None and "paddy" in param_arrays
     for i in range(D):
         kc_min, kcb_ini, kcb_mid = par("kc_min", i), par("kcb_ini", i), par("kcb_mid", i)
         zr_min, zr_max, p_tab = par("zr_min_m", i), par("zr_max_m", i), par("p_table", i)
@@ -564,6 +628,12 @@ def dual_kc_water_balance(
         zr_state = np.where(new_season, zr_target, np.maximum(zr_state, zr_target))
         season_prev = np.asarray(sid).copy()
         taw = soil.taw_per_m * zr_state * scale
+        if paddy_on:  # measured from a full pond: standing water, then water above field capacity, then the TAW
+            pad = par("paddy", i) > 0.5
+            pond_cap = np.where(pad, par("pond_mm", i), 0.0)
+            gs = np.where(pad, par("gs_per_m", i) * zr_state * scale, 0.0)
+            taw = np.where(pad, pond_cap + gs + taw, taw)
+            de = np.where(pad & (dr < pond_cap), 0.0, de)  # standing water keeps the surface wet
         rezone = np.maximum(dr - taw, 0.0)  # depletion beyond a freshly reset (shallower) root zone
         dr = dr - rezone
         clim = (0.04 * (np.clip(u2[i], 1, 6) - 2.0) - 0.004 * (np.clip(rh_min[i], 20, 80) - 45.0)) * (h / 3.0) ** 0.3
@@ -576,6 +646,16 @@ def dual_kc_water_balance(
         etp = (kb + ke) * et0[i]
         p_adj = np.clip(p_tab + 0.04 * (5.0 - etp), 0.1, 0.8)
         raw = p_adj * taw
+        taw_out = taw
+        if paddy_on:  # p of saturation (FAO-56 Table 22), or a planner's more cautious line where one is set
+            raw_fao = pond_cap + p_adj * (taw - pond_cap)
+            line = par("line_mm", i)
+            own = pad & np.isfinite(line) & (line < raw_fao)
+            raw = np.where(pad, np.where(own, line, raw_fao), raw)
+            # under a planner's own line, Ks falls from that line to 0 at FAO-56's, and TAW reports that point so the
+            # optimiser's loss weight matches; the water balance itself keeps the full store
+            ks_zero = np.where(own, raw_fao, taw)
+            taw_out = np.where(own, raw_fao, taw)
         if scenario == "managed":
             irr = np.where(dr >= raw, dr, 0.0)
         elif scenario == "detected" and irrigation_events is not None:
@@ -585,12 +665,15 @@ def dual_kc_water_balance(
         else:
             irr = np.zeros(N)
         ks = np.where(dr > raw, np.clip((taw - dr) / np.maximum((1.0 - p_adj) * taw, 1e-6), 0.0, 1.0), 1.0)
+        if paddy_on:
+            ks_pad = np.where(dr > raw, np.clip((ks_zero - dr) / np.maximum(ks_zero - raw, 1e-6), 0.0, 1.0), 1.0)
+            ks = np.where(pad, ks_pad, ks)
         e = ke * et0[i]
         t = ks * kb * et0[i]
         etc = e + t
         de = np.clip(de - pe[i] - irr / fw_irrigation + e / few, 0.0, soil.tew_mm)
         if ponded is not None and scenario != "rain-only":
-            pond = ponded[i]
+            pond = ponded[i] & ~pad if paddy_on else ponded[i]  # the paddy balance keeps its own standing water
             refill = np.where(pond, np.maximum(dr + etc - pe[i] - irr, 0.0), 0.0)
             irr = irr + refill
         dr_new = dr - (pe[i] + irr) + etc
@@ -600,8 +683,18 @@ def dual_kc_water_balance(
         e = np.maximum(e - (excess - t_cut), 0.0)
         etc = e + t
         dr_new = dr - (pe[i] + irr) + etc
-        dp = np.maximum(-dr_new, 0.0)
+        if paddy_on:  # seepage and percolation: full rate under standing water, then with the free water above the pan
+            band = par("gs_per_m", i) * par("pan_m", i) * scale  # free water in the puddled layer above the plough pan
+            room = np.maximum(pond_cap + band - dr_new, 0.0)
+            frac = np.where(dr_new < pond_cap, 1.0, np.clip(room / np.maximum(band, 1e-6), 0.0, 1.0))
+            sp = np.where(pad, np.minimum(par("sp_mm", i) * frac, room), 0.0)
+            dr_new = dr_new + sp
+        dp = np.maximum(-dr_new, 0.0)  # paddy: water above a full pond spills over the bunds
+        if paddy_on:
+            dp = dp + sp
         dr = np.clip(dr_new, 0.0, taw)
+        if paddy_on:
+            de = np.where(pad & (dr < pond_cap), 0.0, de)
         for k, v in (
             ("dr", dr),
             ("ks", ks),
@@ -611,7 +704,7 @@ def dual_kc_water_balance(
             ("t", t),
             ("dp", dp),
             ("irr", irr),
-            ("taw", taw),
+            ("taw", taw_out),
             ("raw", raw),
             ("ke", ke),
             ("rezone", rezone),

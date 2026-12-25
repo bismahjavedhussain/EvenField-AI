@@ -312,7 +312,7 @@ export default function AddFarm() {
       <label className="flex flex-col gap-2">
         <span className={`text-label text-ink ${ur ? "urdu" : ""}`}>{t("crop", lang)}</span>
         <select value={crop} onChange={(e) => setCrop(e.target.value)} data-shot="farm-crop" className="h-10 rounded-control bg-fill px-3 text-label text-ink">
-          {(["wheat", "cotton", "maize"] as const).map((c) => (
+          {(["wheat", "cotton", "maize", "rice"] as const).map((c) => (
             <option key={c} value={c}>
               {localName(c, lang)}
             </option>

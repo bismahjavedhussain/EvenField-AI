@@ -154,6 +154,9 @@ def schedule_problem(
     n_u = fu.n_units
     n_days = supply.n_days  # 8: day 0 plus leads 1-7
     etp = unit_mean(js.etp["none"][s], fu.unit_of_patch, n_u)  # (S, 7, U)
+    loss = etp  # what the root zone loses each day: crop ET, and on a paddy its seepage and percolation (C10)
+    if "paddy_sp" in js.info:
+        loss = etp + unit_mean(js.info["paddy_sp"][s], fu.unit_of_patch, n_u)
     raw = unit_mean(js.raw[s], fu.unit_of_patch, n_u)
     taw = unit_mean(js.taw[s], fu.unit_of_patch, n_u)
     d0 = unit_mean(js.dr0[s], fu.unit_of_patch, n_u)  # (S, U)
@@ -167,6 +170,7 @@ def schedule_problem(
         return full.transpose(2, 1, 0)
 
     etc_d = with_day0(etp, etp[:, 0])  # day 0 uses lead 1 as its ET (only for the weight)
+    loss_d = etc_d if loss is etp else with_day0(loss, loss[:, 0])
     raw_d = with_day0(raw, raw[:, 0])
     taw_d = with_day0(taw, taw[:, 0])
     pe_d = with_day0(np.repeat(pe[:, :, None], n_u, axis=2), np.zeros((len(s), n_u)))
@@ -179,12 +183,15 @@ def schedule_problem(
     )
     tail_days, tail_mid = tail_blocks(supply, a, maturity)
     tail = len(tail_days) > 0
+    t_cost = terminal_cost(supply, a, supply.start, maturity) if maturity and not tail else 0.0
+    if loss is not etp:  # standing water partly seeps away before the crop can use it (docs/crops/DECISIONS.md C10)
+        t_cost *= float(etp.mean() / max(float(loss.mean()), 1e-9))
     return ScheduleProblem(
         supply=supply,
         unit_ids=fu.unit_ids,
         unit_area_m2=fu.unit_area_m2,
         d0=d0.T,
-        etc=etc_d,
+        etc=loss_d,
         peff=pe_d,
         raw=raw_d,
         w=w,
@@ -198,7 +205,7 @@ def schedule_problem(
         time_limit=float(a["solver_time_limit_s"]),
         mip_gap=float(a["mip_rel_gap"]),
         # after the cut-off the water left cannot be replaced: the tail's stress values it instead of the terminal cost
-        terminal_cost=terminal_cost(supply, a, supply.start, maturity) if maturity and not tail else 0.0,
+        terminal_cost=t_cost,
         tail_days=tail_days,
         tail_mid=tail_mid,
         day0_et=replay,

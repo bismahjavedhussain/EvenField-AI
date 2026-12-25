@@ -327,7 +327,8 @@ function FarmInputs() {
   const ur = lang === "ur";
   const ph = snap.farm.phenology;
   const cw = cropWords(snap, lang);
-  const wheat = cropId(snap) === "wheat";
+  const id = cropId(snap);
+  const wheat = id === "wheat";
   const share = ph?.crop_share ?? ph?.wheat_share;
   const unlike = ph?.crop_like === false || ph?.wheat_like === false;
   const rows: [string, string][] = [
@@ -335,8 +336,8 @@ function FarmInputs() {
     [t("f_units", lang), String(snap.units.length)],
     ...(ph
       ? ([
-          [t("f_emergence", lang), dateYear(ph.emergence_date, lang)],
-          [t(wheat ? "f_peak" : "f_peak_green", lang), dateYear(ph.peak_date, lang)],
+          [t(id === "rice" ? "f_transplant" : "f_emergence", lang), dateYear(ph.emergence_date, lang)],
+          [t(wheat || id === "rice" ? "f_peak" : "f_peak_green", lang), dateYear(ph.peak_date, lang)],
           [t("f_maturity", lang), dateYear(ph.maturity_date, lang)],
           ...(share != null ? ([[t("f_wheat", lang, cw), fmt.pct(share, 0)]] as [string, string][]) : []),
         ] as [string, string][])

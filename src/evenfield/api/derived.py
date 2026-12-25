@@ -52,17 +52,18 @@ def derived_items(
     lat = lat if lat is not None else Registry().latest()
     ym = _val(a["expected_yield_maunds_per_acre"])
     season = {p: {m.split(".")[-1]: lat[m].value for m in lat if m.startswith(f"season.{p}.")} for p in POLICIES}
+    season = {p: v for p, v in season.items() if v}  # a crop replays only some (rice: no v1 rule, no radar season)
     items: list[dict[str, Any]] = []
     # the farm's season and crop (the keys keep their wheat names, docs/crops/DECISIONS.md C04)
     season_name = str(snap.get("farm", {}).get("season") or "Rabi 2025-26")
     crop = str(snap.get("farm", {}).get("crop") or "wheat").lower()
-    harvest = {"cotton": "seed cotton"}.get(crop, crop)
+    harvest = {"cotton": "seed cotton", "rice": "paddy"}.get(crop, crop)
 
     def add(key: str, value: Any, unit: str, description: str) -> None:
         items.append({"key": f"derived.{key}", "value": value, "unit": unit, "description": description})
 
-    ys = {p: 1.0 - season[p]["wheat_loss_maunds_per_acre"] / ym for p in POLICIES}
-    for p in POLICIES:
+    ys = {p: 1.0 - season[p]["wheat_loss_maunds_per_acre"] / ym for p in season}
+    for p in season:
         add(
             f"yield_secured.{p}",
             round(ys[p], 6),
@@ -73,6 +74,8 @@ def derived_items(
 
     b5 = season["B5"]
     for c, words in COMPARISONS.items():
+        if c not in season:
+            continue
         o = season[c]
         margins = {
             "water_saved_m3": (o["water_m3"] - b5["water_m3"], "m3"),

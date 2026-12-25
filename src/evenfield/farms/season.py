@@ -40,6 +40,17 @@ GROUPS = (  # label, policies, policies whose per-patch Dr/RAW is recorded for p
 N_SCEN = 100  # as the pilot's main run
 
 
+def groups(ctx: FarmContext) -> list[tuple[str, tuple[str, ...], tuple[str, ...]]]:
+    """The replay groups with only the policies the farm's crop replays (a paddy has no v1 rule or radar season)."""
+    allowed = set(ctx.crop.policies) if ctx.crop.policies else None
+    out = []
+    for lab, pols, rec in GROUPS:
+        keep = tuple(p for p in pols if allowed is None or p in allowed)
+        if keep:
+            out.append((lab, keep, tuple(r for r in rec if r in keep)))
+    return out
+
+
 def source_dir(ctx: FarmContext) -> Path:
     return FARMS_DIR / "sources" / ctx.data_id
 
@@ -129,6 +140,7 @@ def job(spec: dict) -> dict:
         maturity=ph["maturity_date"],
         record_patches=tuple(spec["record"]),
         seed=2026,
+        paddy=ctx.paddy_config(),
     )
     res = rp.run_replay(
         farm,
@@ -138,6 +150,7 @@ def job(spec: dict) -> dict:
         cfg,
         WeatherSampler(build_library()),
         etcs,
+        planner_inp=ctx.planner_inputs(),
         shortwave=ctx.shortwave(),
         log=lambda m: print(f"[{ctx.farm.id}] {m}", flush=True),
     )
@@ -147,6 +160,8 @@ def job(spec: dict) -> dict:
         out["policies"][p] = {"days": st.days, "totals": rp.totals(st, rates, fu)}
         if p in cfg.record_patches:
             out["policies"][p]["patches"] = np.array(st.patches).round(3).tolist()
+            if st.dr_log:  # a paddy's water level per patch and day, for its week plans
+                out["policies"][p]["dr"] = np.array(st.dr_log).round(2).tolist()
     out["acres"] = float(farm.patch_areas_m2().sum() / ACRE_M2)
     out["units"] = fu.unit_ids
     runs = ctx.root / "season" / "runs"
@@ -163,7 +178,7 @@ def season_jobs(ctx: FarmContext, log: Callable[[str], None] = print) -> list[di
     states = model_states(ctx, ph["replay_start"], ph["replay_end"], log)
     return [
         {"farm_id": ctx.farm.id, "label": lab, "policies": list(pols), "record": list(rec), "states": str(states)}
-        for lab, pols, rec in GROUPS
+        for lab, pols, rec in groups(ctx)
     ]
 
 
@@ -184,7 +199,7 @@ def outputs(ctx: FarmContext) -> int:
     a = ctx.assumptions()
     price = float(a["wheat_price_pkr_per_maund"])
     runs_dir = ctx.root / "season" / "runs"
-    runs = [json.loads((runs_dir / f"{lab}.json").read_text(encoding="utf-8")) for lab, _, _ in GROUPS]
+    runs = [json.loads((runs_dir / f"{lab}.json").read_text(encoding="utf-8")) for lab, _, _ in groups(ctx)]
     acres = runs[0]["acres"]
     pol: dict = {}
     for r in runs:
@@ -204,10 +219,12 @@ def outputs(ctx: FarmContext) -> int:
     for k, unit in VALUE_KEYS.items():
         rec(f"season.b5_vs_b2.{k}", val[k], unit, f"{name}: EvenField (B5) against usual practice (B2), {k}")
     for p in ("F", "B1", "B3", "B4", "oracle"):
+        if p not in totals:  # a crop that does not replay it (rice: no v1 rule, no radar season)
+            continue
         vp = value_vs_b2(totals[p], totals["B5"], acres, price)
         for k in ("rupees_per_acre", "water_m3", "wheat_maunds_per_acre", "energy_pkr", "stress_days_avoided"):
             rec(f"season.b5_vs_{p.lower()}.{k}", vp[k], VALUE_KEYS[k], f"{name}: EvenField (B5) against {p}, {k}")
-    chosen = Counter(runs[2]["b5_chosen"].values())
+    chosen = Counter(next(r for r in runs if r["spec"]["label"] == "B5")["b5_chosen"].values())
     n_days = max(sum(chosen.values()), 1)
     for nm, cnt in chosen.items():
         rec(f"season.b5_chosen.{nm}", round(cnt / n_days, 4), "", f"share of decision days B5 chose the {nm} plan")

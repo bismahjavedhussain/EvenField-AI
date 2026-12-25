@@ -172,12 +172,16 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
     season = {
         "season": ctx.crop.season_name,
         "energy": ctx.energy,
-        "policies": POLICIES,
+        "policies": [p for p in POLICIES if k.has(f"season.{p}.water_m3")],  # rice has no B3 or F (C10)
         "series_file": f"{base}season_series.json",
         "patches_file": f"{base}season_patches.json",
         "n_days": k("season.n_days"),
         "kpis": [],
-        "totals": {p: {m: k(f"season.{p}.{m}") for m in SEASON_METRICS if k.has(f"season.{p}.{m}")} for p in POLICIES},
+        "totals": {
+            p: {m: k(f"season.{p}.{m}") for m in SEASON_METRICS if k.has(f"season.{p}.{m}")}
+            for p in POLICIES
+            if k.has(f"season.{p}.water_m3")
+        },
         "value": {m: k(f"season.b5_vs_b2.{m}") for m in SEASON_VALUE if k.has(f"season.b5_vs_b2.{m}")},
         "vs_policies": {
             p: {m: k(f"season.b5_vs_{p.lower()}.{m}") for m in VS_METRICS if k.has(f"season.b5_vs_{p.lower()}.{m}")}
