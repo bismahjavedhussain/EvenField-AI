@@ -702,6 +702,9 @@ export default function FarmScene({
           }}
           onAfterRender={placePills}
           getCursor={({ isHovering, isDragging }) => (isDragging ? "grabbing" : isHovering ? "pointer" : "grab")}
+          // a vertical swipe over the farm scrolls the tab under it (a phone's column, a short window); a sideways drag
+          // pans and two fingers turn or zoom the farm
+          touchAction="pan-y"
           style={{ position: "absolute", inset: "0" }}
         >
           {viewIds.map((id) => (

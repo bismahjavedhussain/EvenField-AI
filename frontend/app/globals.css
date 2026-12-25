@@ -129,6 +129,12 @@
   color-scheme: light;
 }
 
+/* a tab fills the window under the 64 px top bar (TopBar, h-16) less its own padding (App: pt-4 and pb-8), and grows
+   past it, scrolling under the top bar, when its content needs more room (DESIGN.md, Layout) */
+:root {
+  --tab-h: calc(100dvh - 4rem - 3rem);
+}
+
 @theme inline {
   --color-*: initial;
   --color-page: var(--page);
@@ -347,6 +353,34 @@
   }
   .no-scrollbar {
     scrollbar-width: none;
+  }
+  /* the window onto a tab that scrolls (DESIGN.md, Layout): a quiet scrollbar, and the content fading into the page at
+     an edge it runs on past, so the cut reads as a page that continues. The fades are the cue to scroll, not decoration;
+     they show only while there is more beyond the edge (App, ScrollEdges). */
+  .tab-scroller {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted) 45%, transparent) transparent;
+  }
+  .scroll-edge {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity var(--dur-tab) var(--ease-out-x);
+  }
+  .scroll-edge[data-on] {
+    opacity: 1;
+  }
+  .scroll-edge-top {
+    top: 0;
+    height: 24px;
+    background: linear-gradient(to bottom, var(--page), transparent);
+  }
+  .scroll-edge-bottom {
+    bottom: 0;
+    height: 72px;
+    background: linear-gradient(to top, var(--page) 8px, transparent);
   }
 }
 

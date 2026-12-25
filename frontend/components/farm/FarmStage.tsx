@@ -75,8 +75,9 @@ export function FarmSlotProvider({ root, children }: { root: RefObject<HTMLEleme
     const ro = new ResizeObserver(measure);
     if (el) ro.observe(el);
     if (root.current) ro.observe(root.current);
-    // under 1024 px the tab is a column of natural heights: content above the slot that grows (a font arriving, a chart's
-    // data) moves the slot without resizing it, but it does resize the column
+    // a tab grows with its content (one column under 1024 px; on a desktop, rows at least the window's height): content
+    // above the slot that grows (a font arriving, a chart's data) moves the slot without resizing it, but it does resize
+    // the column
     const column = el?.closest("[role=tabpanel]")?.firstElementChild;
     if (column) ro.observe(column);
     document.fonts?.ready.then(measure);
@@ -130,6 +131,21 @@ export default function FarmStage({
   useEffect(() => {
     if (tab !== "week" && tab !== "season") setPreset("overview");
   }, [tab]);
+
+  // on a tab that scrolls, the wheel over the farm scrolls the tab, as it does everywhere else on the page; the farm still
+  // zooms with ctrl and the wheel, or a trackpad's pinch, which the browser sends as a wheel event with ctrl. (Touch: the
+  // scene lets a vertical swipe scroll the page, FarmScene's touchAction.)
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
+      const scroller = el.closest("main");
+      if (scroller && scroller.scrollHeight - scroller.clientHeight > 1) e.stopPropagation();
+    };
+    el.addEventListener("wheel", onWheel, { capture: true, passive: true });
+    return () => el.removeEventListener("wheel", onWheel, { capture: true });
+  }, [box]);
 
   // a first visit to the one tab without the farm (Accuracy) has nothing to wait for
   useEffect(() => {

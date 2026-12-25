@@ -133,6 +133,8 @@ function variety(png, box) {
 
 // ---------------------------------------------------------------- what to capture
 const SIZES = QUICK ? [[1440, 900]] : [[1440, 900], [1920, 1080], [1366, 768]];
+// browser windows on common laptops: a 1080p screen at 100 % and at 125 % scaling, and a 1366 x 768 screen
+const SHORT = [[1920, 870], [1536, 730], [1366, 650]];
 const LANGS = QUICK ? ["en"] : ["en", "ur"];
 const THEMES = ["light", "dark"];
 const TABS = ["overview", "week", "season", "compare", "accuracy"];
@@ -168,6 +170,16 @@ function plan() {
     for (const tab of TABS) {
       shots.push({ name: `tablet_${tab}_768x1024_en_light`, query: `/?tab=${tab}`, w: 768, h: 1024, theme: "light", lang: "en", mobile: true, tall: true });
       shots.push({ name: `tablet_${tab}_1024x768_en_light`, query: `/?tab=${tab}`, w: 1024, h: 768, theme: "light", lang: "en", mobile: true });
+    }
+    // a laptop's browser window, shorter than the screen (tabs, toolbar, taskbar): a tab that does not fit scrolls under
+    // the top bar; each is captured at its first screen (where the fold falls) and scrolled to its end
+    for (const [w, h] of SHORT)
+      for (const tab of TABS)
+        for (const end of [false, true])
+          shots.push({ name: `short_${tab}_${w}x${h}_en_light${end ? "_end" : ""}`, query: `/?tab=${tab}`, w, h, theme: "light", lang: "en", scrollEnd: end });
+    for (const tab of TABS) {
+      shots.push({ name: `short_${tab}_1536x730_ur_light`, query: `/?tab=${tab}&lang=ur`, w: 1536, h: 730, theme: "light", lang: "ur" });
+      shots.push({ name: `short_${tab}_1920x870_en_dark`, query: `/?tab=${tab}`, w: 1920, h: 870, theme: "dark", lang: "en" });
     }
     shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
     // a cotton farm in Urdu: the crop's words (کپاس, پھٹی) and the Kharif season's name
@@ -259,6 +271,14 @@ async function main() {
         await page.waitForTimeout(1500);
       }
     }
+    if (s.scrollEnd) {
+      // the end of a tab that scrolls (instant, so the farm stage has settled where its slot is)
+      await page.evaluate(() => {
+        const m = document.querySelector("main");
+        m?.scrollTo({ top: m.scrollHeight, behavior: "instant" });
+      });
+      await page.waitForTimeout(900);
+    }
     if (s.scrollTo) {
       for (let i = 0; i < 2; i++) {
         await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: "start" }), s.scrollTo);
@@ -277,10 +297,13 @@ async function main() {
     const png = decodePng(buf);
     const canvas = boxes.map((b) => Math.round(variety(png, b) * 1000) / 1000);
     const blank = canvas.some((v) => v < 0.05);
-    const scroll = await page.evaluate(() => ({ x: document.documentElement.scrollWidth > innerWidth, y: document.documentElement.scrollHeight > innerHeight }));
+    const scroll = await page.evaluate(() => {
+      const m = document.querySelector("main");
+      return { x: document.documentElement.scrollWidth > innerWidth, y: document.documentElement.scrollHeight > innerHeight, main: m ? m.scrollHeight - m.clientHeight : 0 };
+    });
     if (blank || errors.length) failures++;
-    report.push({ shot: s.name, canvas, blank, scrollX: scroll.x, scrollY: scroll.y, errors });
-    console.log(`${s.name.padEnd(36)} canvas ${JSON.stringify(canvas).padEnd(16)} ${blank ? "BLANK " : ""}${scroll.y ? "scrollY " : ""}${errors.length ? `errors ${errors.length}` : ""}`);
+    report.push({ shot: s.name, canvas, blank, scrollX: scroll.x, scrollY: scroll.y, mainScroll: scroll.main, errors });
+    console.log(`${s.name.padEnd(36)} canvas ${JSON.stringify(canvas).padEnd(16)} ${blank ? "BLANK " : ""}${scroll.y ? "scrollY " : ""}${scroll.main > 1 ? `tab scrolls ${scroll.main}px ` : ""}${errors.length ? `errors ${errors.length}` : ""}`);
     await context.close();
   }
   await browser.close();

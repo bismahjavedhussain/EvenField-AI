@@ -34,23 +34,29 @@ export default function Compare() {
   const { snap } = useData();
   const scen = snap.scenarios.length > 0; // scenarios are run on the pilot farm
   return (
-    // under 1024 px: one column, the plans chart, the two ways EvenField wins, the split farm with its day, the scenarios
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
-      <div className="col-span-7 min-h-0 max-lg:h-80">
-        <Frontier />
-      </div>
-      <div className={`col-span-5 flex min-h-0 flex-col ${scen ? "justify-center" : "row-span-2 justify-start pt-12 max-lg:pt-0"}`}>
-        <TwoWays />
-      </div>
-      <div className="col-span-7 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="compare" className="min-h-0 flex-1 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
-        <CompareDay />
-      </div>
-      {scen && (
-        <div className="col-span-5 min-h-0">
-          <Scenarios />
+    // two rows sharing the window's height 1.05 : 0.95, each at least as tall as its content, so a short window scrolls
+    // the tab rather than squeezing it (DESIGN.md, Layout). Under 1024 px the rows dissolve into one column: the plans
+    // chart, the two ways EvenField wins, the split farm with its day, the scenarios
+    <div className="flex flex-col gap-y-8 lg:min-h-(--tab-h)">
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1.05_1_0px] max-lg:contents">
+        <div className="col-span-7 lg:min-h-72 max-lg:h-80">
+          <Frontier />
         </div>
-      )}
+        <div className={`col-span-5 flex flex-col ${scen ? "justify-center" : "justify-start pt-12 max-lg:pt-0"}`}>
+          <TwoWays />
+        </div>
+      </div>
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[0.95_1_0px] max-lg:contents">
+        <div className="col-span-7 flex flex-col gap-3">
+          <FarmSlot tab="compare" className="flex-1 lg:min-h-64 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
+          <CompareDay />
+        </div>
+        {scen && (
+          <div className="col-span-5">
+            <Scenarios />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -277,9 +283,9 @@ function Scenarios() {
   const { lang } = useUi();
   const ur = lang === "ur";
   return (
-    <section className="flex h-full min-h-0 flex-col max-lg:h-auto" aria-label={t("scenarios_title", lang)}>
+    <section className="flex h-full flex-col max-lg:h-auto" aria-label={t("scenarios_title", lang)}>
       <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("scenarios_title", lang)}</h3>
-      <div className="mt-2 flex min-h-0 flex-1 flex-col justify-around">
+      <div className="mt-2 flex flex-1 flex-col justify-around">
         {snap.scenarios.map((s) => (
           <div key={s.id} className="flex items-center justify-between gap-4 border-b border-hairline py-4 last:border-b-0">
             <span className={`min-w-0 text-label text-ink ${ur ? "urdu" : ""}`}>{s.label[lang]}</span>
