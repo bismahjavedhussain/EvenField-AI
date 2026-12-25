@@ -1,0 +1,40 @@
+# Held-out comparison of joint-sample couplings (v2, WP3). Committed before any scoring was run.
+name: heldout_coupling_v2
+question: >
+  Do the calibrated ST-FusionNet depletion marginals, coupled across patches and lead days by the FAO-56 physics
+  ensemble (ECC), score better as a joint forecast than the same marginals coupled independently or fully
+  correlated (comonotone)?
+
+model:
+  ensemble: deployed (spatial_seed0 primary model + crossfit fold 0, 2, 3 models), cross-conformal offsets
+  mode: forecast          # irrigation unknown, as in the Phase 3 evaluation
+  target: dr_det          # FAO-56 reanalysis depletion with radar-detected irrigation, end of day t0 + L
+
+data:
+  test_districts: [Hafizabad, Sanghar]   # never used for training, calibration or any design decision
+  sites: all test sites
+  anchors: every 5th anchor day with a complete 7-day target (Oct 2024 - Apr 2026)
+  blocks: 8 x 8 patch chips (16 per site); one 448-dimensional outcome per chip and anchor (64 patches x 7 leads)
+
+joint_samples:
+  n_samples: 100
+  copula_units: 4 x 4 patch blocks (160 m, the scale of one irrigation unit)
+  rho_unit: estimated beforehand on the calibration districts (Qambar Shahdadkot, Vihari) with the primary model,
+    which never trained on them; fallback 0.8
+  rho_farm: estimated the same way; fallback 0.0
+  weather: analog sampler with Schaake shuffle from the training districts, causal (docs/v2/DECISIONS.md D15)
+  taw_prior: FAO-56 Table 19 relative width, centred on the reanalysis soil
+  p_range: [0.50, 0.60]
+  lead0: forecast-mode lead-1 quantiles shifted onto the model's dr0
+  seed: 2026
+
+couplings: [ecc, independent, comonotone]
+
+scores:
+  energy_score: Gneiting & Raftery (2007), all 448 components, mm
+  variogram_score: Scheuerer & Hamill (2015), order p = 0.5, unit weights, all component pairs
+  summary: mean over chip-anchors; paired difference ECC minus each reference with a block-bootstrap 95 % interval
+    (blocks = site x calendar month)
+
+registry_prefix: uq.heldout
+report_whatever_wins: true

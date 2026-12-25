@@ -214,7 +214,8 @@ def main() -> int:
     demo.mkdir(parents=True, exist_ok=True)
     snap, png = build_snapshot(svc, fid, image_url="demo/truecolor.png")
     snap["cards"] = {"ur": "demo/card_ur.png", "en": "demo/card_en.png"}
-    (demo / "snapshot.json").write_text(json.dumps(snap, default=float), encoding="utf-8")
+    # v2 serves its own snapshot.json (scripts/export_snapshot_v2.py); the v1 document is kept as snapshot_v1.json
+    (demo / "snapshot_v1.json").write_text(json.dumps(snap, default=float), encoding="utf-8")
     if png is not None:
         (demo / "truecolor.png").write_bytes(png)
     for lang in ("ur", "en"):
@@ -255,6 +256,10 @@ def main() -> int:
     console.print(table)
     console.print(advisory_text(plan, "en"))
     ok = all(c[1] for c in checks)
+    if ok:  # v2: the pilot's v1 prescription totals go to the results registry
+        from evenfield.registry.v1_backfill import record_phase4
+
+        console.print(f"registry: {record_phase4()} v1 phase-4 entries appended (unchanged values are skipped)")
     console.print(("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED") + f" · {time.perf_counter() - t_start:.0f} s")
     return 0 if ok else 1
 

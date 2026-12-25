@@ -120,3 +120,276 @@ export interface Snapshot {
   basemap: { tiles: string; attribution: string };
   attribution: string;
 }
+
+// ================================================================== evenfield.snapshot/2 (v2)
+// Produced by src/evenfield/api/snapshot_v2.py: scripts/export_snapshot_v2.py (demo) and
+// GET /v1/fields/{id}/snapshot?schema=2 (live). Every displayed result carries its registry key.
+
+export interface KeyedValue<T = number> {
+  value: T;
+  registry_key: string | null;
+  unit: string;
+  interval: number[] | null;
+}
+
+export type Bilingual = { en: string; ur: string };
+
+export interface UnitV2 {
+  id: string;
+  killas: string[];
+  killa_labels: string[];
+  acres: number;
+  head_rank: number;
+  zone_shares: Record<string, number>;
+  color_index: number;
+}
+
+export interface PatchV2 {
+  id: string;
+  poly: [number, number][];
+  unit_id: string;
+  killa: string;
+  taw: number;
+  raw: number[];
+  dr0: number;
+  dr0_over_raw: number; // today's depletion over the lead-1 stress line
+  dr_mm: Record<string, number[]>; // "B0", "diesel:B2", "diesel:B5", "grid:B5", ...
+  dr_over_raw: Record<string, number[]>;
+  p_stress: Record<string, number[]>;
+}
+
+export interface ProbabilityV2 {
+  name: string;
+  plan: string;
+  unit_id: string | null;
+  lead_day: number | null;
+  value: number | number[];
+  registry_key: string;
+}
+
+export interface ActionV2 {
+  unit_id: string;
+  killas: string[];
+  killa_labels: string[];
+  source: "tube_well" | "canal";
+  start: string;
+  end: string;
+  hours: number;
+  hours_per_killa: number;
+  gross_mm: number;
+  volume_m3: number;
+  day: number;
+}
+
+export interface PlanV2 {
+  variant: string;
+  policy: string;
+  energy: "diesel" | "grid" | "solar";
+  canal: boolean;
+  field_name: string;
+  issued: string;
+  status: string;
+  chosen: string | null;
+  solver_seconds: number | null;
+  actions: ActionV2[];
+  totals: Record<string, KeyedValue>;
+  served_before_stress: Record<string, number>;
+  unit_gross_mm: Record<string, number[]>;
+  water_by_day_m3: number[]; // plan days 0-7 (issue day first)
+  next_canal_turn: string | null;
+  usual: Record<string, number>;
+  stress_by_unit: Record<string, number>;
+  stress_day_label: Bilingual;
+}
+
+export interface KpiV2 {
+  name: string;
+  value: KeyedValue;
+  secondary: KeyedValue | null;
+  cumulative_series: string;
+  info: Bilingual;
+  label: Bilingual;
+  benefit_rank: number;
+}
+
+export interface ScenarioV2 {
+  id: string;
+  label_key: string;
+  label: Bilingual;
+  metrics: Record<string, KeyedValue>;
+  registry_prefix: string;
+}
+
+export interface SensitivityV2 {
+  assumption: string;
+  label: Bilingual;
+  metric: string;
+  base: KeyedValue;
+  low: KeyedValue;
+  high: KeyedValue;
+  low_value: number;
+  high_value: number;
+  unit: string;
+}
+
+export interface WaterBand {
+  p05: number[][];
+  p50: number[][];
+  p95: number[][];
+  raw: number[][];
+  taw: number[][];
+  gross_mm: number[][];
+}
+
+export interface SnapshotV2 {
+  schema: "evenfield.snapshot/2";
+  generated: string;
+  git_sha: string;
+  farm: {
+    id: string;
+    name: string;
+    district: string;
+    crop: string;
+    acres: number;
+    issued: string;
+    season: string;
+    t0: string;
+    center: [number, number];
+    boundary: GeoJSON.Feature;
+    lead_dates: string[];
+    plan_days: string[];
+  };
+  imagery: { url: string; bounds: [number, number, number, number]; date: string; attribution: string } | null;
+  basemap: { tiles: string; attribution: string };
+  attribution: string;
+  units: UnitV2[];
+  units_file: string;
+  killas_file: string;
+  patches: PatchV2[];
+  probabilities: ProbabilityV2[];
+  probability_names: Record<string, { en: string; ur: string; en_short: string; ur_short: string; unit: string }>;
+  plans: Record<string, PlanV2>;
+  plans_usual: Record<string, PlanV2>;
+  week_value: {
+    policy: string;
+    baseline: string;
+    variant: string;
+    metrics: Record<string, { B5: KeyedValue; B2: KeyedValue }>;
+    wheat_protected_maunds_per_acre: KeyedValue;
+    wheat_protected_pkr_per_acre: KeyedValue;
+    stress_days_avoided: KeyedValue;
+    water_saved_m3: KeyedValue;
+    cost_by_well: Record<string, { B5: KeyedValue; B2: KeyedValue }>;
+    realised: Record<string, { B5: KeyedValue; B2: KeyedValue; oracle: KeyedValue }>;
+  };
+  policy_table: Record<string, Record<string, KeyedValue>>;
+  light_vs_full: {
+    better: KeyedValue<string>;
+    urgency_order: string[];
+    lighter_first: Record<string, KeyedValue>;
+    full_refill: Record<string, KeyedValue>;
+  };
+  decision_value: Record<string, KeyedValue>;
+  weather: {
+    et0_mm: number[];
+    rain_mm: number[];
+    p_rain_1mm: number[];
+    rain_p05: number[];
+    rain_p95: number[];
+    actual_et0_mm: number[];
+    actual_rain_mm: number[];
+    source: string;
+    p_rain_keys: string[];
+  };
+  water_balance: Record<string, WaterBand>;
+  season: {
+    season: string;
+    energy: string;
+    policies: string[];
+    series_file: string;
+    patches_file: string;
+    n_days: KeyedValue;
+    kpis: KpiV2[];
+    totals: Record<string, Record<string, KeyedValue>>;
+    value: Record<string, KeyedValue>; // B5 against B2 over the season: water_m3, rupees_per_acre, ...
+    vs_policies: Record<string, Record<string, KeyedValue>>; // B5 against F, B1, B3, B4 and the oracle
+    b5_chosen: Record<string, KeyedValue>;
+  };
+  scenarios: ScenarioV2[];
+  sensitivity: SensitivityV2[];
+  model: {
+    name: string;
+    parameters: KeyedValue;
+    coverage: Record<string, KeyedValue>;
+    coverage_by_district: Record<string, Record<string, KeyedValue>>;
+    reliability: Record<string, { nominal: KeyedValue<number[]>; empirical: KeyedValue<number[]> }>;
+    by_lead: Record<string, { skill: KeyedValue<number[]>; coverage90: KeyedValue<number[]> }>;
+    ssm_skill: KeyedValue;
+    dr_skill_vs_fao56: KeyedValue;
+    holdout_time: Record<string, KeyedValue>;
+    ablation: Record<string, Record<string, KeyedValue>>;
+    wcm: { A: KeyedValue; B: KeyedValue };
+    test_districts: string[];
+    coupling: Record<string, Record<string, KeyedValue>>;
+    rho: { unit: KeyedValue; farm: KeyedValue };
+  };
+  sar: Snapshot["sar"];
+  advisory: Bilingual;
+  ssml: Bilingual;
+  cards: Bilingual;
+  assumptions_file: string;
+}
+
+export interface SeasonSeries {
+  season: string;
+  units: string[];
+  acres: number;
+  energy: string;
+  policies: Record<"B2" | "B5", SeasonPolicySeries>;
+  kpi_cumulative: Record<string, number[]>;
+  cost_by_well: Record<string, { source: string; B2: number[]; B5: number[] }>; // cumulative Rs by well type
+}
+
+export interface SeasonPolicySeries {
+  date: string[];
+  dr_mean: number[];
+  raw_mean: number[];
+  taw_mean: number[];
+  share_stressed: number[];
+  rain_mm: number[];
+  et0_mm: number[];
+  water_m3: number[];
+  pump_hours: number[];
+  loss_maunds_per_acre: number[];
+  unit_gross_mm: number[][];
+  irrigation_mm: number[]; // farm-average gross depth applied that day
+  deep_percolation_mm: number[];
+  units_stressed: boolean[][];
+  band_lo: (number | null)[];
+  band_hi: (number | null)[];
+  cum_water_m3: number[];
+  cum_diesel_l: number[];
+  cum_pkr: number[];
+  cum_co2_kg: number[];
+  cum_stress_days: number[];
+  cum_loss_maunds_per_acre: number[];
+  all_units_served: boolean[];
+}
+
+export interface SeasonPatches {
+  dates: string[];
+  patch_ids: string[];
+  dr_over_raw: Record<"B2" | "B5", number[][]>;
+}
+
+export interface AssumptionRow {
+  name: string;
+  value: unknown;
+  range: [number, number] | null;
+  rationale: string;
+  source: string;
+  sensitivity: { base: number; low: number; high: number; metric: string } | null;
+}
+
+export type Variant = "diesel" | "grid" | "solar";
+export type PlanView = "B0" | "B2" | "B5";

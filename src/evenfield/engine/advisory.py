@@ -120,3 +120,147 @@ def advisory_ssml(plan: FieldPlan, lang: str = "ur") -> str:
         f'<speak version="1.1" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{xml_lang}">'
         f'<p><prosody rate="95%">{body}</prosody></p></speak>'
     )
+
+
+# ================================================================== v2: hour-by-hour plans in killas
+ENERGY_UR = {"diesel": "ڈیزل", "grid": "بجلی", "solar": "سولر"}
+
+
+def when_label(iso: str, lang: str) -> str:
+    """'Tue 10, 06:00' from an ISO local time ('2026-03-10T06:00+05:00')."""
+    d = date.fromisoformat(iso[:10])
+    hhmm = iso[11:16]
+    wd = WEEKDAY_UR[d.weekday()] if lang == "ur" else WEEKDAY_EN[d.weekday()][:3]
+    return f"{wd} {d.day}، {hhmm}" if lang == "ur" else f"{wd} {d.day}, {hhmm}"
+
+
+def killa_span(labels: list[str], lang: str) -> str:
+    """Killa labels as a farmer reads them: up to four listed, otherwise the first three ... the last (count)."""
+    sep = "، " if lang == "ur" else ", "
+    if len(labels) <= 4:
+        return sep.join(labels)
+    return f"{sep.join(labels[:3])} … {labels[-1]} ({len(labels)})"
+
+
+def _when_note(act: dict, lang: str) -> str:
+    """' (night)' for a run of up to 12 h that falls mostly between 18:00 and 06:00, ' (day and night)' for a longer
+    run, which pumps through the night; empty otherwise."""
+    if act["hours"] > 12:
+        return " (دن رات)" if lang == "ur" else " (day and night)"
+    h0, h1 = int(act["start"][11:13]), int(act["end"][11:13])
+    if h0 >= 18 or h0 < 6 or h1 <= 6:
+        return " (رات)" if lang == "ur" else " (night)"
+    return ""
+
+
+def _inches(mm: float) -> str:
+    return f"{mm / 25.4:.1f}".rstrip("0").rstrip(".")
+
+
+def action_line(i: int, act: dict, lang: str) -> str:
+    killas = killa_span(act["killa_labels"], lang)
+    start, end = when_label(act["start"], lang), when_label(act["end"], lang)
+    note = _when_note(act, lang)
+    if lang == "ur":
+        src = "نہری باری" if act["source"] == "canal" else "ٹیوب ویل"
+        return (
+            f"{i}. حصہ {act['unit_id']} · کلے {killas}: {src} {start} سے {end} تک{note}، "
+            f"پورے کلے کو تقریباً {act['hours_per_killa']:g} گھنٹے ({_inches(act['gross_mm'])} انچ)۔"
+        )
+    src = "canal turn" if act["source"] == "canal" else "tube well"
+    return (
+        f"{i}. {act['unit_id']} · killas {killas}: {src} {start} → {end}{note}, "
+        f"about {act['hours_per_killa']:g} h per full killa ({act['gross_mm']:.0f} mm, {_inches(act['gross_mm'])} in)."
+    )
+
+
+def advisory_text_v2(plan: dict, lang: str = "en", max_actions: int = 8) -> str:
+    """WhatsApp text for a v2 plan (one entry of the snapshot's ``plans``)."""
+    lines: list[str] = []
+    issued = plan["issued"]
+    energy = plan["energy"]
+    if lang == "ur":
+        lines.append(f"ایون فیلڈ آبپاشی منصوبہ: {plan['field_name']}")
+        lines.append(f"{when_label(issued, 'ur')} · {ENERGY_UR.get(energy, energy)} ٹیوب ویل · 1 کیوسک")
+    else:
+        lines.append(f"EvenField irrigation plan: {plan['field_name']}")
+        lines.append(f"Issued {when_label(issued, 'en')} · {energy} tube well · 1 cusec")
+    acts = plan.get("actions", [])
+    canal = [a for a in acts if a["source"] == "canal"]
+    if canal:
+        c = canal[0]
+        units = ", ".join(sorted({a["unit_id"] for a in canal}))
+        lines.append(
+            f"نہری باری {when_label(c['start'], 'ur')} سے {when_label(c['end'], 'ur')} تک: پہلے یہ پانی حصہ {units} پر لگائیں۔"
+            if lang == "ur"
+            else f"Canal turn {when_label(c['start'], 'en')} → {when_label(c['end'], 'en')}: use it first, on {units}."
+        )
+    for i, a in enumerate([a for a in acts if a["source"] != "canal"][:max_actions], start=1):
+        lines.append(action_line(i, a, lang))
+    rest = len([a for a in acts if a["source"] != "canal"]) - max_actions
+    if rest > 0:
+        lines.append(f"… مزید {rest} مرحلے ایپ میں دیکھیں۔" if lang == "ur" else f"… {rest} more steps in the app.")
+    if not acts:
+        lines.append("اس ہفتے پانی کی ضرورت نہیں۔" if lang == "ur" else "No irrigation needed this week.")
+    nxt = plan.get("next_canal_turn")
+    if nxt:
+        lines.append(
+            f"اگلی نہری باری: {when_label(nxt, 'ur')}۔"
+            if lang == "ur"
+            else f"Next canal turn: {when_label(nxt, 'en')}."
+        )
+    # totals arrive as registry-keyed values ({"value": ..., "registry_key": ...}) in the snapshot, plain numbers in tests
+    t = {k: (v.get("value") if isinstance(v, dict) else v) for k, v in plan.get("totals", {}).items()}
+    usual = plan.get("usual", {})
+    if t.get("pump_hours", 0):
+        fuel = f"، تقریباً {t['fuel_l']:g} لیٹر ڈیزل" if lang == "ur" and t.get("fuel_l") else ""
+        fuel_en = f", about {t['fuel_l']:g} L diesel" if lang == "en" and t.get("fuel_l") else ""
+        if lang == "ur":
+            lines.append(f"اس ہفتے: ٹیوب ویل {t['pump_hours']:g} گھنٹے{fuel}، {_thousands(t['energy_cost_pkr'])} روپے۔")
+            if usual:
+                lines.append(f"عام طریقہ: {usual['pump_hours']:g} گھنٹے، {_thousands(usual['energy_cost_pkr'])} روپے۔")
+        else:
+            lines.append(f"This week: {t['pump_hours']:g} pump hours{fuel_en}, Rs {_thousands(t['energy_cost_pkr'])}.")
+            if usual:
+                lines.append(f"Usual practice: {usual['pump_hours']:g} h, Rs {_thousands(usual['energy_cost_pkr'])}.")
+    risk = plan.get("stress_by_unit")
+    if risk:
+        parts = [f"{u} {_pct(p, lang)}" for u, p in risk.items()]
+        lines.append(
+            f"منصوبے پر عمل کریں تو اس ہفتے پانی کی کمی کا امکان: {'، '.join(parts)}۔"
+            if lang == "ur"
+            else f"Chance of crop water stress this week if you follow the plan: {', '.join(parts)}."
+        )
+    if acts:
+        lines.append(
+            "اگر آدھ انچ سے زیادہ بارش ہو یا تیز ہوا چلے تو پانی روک دیں اور اگلے حصے پر جائیں۔"
+            if lang == "ur"
+            else "If more than half an inch of rain falls or a strong wind blows, stop and move to the next unit."
+        )
+    if energy == "solar" and acts:
+        lines.append(
+            "سولر ٹیوب ویل: پانی مفت ہے مگر زیادہ پانی دینے سے سیم و تھور کا خطرہ بڑھتا ہے۔"
+            if lang == "ur"
+            else "Solar well: the water is free, but extra water raises waterlogging and salinity risk."
+        )
+    return "\n".join(lines)
+
+
+def _pct(p: float, lang: str) -> str:
+    """A sample frequency as a percentage; below 1 % or above 99 % it is a bound, not a certainty."""
+    unit = " فیصد" if lang == "ur" else "%"
+    if p < 0.01:
+        return f"<1{unit}" if lang == "en" else f"1{unit} سے کم"
+    if p > 0.99:
+        return f">99{unit}" if lang == "en" else f"99{unit} سے زیادہ"
+    return f"{round(100 * p)}{unit}"
+
+
+def advisory_ssml_v2(plan: dict, lang: str = "ur") -> str:
+    xml_lang = "ur-PK" if lang == "ur" else "en-PK"
+    sentences = [escape(s) for s in advisory_text_v2(plan, lang).split("\n") if s.strip()]
+    body = '<break time="500ms"/>'.join(f"<s>{s}</s>" for s in sentences)
+    return (
+        f'<speak version="1.1" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{xml_lang}">'
+        f'<p><prosody rate="95%">{body}</prosody></p></speak>'
+    )

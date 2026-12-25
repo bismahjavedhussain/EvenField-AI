@@ -149,3 +149,32 @@ Reproduce with `python scripts/compare_holdout_windows.py` after the two runs.
   - New regions need local calibration data before advice is trusted.
 - **Limited test diversity.** Two test districts and one Sindh calibration district limit generalisation claims. The design-blind cross-validation adds three more held-out district pairs, and its spread (± 0.055 SSM skill) is the honest uncertainty on transfer.
 - **Clay.** The embeddings use 8 of Clay's 10 Sentinel-2 bands, and the reflectance scaling is assumed to match Clay's training data. Frozen tokens at 40 m lowered SSM skill (−0.077 [−0.103, −0.051]), so the stream is not deployed.
+
+<!-- v2:start -->
+## Addendum: use in EvenField v2 (December 2026)
+
+v2 does not retrain ST-FusionNet. It uses the network's calibrated quantiles in two new ways, and that use is evaluated here.
+
+**Joint samples.** The calibrated per-patch quantiles are turned into joint samples:
+- the initial depletion is drawn through a Gaussian copula with a shared factor per irrigation unit and one for the farm (ρ_unit = 0.54, ρ_farm = 0.38, estimated out of sample in the calibration districts);
+- the samples are rolled through the FAO-56 balance under sampled weather;
+- the network's quantile samples are reordered to follow the physics ranks (ensemble copula coupling).
+
+On 10,656 chip-anchors in the never-seen test districts:
+
+| Coupling | Energy score (mm) | Variogram score |
+|---|---|---|
+| ECC (used) | 211.7 [189.0, 234.7] | 239,922 |
+| independent | 214.9 [192.7, 237.0] | 253,765 |
+| comonotone | 225.5 [200.7, 251.4] | 249,147 |
+
+Both paired differences favour ECC with bootstrap intervals that exclude zero. The marginal calibration is unchanged from v1: 90 % interval coverage 91.9 % (soil moisture), 88.5 % (canopy water) and 91.4 % (depletion).
+
+**State estimates for the season replay.** The replay of Rabi 2025-26 estimates each decision day's state with the holdout-in-time network (trained before October 2025), so nothing from the replayed season leaks into the planner. The deployed four-model ensemble is used only for the pilot week, as in v1.
+
+**What the decisions are sensitive to.** The network's errors enter the plans as the planner's view of the soil. When the December–January Sentinel-2 scenes were withheld from the planner (scenario S04), EvenField irrigated 4,177 m³ more over the season than with full data. Its value against usual practice rose to Rs 4,544 per acre, because usual practice, triggered by the same uncertain state, flooded even more.
+
+**Caveats for v2 use.**
+- The truth in the replay is the FAO-56 simulator. Driven by the farmer's detected irrigation, it reproduces the reanalysis to a mean of 0.003 mm, but it is not a field measurement.
+- The probabilities are only as good as the weather-error library behind them, which is built from six training districts' as-issued forecasts.
+<!-- v2:end -->

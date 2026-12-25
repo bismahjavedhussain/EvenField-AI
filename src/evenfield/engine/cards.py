@@ -193,3 +193,94 @@ def render_card(plan: FieldPlan, zones_geojson: dict[str, Any], lang: str = "ur"
     buf = io.BytesIO()
     im.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
+
+# ================================================================== v2: units with their times
+UNIT_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05"]  # validated categorical order (v1 palette)
+
+
+def render_card_v2(
+    plan: dict, units_geojson: dict[str, Any], killas_geojson: dict[str, Any], lang: str = "ur"
+) -> bytes:
+    """1080 x 1350 PNG: irrigation units coloured by identity, each labelled with its first start time and depth,
+    the killa grid, and the hour-by-hour actions below (the v2 advisory text)."""
+    from evenfield.engine.advisory import advisory_text_v2
+
+    im = Image.new("RGB", (W, H), PAGE)
+    d = ImageDraw.Draw(im)
+    pad = 56
+    text = advisory_text_v2(plan, lang, max_actions=6).split("\n")
+    _text(d, (pad, 44 if lang == "ur" else 48), text[0], lang, 38, INK)
+    _text(d, (pad, 108), text[1], lang, 26, INK2)
+    box = (pad, 200, W - pad, 200 + 560)
+    d.rounded_rectangle(box, radius=18, fill=SURFACE)
+    feats = units_geojson.get("features", [])
+    geoms = [shape(f["geometry"]) for f in feats]
+    kgeoms = [shape(f["geometry"]) for f in killas_geojson.get("features", [])]
+    if geoms:
+        lon, _ = geoms[0].representative_point().coords[0]
+        epsg = 32600 + int((lon + 180) // 6) + 1
+        utm = [reproject(g, 4326, epsg) for g in geoms]
+        kutm = [reproject(g, 4326, epsg) for g in kgeoms]
+        minx = min(g.bounds[0] for g in utm)
+        miny = min(g.bounds[1] for g in utm)
+        maxx = max(g.bounds[2] for g in utm)
+        maxy = max(g.bounds[3] for g in utm)
+        inner = 30
+        s = min((box[2] - box[0] - 2 * inner) / (maxx - minx), (box[3] - box[1] - 2 * inner) / (maxy - miny))
+        ox = box[0] + inner + ((box[2] - box[0] - 2 * inner) - s * (maxx - minx)) / 2
+        oy = box[1] + inner + ((box[3] - box[1] - 2 * inner) - s * (maxy - miny)) / 2
+
+        def px(x: float, y: float) -> tuple[float, float]:
+            return ox + (x - minx) * s, oy + (maxy - y) * s
+
+        first = {}
+        for a in plan.get("actions", []):
+            first.setdefault(a["unit_id"], a)
+        for i, g in enumerate(utm):
+            polys = g.geoms if g.geom_type == "MultiPolygon" else [g]
+            for p in polys:
+                d.polygon([px(*c) for c in p.exterior.coords], fill=UNIT_COLORS[i % 4], outline=PAGE, width=4)
+                for hole in p.interiors:
+                    d.polygon([px(*c) for c in hole.coords], fill=SURFACE)
+        for kg in kutm:  # the killa grid on top, thin
+            for p in kg.geoms if kg.geom_type == "MultiPolygon" else [kg]:
+                d.line([px(*c) for c in p.exterior.coords], fill="#0b0b0b", width=1)
+        f_lab = _font(LATIN_FONT, 27)
+        placed: list[tuple[float, float, float, float]] = []
+        for f, g in zip(feats, utm, strict=True):
+            uid = f["properties"]["unit_id"]
+            a = first.get(uid)
+            label = f"{uid} · {a['start'][11:16]} · {a['gross_mm']:.0f} mm" if a else f"{uid} · —"
+            cx, cy = px(*g.representative_point().coords[0])
+            hw = f_lab.getlength(label) / 2 + 12
+            for dx, dy in ((0, 0), (0, 52), (0, -52), (hw, 0), (-hw, 0), (0, 104), (0, -104)):
+                x, y = cx + dx, cy + dy
+                rect = (x - hw, y - 22, x + hw, y + 22)
+                inside = (
+                    rect[0] >= box[0] + 6 and rect[2] <= box[2] - 6 and rect[1] >= box[1] + 6 and rect[3] <= box[3] - 6
+                )
+                clear = all(
+                    rect[2] + 6 < q[0] or q[2] + 6 < rect[0] or rect[3] + 6 < q[1] or q[3] + 6 < rect[1] for q in placed
+                )
+                if inside and clear:
+                    break
+            placed.append(rect)
+            d.rounded_rectangle(rect, radius=10, fill=PAGE)
+            d.text((x, y), label, font=f_lab, fill=INK, anchor="mm")
+    y = box[3] + 30
+    size = 27 if lang == "ur" else 25
+    f_body = _font(URDU_FONT if lang == "ur" else LATIN_FONT, size)
+    line_h = int(size * (2.0 if lang == "ur" else 1.42))
+    for s_line in text[2:]:
+        for ln in _wrap(s_line, f_body, W - 2 * pad, lang):
+            if y > H - 100:
+                break
+            _text(d, (pad, y), ln, lang, size, INK if s_line[:1].isdigit() else INK2)
+            y += line_h
+        y += 6
+    foot = "Contains modified Copernicus Sentinel data 2026 · Weather: Open-Meteo.com (CC BY 4.0) · EvenField AI"
+    d.text((pad, H - 48), foot, font=_font(LATIN_FONT, 18), fill=INK2)
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
