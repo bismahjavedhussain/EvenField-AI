@@ -47,45 +47,50 @@ export default function Overview() {
   const ym = assumption(assumptions, "expected_yield_maunds_per_acre");
   const cw = cropWords(snap, lang);
   return (
-    // under 1024 px: one column, sentence, farm, figures two to a row, the season's water, value per acre
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col max-lg:gap-y-6 [@media(max-height:820px)]:gap-y-6">
-      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-2 pb-2 max-lg:gap-6 max-lg:pt-0">
-        <div className="flex flex-col gap-4">
-        <FarmFacts snap={snap} lang={lang} />
-        <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
-          {fill(tpl(heroKey, lang), {
-            season: localName(snap.farm.season, lang),
-            harvest: cw.harvest,
-            pct: <span dir="ltr">{fmt.pctOf(Math.abs(wPct))}</span>,
-            points: <span dir="ltr">{fmt.one(yPts)}</span>,
-            value: <span dir="ltr">{fmt.pkr(valuePa)}</span>,
-            b0: <span dir="ltr">{fmt.pct(d.yield_secured.B0.value, 1)}</span>,
-            b5: <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>,
-            flooding: (
-              <Term label={t("more_about", lang, { term: t("flooding", lang) })} about={t("flooding_about", lang)}>
-                {t("flooding", lang)}
-              </Term>
-            ),
-            yield: (
-              <Term label={t("more_about", lang, { term: t("yield_secured", lang) })} about={t("yield_about", lang, { ...cw, ym: ym != null ? fmt.one(ym) : "…" })}>
-                <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>
-              </Term>
-            ),
-          })}
-        </p>
+    // three rows: the sentence and the farm, the figures, the season's water; the first and last share the window's height
+    // left over 1 : 0.7, each at least as tall as its content, so a short window scrolls the tab rather than squeezing it
+    // (DESIGN.md, Layout). Under 1024 px the rows dissolve into one column: sentence, farm, figures two to a row, the
+    // season's water, value per acre
+    <div className="flex flex-col gap-y-8 lg:min-h-(--tab-h) max-lg:gap-y-6 [@media(max-height:820px)]:gap-y-6">
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1_1_0px] max-lg:contents">
+        <div className="col-span-6 flex flex-col justify-between gap-4 pt-2 pb-2 max-lg:gap-6 max-lg:pt-0">
+          <div className="flex flex-col gap-4">
+          <FarmFacts snap={snap} lang={lang} />
+          <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
+            {fill(tpl(heroKey, lang), {
+              season: localName(snap.farm.season, lang),
+              harvest: cw.harvest,
+              pct: <span dir="ltr">{fmt.pctOf(Math.abs(wPct))}</span>,
+              points: <span dir="ltr">{fmt.one(yPts)}</span>,
+              value: <span dir="ltr">{fmt.pkr(valuePa)}</span>,
+              b0: <span dir="ltr">{fmt.pct(d.yield_secured.B0.value, 1)}</span>,
+              b5: <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>,
+              flooding: (
+                <Term label={t("more_about", lang, { term: t("flooding", lang) })} about={t("flooding_about", lang)}>
+                  {t("flooding", lang)}
+                </Term>
+              ),
+              yield: (
+                <Term label={t("more_about", lang, { term: t("yield_secured", lang) })} about={t("yield_about", lang, { ...cw, ym: ym != null ? fmt.one(ym) : "…" })}>
+                  <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>
+                </Term>
+              ),
+            })}
+          </p>
+          </div>
+          {first && (
+            <button type="button" onClick={() => setTab("week")} className="group flex flex-col items-start gap-1 text-start">
+              <span className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("next_irrigation", lang)}</span>
+              <span className={`text-title text-ink underline-offset-4 group-hover:underline ${ur ? "urdu" : ""}`}>
+                {t("next_line", lang, { unit: first.unit_id, when: whenFull(first.start, lang), hours: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}
+              </span>
+            </button>
+          )}
         </div>
-        {first && (
-          <button type="button" onClick={() => setTab("week")} className="group flex flex-col items-start gap-1 text-start">
-            <span className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("next_irrigation", lang)}</span>
-            <span className={`text-title text-ink underline-offset-4 group-hover:underline ${ur ? "urdu" : ""}`}>
-              {t("next_line", lang, { unit: first.unit_id, when: whenFull(first.start, lang), hours: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}
-            </span>
-          </button>
-        )}
+        <FarmSlot tab="overview" className="col-span-6 lg:min-h-64 max-lg:h-72 md:max-lg:h-96" />
       </div>
-      <FarmSlot tab="overview" className="col-span-6 min-h-0 max-lg:h-72 md:max-lg:h-96" />
 
-      <div className="col-span-12 grid grid-cols-4 gap-6 border-t border-hairline pt-6 max-lg:grid-cols-2 max-lg:gap-x-4">
+      <div className="grid grid-cols-4 gap-6 border-t border-hairline pt-6 lg:flex-none max-lg:grid-cols-2 max-lg:gap-x-4">
         <Stat
           size="numeral"
           number={fmt.int(Math.abs(b2.water_saved_m3.value))}
@@ -120,8 +125,10 @@ export default function Overview() {
         />
       </div>
 
-      <div className="col-span-8 min-h-0 max-lg:h-72">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
-      <ValuePerAcre snap={snap} lang={lang} />
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[0.7_1_0px] max-lg:contents">
+        <div className="col-span-8 lg:min-h-48 max-lg:h-72">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
+        <ValuePerAcre snap={snap} lang={lang} />
+      </div>
     </div>
   );
 }
@@ -224,7 +231,7 @@ function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
   const range = d.value_per_acre?.range;
   const ur = lang === "ur";
   return (
-    <div className="col-span-4 flex min-h-0 flex-col justify-center max-lg:border-t max-lg:border-hairline max-lg:pt-6">
+    <div className="col-span-4 flex flex-col justify-center max-lg:border-t max-lg:border-hairline max-lg:pt-6">
       <Stat
         size="numeral"
         number={fmt.pkr(Math.abs(v))}

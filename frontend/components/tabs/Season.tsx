@@ -21,17 +21,23 @@ import type { Lang, SeasonSeries } from "@/lib/types";
 export default function Season() {
   const { series } = useData();
   return (
-    // under 1024 px: one column, soil water, the farm with its season slider, water per month, cost and CO2
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
-      <div className="col-span-8 min-h-0 max-lg:h-80">{series && <SoilWater series={series} />}</div>
-      <div className="col-span-4 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="season" className="min-h-0 flex-1 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
-        {series && <SeasonControls series={series} />}
+    // two rows sharing the window's height 1.25 : 0.75, each at least as tall as its content, so a short window scrolls
+    // the tab rather than squeezing it (DESIGN.md, Layout). Under 1024 px the rows dissolve into one column: soil water,
+    // the farm with its season slider, water per month, cost and CO2
+    <div className="flex flex-col gap-y-8 lg:min-h-(--tab-h)">
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1.25_1_0px] max-lg:contents">
+        <div className="col-span-8 lg:min-h-72 max-lg:h-80">{series && <SoilWater series={series} />}</div>
+        <div className="col-span-4 flex flex-col gap-3">
+          <FarmSlot tab="season" className="flex-1 lg:min-h-56 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
+          {series && <SeasonControls series={series} />}
+        </div>
       </div>
-      <div className="col-span-7 min-h-0 max-lg:h-64">
-        <MonthlyBars />
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[0.75_1_0px] max-lg:contents">
+        <div className="col-span-7 lg:min-h-48 max-lg:h-64">
+          <MonthlyBars />
+        </div>
+        <div className="col-span-5 lg:min-h-48 max-lg:h-72">{series && <DieselAndCo2 series={series} />}</div>
       </div>
-      <div className="col-span-5 min-h-0 max-lg:h-72">{series && <DieselAndCo2 series={series} />}</div>
     </div>
   );
 }

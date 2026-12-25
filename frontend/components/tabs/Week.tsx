@@ -33,21 +33,27 @@ export default function Week() {
   // on a phone the plan is as tall as its units need (title, a 30 px row per unit, day names, legend)
   const planH = { "--plan-h": `${Math.max(176, 100 + 30 * snap.units.length)}px` } as React.CSSProperties;
   return (
-    // under 1024 px: one column, the farm and its days, "Tonight", the plan, the chance of stress
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto] gap-x-6 gap-y-6 max-lg:flex max-lg:h-auto max-lg:flex-col">
-      <div className="col-span-8 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="week" className="min-h-0 flex-1 max-lg:h-72 max-lg:flex-none md:max-lg:h-96" />
-        <DayScrubber />
+    // the farm's row takes the window's height left over by the plan's row, and is at least as tall as "Tonight", so a
+    // short window scrolls the tab rather than squeezing it (DESIGN.md, Layout). Under 1024 px the rows dissolve into
+    // one column: the farm and its days, "Tonight", the plan, the chance of stress
+    <div className="flex flex-col gap-y-6 lg:min-h-(--tab-h)">
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1_1_0px] max-lg:contents">
+        <div className="col-span-8 flex flex-col gap-3">
+          <FarmSlot tab="week" className="flex-1 lg:min-h-72 max-lg:h-72 max-lg:flex-none md:max-lg:h-96" />
+          <DayScrubber />
+        </div>
+        {/* "Tonight" fills the row beside the farm; the chance strip sits beside the plan, both read per unit and day */}
+        <div className="col-span-4 max-lg:order-first">
+          <Tonight />
+        </div>
       </div>
-      {/* "Tonight" fills the row beside the farm; the chance strip sits beside the plan, both read per unit and day */}
-      <div className="col-span-4 min-h-0 max-lg:order-first">
-        <Tonight />
-      </div>
-      <div className="col-span-8 h-48 max-lg:h-(--plan-h)" style={planH}>
-        <PlanTimeline />
-      </div>
-      <div className="col-span-4 flex min-h-0 flex-col justify-end">
-        <ChanceStrip />
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-none max-lg:contents">
+        <div className="col-span-8 h-48 max-lg:h-(--plan-h)" style={planH}>
+          <PlanTimeline />
+        </div>
+        <div className="col-span-4 flex flex-col justify-end">
+          <ChanceStrip />
+        </div>
       </div>
     </div>
   );
@@ -116,18 +122,19 @@ function Tonight() {
   const late = snap.units.filter((u) => (plan.served_before_stress[u.id] ?? 1) < served).sort((a, b) => startOf(a.id) - startOf(b.id) || 0);
   const diesel = energy === "diesel";
   return (
-    <section className="flex h-full min-h-0 flex-col justify-between gap-6 rounded-panel bg-surface p-6 shadow-float" aria-label={when}>
+    <section className="flex h-full flex-col justify-between gap-6 rounded-panel bg-surface p-6 shadow-float" aria-label={when}>
       {first && (
         <div>
           <div className={`text-ink ${ur ? "urdu text-stat" : "text-display"}`}>
             {t("starts_at", lang, { unit: first.unit_id, time: today ? timeLabel(first.start) : whenDay(first.start, lang) })}
           </div>
-          <div className="mt-2 flex items-end justify-between gap-4">
-            <div className="min-w-0">
+          {/* the message buttons go under the hours where the panel is too narrow for both (1024 to about 1300 px) */}
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="min-w-40 flex-1">
               <div className={`text-body text-ink ${ur ? "urdu" : ""}`}>{t("per_killa", lang, { h: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}</div>
               <div className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("depth", lang, { mm: fmt.int(first.gross_mm), killas: first.killa_labels.length > 4 ? `${first.killa_labels.slice(0, 3).join(", ")} …` : first.killa_labels.join(", ") })}</div>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2">
+            <div className="ms-auto flex shrink-0 flex-col items-end gap-2">
               <button
                 type="button"
                 data-shot="open-message"
@@ -194,7 +201,8 @@ function Tonight() {
             <span className={`text-label text-ink ${ur ? "urdu" : ""}`}>{t("canal_turn", lang)}</span>
           </label>
         </div>
-        <dl className="grid grid-cols-3 gap-4">
+        {/* three figures to a row, two where the panel is narrow (1024 to about 1200 px) */}
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-4">
           {[
             [t("pump_hours", lang), <Tween key="h" value={tot.pump_hours?.value ?? 0} format={(v) => `${fmt.int(v)} h`} />],
             diesel
@@ -224,7 +232,7 @@ function ChanceStrip() {
     return typeof p === "number" ? p : NaN;
   };
   return (
-    <section className="relative flex min-h-0 flex-col" aria-label={t("chance_title", lang)}>
+    <section className="relative flex flex-col" aria-label={t("chance_title", lang)}>
       <h3 className={`text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{t("chance_title", lang)}</h3>
       <div className="mt-3 grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] gap-1" dir="ltr">
         <span />

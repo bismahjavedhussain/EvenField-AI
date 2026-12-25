@@ -185,7 +185,7 @@ function Root() {
     return () => window.removeEventListener("keydown", on);
   }, [tab, nSeason, setDay, setSeasonDay, setCompareDay, setPlaying, ui.compareDay]);
 
-  // under 1024 px the tab scrolls: a new tab starts at its top
+  // a tab that scrolls: a new tab starts at its top
   useEffect(() => {
     main.current?.scrollTo({ top: 0 });
   }, [tab]);
@@ -221,39 +221,83 @@ function Root() {
       <MotionConfig reducedMotion="user">
         <div className="flex h-dvh flex-col overflow-hidden bg-page text-ink">
           <TopBar />
-          {/* desktop: every tab fits the screen; under 1024 px: the tab is one column that scrolls under the top bar, and the
-              farm stage, positioned inside main, scrolls with it */}
-          <main ref={main} className="relative min-h-0 flex-1 max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain">
-            <FarmSlotProvider root={main}>
-              {(rect) => (
-                <>
-                  <AnimatePresence initial={false}>
-                    <motion.section
-                      key={tab}
-                      id={`panel-${tab}`}
-                      role="tabpanel"
-                      aria-label={t(`tab_${tab}`, lang)}
-                      className="absolute inset-0 px-14 pt-4 pb-8 max-lg:bottom-auto max-lg:px-8 max-lg:pt-4 max-lg:pb-12 max-md:px-4"
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={T.tab}
-                    >
-                      <div className="mx-auto h-full w-full max-w-[1720px] max-lg:h-auto">
-                        <View />
-                      </div>
-                    </motion.section>
-                  </AnimatePresence>
-                  <FarmStage key={farm.id} rect={rect} snap={snap} series={series} spatches={spatches} units={units} killas={killas} onArrived={onArrived} />
-                </>
-              )}
-            </FarmSlotProvider>
-          </main>
+          {/* each tab fills the window under the top bar (desktop: rows at least --tab-h tall in all; under 1024 px: one
+              column), and scrolls under the top bar when its content needs more room than the window has: a laptop's
+              browser, a phone. The farm stage, positioned inside main, scrolls with it; a fade at an edge the tab runs
+              on past is the cue that there is more (DESIGN.md, Layout) */}
+          <div className="relative min-h-0 flex-1">
+            <main ref={main} className="tab-scroller absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain">
+              <FarmSlotProvider root={main}>
+                {(rect) => (
+                  <>
+                    <AnimatePresence initial={false}>
+                      <motion.section
+                        key={tab}
+                        id={`panel-${tab}`}
+                        role="tabpanel"
+                        aria-label={t(`tab_${tab}`, lang)}
+                        className="absolute inset-x-0 top-0 px-14 pt-4 pb-8 max-lg:px-8 max-lg:pt-4 max-lg:pb-12 max-md:px-4"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={T.tab}
+                      >
+                        <div className="mx-auto w-full max-w-[1720px]">
+                          <View />
+                        </div>
+                      </motion.section>
+                    </AnimatePresence>
+                    <FarmStage key={farm.id} rect={rect} snap={snap} series={series} spatches={spatches} units={units} killas={killas} onArrived={onArrived} />
+                  </>
+                )}
+              </FarmSlotProvider>
+            </main>
+            <ScrollEdges target={main} />
+          </div>
         </div>
         <Sheets />
       </MotionConfig>
     </DataProvider>
     </CatalogueProvider>
+  );
+}
+
+/** The fades at the edges of a tab that scrolls: the bottom one while the tab runs on below the window, the top one
+ *  once it has scrolled, so a cut through the content reads as a page that continues (styles: .scroll-edge). */
+function ScrollEdges({ target }: { target: React.RefObject<HTMLElement | null> }) {
+  const [edges, setEdges] = useState({ above: false, below: false });
+  useEffect(() => {
+    const el = target.current;
+    if (!el) return;
+    const update = () => {
+      const above = el.scrollTop > 1;
+      const below = el.scrollHeight - el.clientHeight - el.scrollTop > 1;
+      setEdges((e) => (e.above === above && e.below === below ? e : { above, below }));
+    };
+    // the tab panels are positioned inside main: their height changes (a tab's charts arriving, a new tab) change what
+    // main scrolls without resizing it
+    const ro = new ResizeObserver(update);
+    const watch = () => {
+      ro.disconnect();
+      ro.observe(el);
+      for (const child of el.children) ro.observe(child);
+      update();
+    };
+    const mo = new MutationObserver(watch);
+    mo.observe(el, { childList: true });
+    watch();
+    el.addEventListener("scroll", update, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", update);
+      mo.disconnect();
+      ro.disconnect();
+    };
+  }, [target]);
+  return (
+    <>
+      <div aria-hidden className="scroll-edge scroll-edge-top" data-on={edges.above || undefined} />
+      <div aria-hidden className="scroll-edge scroll-edge-bottom" data-on={edges.below || undefined} />
+    </>
   );
 }
 

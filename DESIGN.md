@@ -94,7 +94,8 @@ On short screens (under 820 px tall, such as 1366 × 768) the large roles step d
 ## Layout
 
 - **Grid:** 56 px side margins, 12 columns, 24 px gutters, an 8 px rhythm (4 px for small insets).
-- **Height:** a 64 px top bar; every tab composes into the rest without scrolling at 1440 × 900 and 1366 × 768.
+- **Height:** a 64 px top bar; each tab fills the window under it. Its rows share the height in set proportions, and each row is at least as tall as its content: the farm and the charts have minimum heights, and text is never squeezed. Every tab composes without scrolling at 1920 × 1080 and 1440 × 900, and Compare fits a 1080p laptop's browser window (1920 × 870). In a shorter window (1366 × 768, a laptop at 125 % scaling) a tab that needs more room scrolls under the top bar rather than drawing one element over another.
+- **Scrolling:** a tab that runs on past the window's bottom edge fades into the page there, and at its top edge once scrolled, so the cut reads as a page that continues: the next section's heading and first lines show above the fold, and no label says "scroll". The fades show only while there is more beyond the edge. When the tab scrolls, the wheel over the 3D farm scrolls the tab; ctrl and the wheel, or a pinch, zoom the farm; on touch, a vertical swipe scrolls and a sideways drag pans. A new tab starts at its top.
 - **Smaller screens:** each change applies only below its width, so 1366 px and wider is untouched.
   - **Under 1024 px** (a tablet upright, a phone): each tab becomes one column that scrolls under the top bar, in the desktop's reading order, with the farm and the charts at fixed heights (`max-lg:` classes). The top bar takes two rows: the tabs go below and share the width, scrolling sideways only when they do not fit. Side margins are 32 px.
   - **Under 768 px** (a phone): side margins are 16 px. The large type roles step down (numeral 30, display 28, stat 24), so the four figures sit two to a row. The top bar shows the date without "Week from" and the wordmark's glyph without its name, and leaves the freshness label to the Accuracy tab. A chart narrower than 480 px puts its row labels above the bars and keeps only the end labels' width at the right (`max-md:` classes).
@@ -175,6 +176,6 @@ In `frontend/`:
 1. `npm run lint`: design rules, and token parity between the CSS and the JavaScript mirrors.
 2. `npm run typecheck`.
 3. `npm run build`.
-4. `npm run shots`: every tab at 1440 × 900, 1920 × 1080 and 1366 × 768, in English and Urdu, light and dark, plus eight interaction states (the farm panel and the theme switch among them) and, with `--farms`, demonstration farms on every tab. Look at the captures: the script also fails on a blank 3D canvas or a console error.
+4. `npm run shots`: every tab at 1440 × 900, 1920 × 1080 and 1366 × 768, in English and Urdu, light and dark; in three laptop browser windows (1920 × 870, 1536 × 730, 1366 × 650), at the first screen and scrolled to the end; plus eight interaction states (the farm panel and the theme switch among them) and, with `--farms`, demonstration farms on every tab. Look at the captures: the script also fails on a blank 3D canvas or a console error, and its log says which tabs scroll, and by how much.
 
 Then, from the repository root, `python scripts/run_gate.py --frontend`. It runs the snapshot consistency test, which checks every displayed number against the results registry.

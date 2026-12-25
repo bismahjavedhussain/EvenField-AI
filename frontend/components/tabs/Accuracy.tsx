@@ -22,17 +22,23 @@ const TARGETS = ["ssm", "ndmi", "dr"] as const;
 export default function Accuracy() {
   const { snap } = useData();
   return (
-    // under 1024 px: one column, calibration, skill, value across assumptions (or this farm's inputs), data freshness
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
-      <div className="col-span-7 min-h-0 max-lg:h-60">
-        <Calibration />
+    // two rows sharing the window's height equally, each at least as tall as its content, so a short window scrolls the
+    // tab rather than squeezing it (DESIGN.md, Layout). Under 1024 px the rows dissolve into one column: calibration,
+    // skill, value across assumptions (or this farm's inputs), data freshness
+    <div className="flex flex-col gap-y-8 lg:min-h-(--tab-h)">
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1_1_0px] max-lg:contents">
+        <div className="col-span-7 lg:min-h-56 max-lg:h-60">
+          <Calibration />
+        </div>
+        <div className="col-span-5 lg:min-h-56 max-lg:h-80">
+          <Skill />
+        </div>
       </div>
-      <div className="col-span-5 min-h-0 max-lg:h-80">
-        <Skill />
-      </div>
-      <div className={`col-span-7 min-h-0 ${snap.sensitivity.length ? "max-lg:h-[34rem]" : ""}`}>{snap.sensitivity.length ? <ValueAcross /> : <FarmInputs />}</div>
-      <div className="col-span-5 min-h-0">
-        <Freshness />
+      <div className="grid grid-cols-12 gap-x-6 lg:flex-[1_1_0px] max-lg:contents">
+        <div className={`col-span-7 ${snap.sensitivity.length ? "lg:min-h-60 max-lg:h-[34rem]" : ""}`}>{snap.sensitivity.length ? <ValueAcross /> : <FarmInputs />}</div>
+        <div className="col-span-5">
+          <Freshness />
+        </div>
       </div>
     </div>
   );
@@ -344,7 +350,7 @@ function FarmInputs() {
       : []),
   ];
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label={t("f_title", lang)}>
+    <section className="flex h-full flex-col" aria-label={t("f_title", lang)}>
       <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("f_title", lang)}</h3>
       <p className={`mt-2 text-label text-muted ${ur ? "urdu" : ""}`}>{t(ph && !ph.reliable ? (wheat ? "f_lead_fallback" : "f_lead_fallback_crop") : wheat ? "f_lead" : "f_lead_kharif", lang, cw)}</p>
       <dl className="mt-3 flex flex-col">
