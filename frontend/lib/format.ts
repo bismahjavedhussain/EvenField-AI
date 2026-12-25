@@ -1,41 +1,67 @@
 import type { Lang } from "./types";
 
-const WEEKDAY_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const WEEKDAY_UR = ["اتوار", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ"];
 const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_UR = ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"];
 
+const utc = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+
+/** "Tue 10" (week cells). */
 export function dayLabel(iso: string, lang: Lang = "en"): string {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  const wd = (lang === "ur" ? WEEKDAY_UR : WEEKDAY_EN)[d.getUTCDay()];
-  return `${wd} ${d.getUTCDate()}`;
+  const d = utc(iso);
+  return lang === "ur" ? `${WEEKDAY_UR[d.getUTCDay()]} ${d.getUTCDate()}` : `${WEEKDAY_EN[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()}`;
 }
 
+/** "Tue" or the Urdu weekday. */
+export function weekdayShort(iso: string, lang: Lang = "en"): string {
+  const d = utc(iso);
+  return lang === "ur" ? WEEKDAY_UR[d.getUTCDay()] : WEEKDAY_EN[d.getUTCDay()].slice(0, 3);
+}
+
+/** "Tuesday". */
+export function weekdayLong(iso: string, lang: Lang = "en"): string {
+  const d = utc(iso);
+  return (lang === "ur" ? WEEKDAY_UR : WEEKDAY_EN)[d.getUTCDay()];
+}
+
+/** "10 Mar". */
 export function dateLabel(iso: string, lang: Lang = "en"): string {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  const d = utc(iso);
   return `${d.getUTCDate()} ${(lang === "ur" ? MONTH_UR : MONTH_EN)[d.getUTCMonth()]}`;
 }
 
-/** "Tue 10, 06:00" from an ISO local time with offset ("2026-03-10T06:00+05:00"). */
-export function whenLabel(iso: string, lang: Lang = "en"): string {
-  return `${dayLabel(iso, lang)}${lang === "ur" ? "،" : ","} ${iso.slice(11, 16)}`;
+/** "Mar" for "2026-03". */
+export function monthLabel(ym: string, lang: Lang = "en"): string {
+  return (lang === "ur" ? MONTH_UR : MONTH_EN)[Number(ym.slice(5, 7)) - 1];
 }
 
-/** Hours since the issue time for an ISO local time (both in the same +05:00 offset). */
-export function hoursSince(iso: string, issued: string): number {
-  return (Date.parse(iso) - Date.parse(issued)) / 3_600_000;
+/** "06:00" from a local ISO time with offset ("2026-03-10T06:00+05:00"). */
+export const timeLabel = (iso: string) => iso.slice(11, 16);
+
+/** "Friday 09:00". */
+export const whenLong = (iso: string, lang: Lang = "en") => `${weekdayLong(iso, lang)} ${timeLabel(iso)}`;
+
+/** Hours between two local ISO times. */
+export function hoursSince(iso: string, from: string): number {
+  return (Date.parse(iso) - Date.parse(from)) / 3_600_000;
 }
 
-const minus = (s: string) => s.replace(/^-/, "−"); // a true minus sign for negative values
+const minus = (s: string) => s.replace(/^-/, "−"); // a true minus sign
+const n = (x: number, d = 0) => minus(x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
 export const fmt = {
-  int: (x: number) => minus(Math.round(x).toLocaleString("en-US")),
-  one: (x: number) => minus(x.toLocaleString("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 })),
-  two: (x: number) => minus(x.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })),
-  pct: (x: number) => `${minus(String(Math.round(100 * x)))} %`,
-  pkr: (x: number) => `${x < 0 ? "−" : ""}Rs ${Math.abs(Math.round(x)).toLocaleString("en-US")}`,
-  signed: (x: number, digits = 0) =>
-    `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits })}`,
-  /** a frequency over the joint samples: below 1 % or above 99 % it is shown as a bound, not a false certainty */
+  int: (x: number) => n(Math.round(x)),
+  one: (x: number) => n(x, 1),
+  two: (x: number) => n(x, 2),
+  num: (x: number, d = 0) => n(x, d),
+  pct: (share: number, d = 0) => `${n(100 * share, d)} %`,
+  pctOf: (pct: number, d = 0) => `${n(pct, d)} %`,
+  pkr: (x: number) => `Rs ${n(Math.round(x))}`,
+  m3: (x: number) => `${n(Math.round(x))} m³`,
+  kg: (x: number) => `${n(Math.round(x))} kg`,
+  /** a frequency over the joint samples: beyond 1 % and 99 % it is a bound, not a certainty */
   prob: (x: number) => (x < 0.01 ? "< 1 %" : x > 0.99 ? "> 99 %" : `${Math.round(100 * x)} %`),
+  /** axis ticks: 60k */
+  tick: (x: number) => (Math.abs(x) >= 10000 ? `${n(x / 1000)}k` : n(x)),
 };

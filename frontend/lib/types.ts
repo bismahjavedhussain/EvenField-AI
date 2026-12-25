@@ -317,6 +317,7 @@ export interface SnapshotV2 {
   };
   scenarios: ScenarioV2[];
   sensitivity: SensitivityV2[];
+  derived: Derived;
   model: {
     name: string;
     parameters: KeyedValue;
@@ -338,6 +339,22 @@ export interface SnapshotV2 {
   ssml: Bilingual;
   cards: Bilingual;
   assumptions_file: string;
+}
+
+/** Figures derived from existing results for the interface (registry keys derived.*, scripts/export_snapshot_v2.py).
+ * Margins are positive when EvenField does better. */
+export interface Derived {
+  yield_secured: Record<string, KeyedValue>;
+  vs: Record<"B2" | "F" | "B3", Record<string, KeyedValue>>;
+  value_per_acre: { range: { min: KeyedValue; max: KeyedValue; runs: KeyedValue } };
+  season: {
+    monthly: {
+      months: KeyedValue<string[]>;
+      water_m3: Record<"B2" | "B5", KeyedValue<number[]>>;
+      saving_m3: KeyedValue<number[]>;
+    };
+  };
+  week: { units: KeyedValue; units_on_time: Record<string, Record<"B5" | "B2", KeyedValue>> };
 }
 
 export interface SeasonSeries {

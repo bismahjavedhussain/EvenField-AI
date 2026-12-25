@@ -1,0 +1,186 @@
+"use client";
+
+// Overview: what has EvenField done for this farm? One sentence from the confirmed wins beside the farm in today's
+// state; the season's key figures as a typographic row; water used through the season with the gap labelled as the
+// saving; value per acre and the range it holds; the next irrigation. Claims follow docs/ui/DECISIONS.md (R09).
+import { scaleLinear } from "d3-scale";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { area, line } from "d3-shape";
+import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, spread, ticks3, useBox } from "../charts/kit";
+import { FarmSlot } from "../farm/FarmStage";
+import { Stat } from "../ui/Bits";
+import { Term } from "../ui/Overlay";
+import { CSSV } from "@/lib/colors";
+import { dateLabel, fmt, monthLabel, whenLong } from "@/lib/format";
+import { localName, t, tpl } from "@/lib/i18n";
+import { assumption, useData } from "@/lib/data-context";
+import { useUi } from "@/lib/store";
+import type { Lang, SeasonSeries, SnapshotV2 } from "@/lib/types";
+
+/** A template whose {placeholders} become React nodes. */
+function fill(template: string, parts: Record<string, ReactNode>): ReactNode[] {
+  return template.split(/(\{\w+\})/g).map((s, i) => {
+    const m = s.match(/^\{(\w+)\}$/);
+    return <Fragment key={i}>{m ? parts[m[1]] : s}</Fragment>;
+  });
+}
+
+export default function Overview() {
+  const { snap, series, assumptions } = useData();
+  const { lang, variant, setTab } = useUi();
+  const ur = lang === "ur";
+  const d = snap.derived;
+  const b2 = d.vs.B2;
+  const plan = snap.plans[variant] ?? snap.plans.diesel;
+  const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
+  const ym = assumption(assumptions, "expected_yield_maunds_per_acre");
+  return (
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 [@media(max-height:820px)]:gap-y-6">
+      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2">
+        <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
+          {fill(tpl("hero", lang), {
+            season: localName(snap.farm.season, lang),
+            pct: <span dir="ltr">{fmt.pctOf(b2.water_saved_pct.value)}</span>,
+            flooding: (
+              <Term label={t("more_about", lang, { term: t("flooding", lang) })} about={t("flooding_about", lang)}>
+                {t("flooding", lang)}
+              </Term>
+            ),
+            yield: (
+              <Term label={t("more_about", lang, { term: t("yield_secured", lang) })} about={t("yield_about", lang, { ym: ym != null ? fmt.one(ym) : "…" })}>
+                <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>
+              </Term>
+            ),
+          })}
+        </p>
+        {first && (
+          <button type="button" onClick={() => setTab("week")} className="group flex flex-col items-start gap-1 text-start">
+            <span className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("next_irrigation", lang)}</span>
+            <span className={`text-title text-ink underline-offset-4 group-hover:underline ${ur ? "urdu" : ""}`}>
+              {t("next_line", lang, { unit: first.unit_id, when: whenLong(first.start, lang), hours: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}
+            </span>
+          </button>
+        )}
+      </div>
+      <FarmSlot tab="overview" className="col-span-6 min-h-0" />
+
+      <div className="col-span-12 grid grid-cols-4 gap-6 border-t border-hairline pt-6">
+        <Stat size="numeral" number={fmt.int(b2.water_saved_m3.value)} unit="m³" label={t("water_saved", lang)} note={t("vs_water", lang)} urdu={ur} />
+        <Stat size="numeral" number={fmt.pkr(b2.energy_saved_pkr.value)} label={t("diesel_saved", lang)} note={t("vs_diesel", lang, { litres: fmt.int(b2.diesel_saved_l.value) })} urdu={ur} />
+        <Stat size="numeral" number={fmt.int(b2.co2_avoided_kg.value)} unit="kg" label={t("co2_avoided", lang)} note={t("vs_co2", lang)} urdu={ur} />
+        <Stat size="numeral" number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("vs_yield", lang, { v: fmt.pct(d.yield_secured.F.value, 1) })} urdu={ur} />
+      </div>
+
+      <div className="col-span-8 min-h-0">{series && <CumulativeWater series={series} saved={b2.water_saved_m3.value} lang={lang} />}</div>
+      <ValuePerAcre snap={snap} lang={lang} />
+    </div>
+  );
+}
+
+function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved: number; lang: Lang }) {
+  const [box, { w, h }] = useBox<HTMLDivElement>();
+  const svg = useRef<SVGSVGElement | null>(null);
+  const [hi, setHi] = useState<number | null>(null);
+  const a = series.policies.B2;
+  const b = series.policies.B5;
+  const n = b.date.length;
+  const m = { l: 4, r: 150, t: 24, b: 26 };
+  const x = scaleLinear().domain([0, n - 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
+  const top = Math.max(...a.cum_water_m3, ...b.cum_water_m3);
+  const y = scaleLinear().domain([0, top]).nice(2).range([Math.max(m.t + 10, h - m.b), m.t]);
+  const path = (v: number[]) => line<number>().x((_, i) => x(i)).y((d) => y(d))(v) ?? "";
+  // the saving, shaded between the two lines
+  const gap =
+    area<number>()
+      .x((_, i) => x(i))
+      .y0((_, i) => y(a.cum_water_m3[i]))
+      .y1((_, i) => y(b.cum_water_m3[i]))(b.cum_water_m3) ?? "";
+  const ya = y(a.cum_water_m3[n - 1]);
+  const yb = y(b.cum_water_m3[n - 1]);
+  // two-line end labels (name, then amount), kept apart
+  const ends = spread([ya - 8, yb - 8], 38, m.t - 6, h - m.b - 30);
+  const months = b.date.flatMap((d, i) => (i === 0 || d.slice(5, 7) !== b.date[i - 1].slice(5, 7) ? [{ i, m: d.slice(0, 7) }] : []));
+  const ex = x(n - 1);
+  const title = t("water_through", lang);
+  return (
+    <ChartFrame
+      title={title}
+      className="h-full"
+      menu={
+        <ChartMenu
+          title={title}
+          name="water-through-the-season"
+          svg={svg}
+          table={{ columns: ["date", `${t("flooding_title", lang)} (m³)`, "EvenField (m³)"], rows: b.date.map((d, i) => [d, a.cum_water_m3[i], b.cum_water_m3[i]]) }}
+        />
+      }
+    >
+      <div ref={box} className="absolute inset-0">
+        {w > 0 && (
+          <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
+            <GridY ticks={ticks3(y)} y={y} x0={m.l} x1={ex} format={(v) => fmt.tick(v)} />
+            {months.map(({ i, m: ym }) => (
+              <text key={ym} x={x(i)} y={h - 6} className="fill-muted text-caption">
+                {monthLabel(ym, lang)}
+              </text>
+            ))}
+            <path d={gap} fill={CSSV.water} fillOpacity={0.1} />
+            <MorphPath d={path(a.cum_water_m3)} stroke={CSSV.neutral} strokeWidth={2} />
+            <MorphPath d={path(b.cum_water_m3)} stroke={CSSV.water} strokeWidth={2.5} />
+            {/* the saving: the gap at the season's end, bracketed and labelled */}
+            <line x1={ex + 8} x2={ex + 8} y1={ya} y2={yb} stroke={CSSV.water} strokeWidth={1.5} />
+            <line x1={ex + 4} x2={ex + 12} y1={ya} y2={ya} stroke={CSSV.water} strokeWidth={1.5} />
+            <line x1={ex + 4} x2={ex + 12} y1={yb} y2={yb} stroke={CSSV.water} strokeWidth={1.5} />
+            <Label x={ex - 10} y={(ya + yb) / 2 + 5} anchor="end" tone="ink" weight={600} size="label">
+              {t("saved_amount", lang, { v: fmt.m3(saved) })}
+            </Label>
+            <Label x={ex + 20} y={ends[0] + 4}>{t("flooding_title", lang)}</Label>
+            <Label x={ex + 20} y={ends[0] + 21} tone="ink" size="label">
+              {fmt.m3(a.cum_water_m3[n - 1])}
+            </Label>
+            <Label x={ex + 20} y={ends[1] + 4} tone="ink" weight={600}>
+              EvenField
+            </Label>
+            <Label x={ex + 20} y={ends[1] + 21} tone="ink" weight={600} size="label">
+              {fmt.m3(b.cum_water_m3[n - 1])}
+            </Label>
+            <Hover x0={m.l} x1={ex} y0={m.t} y1={h - m.b} n={n} xOf={x} active={hi} onIndex={setHi} />
+            {hi != null && (
+              <>
+                <circle cx={x(hi)} cy={y(a.cum_water_m3[hi])} r={3.5} fill={CSSV.neutral} stroke={CSSV.page} strokeWidth={2} />
+                <circle cx={x(hi)} cy={y(b.cum_water_m3[hi])} r={3.5} fill={CSSV.water} stroke={CSSV.page} strokeWidth={2} />
+              </>
+            )}
+          </svg>
+        )}
+        <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
+          {hi != null && (
+            <>
+              <div className="mb-1 font-semibold text-ink">{dateLabel(b.date[hi], lang)}</div>
+              <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={fmt.m3(a.cum_water_m3[hi])} />
+              <TipRow color={CSSV.water} label="EvenField" value={fmt.m3(b.cum_water_m3[hi])} />
+            </>
+          )}
+        </Tip>
+      </div>
+    </ChartFrame>
+  );
+}
+
+function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
+  const d = snap.derived;
+  const v = d.vs.B2.value_pkr_per_acre.value;
+  const lo = d.value_per_acre.range.min.value;
+  const hi = d.value_per_acre.range.max.value;
+  const ur = lang === "ur";
+  return (
+    <div className="col-span-4 flex min-h-0 flex-col justify-center">
+      <Stat size="numeral" number={fmt.pkr(v)} label={t("value_per_acre", lang)} note={t("value_ahead", lang)} urdu={ur} />
+      <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>
+        <Term label={t("more_about", lang, { term: t("value_per_acre", lang) })} about={t("value_range_about", lang)}>
+          {t("value_range", lang, { n: d.value_per_acre.range.runs.value, min: fmt.pkr(lo), max: fmt.pkr(hi) })}
+        </Term>
+      </div>
+    </div>
+  );
+}

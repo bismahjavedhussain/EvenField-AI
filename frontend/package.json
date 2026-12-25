@@ -2,12 +2,15 @@
   "name": "evenfield-command-center",
   "version": "0.1.0",
   "private": true,
-  "description": "EvenField AI Spatial Intelligence Command Center: 3D sub-field stress, 7-day scenario scrubber, telemetry HUD and WhatsApp preview.",
+  "description": "EvenField AI command centre: the 3D farm with sub-field stress, the hour-by-hour irrigation plan, the season replay against usual practice, and the farmer's WhatsApp advice.",
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "node scripts/copy-assets.mjs && next dev --port 3000",
+    "prebuild": "node scripts/copy-assets.mjs",
     "build": "next build",
     "start": "npx serve out -l 3000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/check-design.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@deck.gl/core": "9.4.2",
@@ -15,13 +18,16 @@
     "@deck.gl/react": "9.4.2",
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",
+    "lucide-react": "1.88.0",
     "maplibre-gl": "6.20.0",
+    "motion": "15.0.1",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-map-gl": "8.1.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/d3-scale": "4.0.9",
     "@types/d3-shape": "3.2.0",

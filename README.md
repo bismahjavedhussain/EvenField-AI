@@ -296,7 +296,12 @@ The technical whitepaper ([docs/TECHNICAL_PAPER.md](docs/TECHNICAL_PAPER.md)) co
 <!-- v2:start -->
 ## v2: hour-by-hour plans in killas, scored over a whole season
 
-![v2 command centre](docs/assets/v2_default.png)
+![The EvenField command centre: Overview](docs/assets/ui_overview.png)
+
+<p align="center"><img src="docs/assets/ui_week.png" width="49%" alt="This week: the farm, tonight's action and the plan by unit"> <img src="docs/assets/ui_compare.png" width="49%" alt="Compare: water against wheat at risk, and the farm under both plans"></p>
+<p align="center"><img src="docs/assets/ui_season.png" width="49%" alt="Season: soil water against the stress line, playing on the farm"> <img src="docs/assets/ui_urdu.png" width="49%" alt="This week in Urdu"></p>
+
+The command centre has five tabs, each answering one question: what EvenField did for this farm (Overview), what to do and when (This week), how the season went (Season), why this is the better plan (Compare), and whether the numbers can be trusted (Accuracy). It works in English and Urdu, in light and dark themes. The design rules are in [DESIGN.md](DESIGN.md), and the redesign record is in [docs/ui/](docs/ui/REDESIGN_REPORT.md).
 
 v2 turns the forecast into a plan a farmer can follow and measures what it is worth. The full write-up is [docs/TECHNICAL_PAPER_V2.md](docs/TECHNICAL_PAPER_V2.md), and the build record is in [docs/v2/](docs/v2/PROGRESS.md).
 
@@ -324,7 +329,7 @@ python scripts/export_snapshot_v2.py    # snapshot v2 and companion files for th
 python scripts/render_docs.py           # paper, this section and the model-card addendum from the registry
 python scripts/verify_v2.py             # end-to-end checks
 cd frontend && npm install && npm run build && python -m http.server 3000 -d out
-# views: /?compare=1&season=1&day=90  /?season=1&day=91  /?lang=ur  /#analytics
+# views: /?tab=week  /?tab=season  /?tab=compare&cday=90  /?tab=accuracy  /?lang=ur
 ```
 
 The API serves the same document at `GET /v1/fields/{id}/snapshot?schema=2`; schema 1 is still the default.

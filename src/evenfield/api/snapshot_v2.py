@@ -183,6 +183,18 @@ class Keys:
         return self(key) if self.has(key) else None
 
 
+def derived_section(k: Keys) -> dict[str, Any]:
+    """Every ``derived.*`` registry entry (recorded by scripts/export_snapshot_v2.py), nested by its dotted path."""
+    out: dict[str, Any] = {}
+    for key in sorted(x for x in k.latest if x.startswith("derived.")):
+        node = out
+        *path, leaf = key.split(".")[1:]
+        for part in path:
+            node = node.setdefault(part, {})
+        node[leaf] = k(key)
+    return out
+
+
 def _day_label(iso: str, lang: str) -> str:
     d = pd.Timestamp(iso)
     return f"{WEEKDAY_UR[d.weekday()]} {d.day}" if lang == "ur" else f"{WEEKDAY_EN[d.weekday()][:3]} {d.day}"
@@ -547,6 +559,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
         "season": season,
         "scenarios": scenarios,
         "sensitivity": sensitivity,
+        "derived": derived_section(k),
         "model": model,
         "sar": v1.get("sar", {}),
         "advisory": advisory,

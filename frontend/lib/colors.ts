@@ -1,82 +1,86 @@
-// EvenField dark tokens (shared with the Python figures and the WhatsApp cards).
-export const TOKENS = {
-  page: "#0b0b0b",
-  surface: "#191919",
-  card: "#141414",
-  ink: "#efefef",
-  ink2: "#a3a3a3",
-  grid: "#303030",
-  axis: "#474747",
-  accent: "#338ced",
+// Literal colours for the places that cannot read CSS variables (deck.gl's WebGL layers, the chart PNG export).
+// They mirror app/globals.css; `npm run lint` checks that the two agree. Interface code uses the Tailwind classes
+// or the CSS variables in CSSV, never these hex values directly.
+export const THEMES = {
+  light: {
+    page: "#f5f4f1",
+    surface: "#ffffff",
+    fill: "#ededea",
+    hairline: "#e0e0dd",
+    ink: "#1a1916",
+    muted: "#666560",
+    water: "#146ec3",
+    neutral: "#a4a39e",
+    gold: "#aa7e1a",
+    canal: "#2f9380",
+    irrigating: "#2193e0",
+  },
+  dark: {
+    page: "#141411",
+    surface: "#1f1e1b",
+    fill: "#2a2926",
+    hairline: "#373734",
+    ink: "#f1f0ed",
+    muted: "#a7a6a2",
+    water: "#50a0ee",
+    neutral: "#76746f",
+    gold: "#d7ae52",
+    canal: "#5cb4a1",
+    irrigating: "#46a6ef",
+  },
 } as const;
 
-// v2 semantic accents, one per quantity and used everywhere: water, savings, cost.
-// Checked with the dataviz validator on the card surface: CVD separation >= 16, normal vision >= 22,
-// contrast >= 3:1; each always appears with a text label.
-export const WATER = "#4aa3ff";
-export const SAVINGS = "#5cc98b";
-export const COST = "#c58cf2";
-export const CANAL = "#7ad7c7";
+export type ThemeName = keyof typeof THEMES;
+export type Token = keyof (typeof THEMES)["light"];
 
-// Stress ramp: depletion / RAW. One warm hue family with strictly increasing lightness and chroma, so more stress
-// reads hotter and more saturated, and the ramp stays legible to colour-blind readers (adjacent steps ΔE >= 9.8
-// under protan/deutan/tritan simulation). Below 0.5 comfortable, 1.0 = the stress line, above 1.25 severe.
-const RAMP: [number, [number, number, number]][] = [
-  [0.0, [44, 37, 32]],
-  [0.5, [90, 58, 40]],
-  [0.8, [154, 79, 34]],
-  [1.0, [214, 106, 28]],
-  [1.25, [245, 144, 42]],
-  [1.6, [255, 194, 63]],
+/** CSS-variable references for SVG (presentation attributes resolve var()). */
+export const CSSV = Object.fromEntries(Object.keys(THEMES.light).map((k) => [k, `var(--${k})`])) as Record<Token, string>;
+
+// The blocks' stress ramp: soil water used relative to the stress line, from crop green through wheat gold to pale
+// straw. OKLCH lightness rises in even steps (0.43, 0.53, 0.63, 0.72, 0.80, 0.88), so it reads without colour vision.
+export const RAMP: [number, string][] = [
+  [0.0, "#345b35"],
+  [0.5, "#58773e"],
+  [0.8, "#8b8f3e"],
+  [1.0, "#c1a23a"],
+  [1.25, "#ddb966"],
+  [1.6, "#ebd69f"],
 ];
+const RAMP_RGB = RAMP.map(([x, h]) => [x, hexToRgb(h)] as const);
 
-export function stressColor(ratio: number, alpha = 235): [number, number, number, number] {
+/** The irrigating blue used on the blocks while water reaches them (theme-independent: the map is the same). */
+export const IRRIGATING = "#2193e0";
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+export function rampColor(ratio: number): [number, number, number] {
   const r = Number.isFinite(ratio) ? Math.max(0, Math.min(ratio, 1.6)) : 0;
-  for (let i = 1; i < RAMP.length; i++) {
-    const [x1, c1] = RAMP[i];
-    const [x0, c0] = RAMP[i - 1];
+  for (let i = 1; i < RAMP_RGB.length; i++) {
+    const [x1, c1] = RAMP_RGB[i];
+    const [x0, c0] = RAMP_RGB[i - 1];
     if (r <= x1) {
       const f = (r - x0) / (x1 - x0);
-      return [0, 1, 2].map((k) => Math.round(c0[k] + f * (c1[k] - c0[k]))).concat(alpha) as [number, number, number, number];
+      return [0, 1, 2].map((k) => Math.round(c0[k] + f * (c1[k] - c0[k]))) as [number, number, number];
     }
   }
-  return [...RAMP[RAMP.length - 1][1], alpha] as [number, number, number, number];
+  return RAMP_RGB[RAMP_RGB.length - 1][1] as [number, number, number];
 }
 
-// Irrigation glow: water-blue blended over the stress colour while a unit is being watered.
-export function glow(base: [number, number, number, number], amount: number): [number, number, number, number] {
-  const w = [74, 163, 255];
-  const a = Math.max(0, Math.min(amount, 1)) * 0.85;
-  return [0, 1, 2].map((k) => Math.round(base[k] * (1 - a) + w[k] * a)).concat(base[3]) as [number, number, number, number];
+export function mixRgb(a: readonly number[], b: readonly number[], t: number): [number, number, number] {
+  const k = Math.max(0, Math.min(1, t));
+  return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k)) as [number, number, number];
 }
 
-export function rgb([r, g, b]: number[]): string {
-  return `rgb(${r}, ${g}, ${b})`;
-}
+export const rgbCss = ([r, g, b]: readonly number[]) => `rgb(${r} ${g} ${b})`;
 
-export function hexToRgb(hex: string, alpha = 255): [number, number, number, number] {
-  const h = hex.replace("#", "");
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), alpha];
-}
-
-export const STRESS_CLASSES = [
-  { max: 0.5, stop: 0.25, en: "comfortable", ur: "مناسب نمی" },
-  { max: 0.8, stop: 0.65, en: "drying", ur: "خشک ہو رہا ہے" },
-  { max: 1.0, stop: 0.9, en: "irrigate soon", ur: "جلد پانی دیں" },
-  { max: 1.25, stop: 1.12, en: "stressed", ur: "پانی کی کمی" },
-  { max: Infinity, stop: 1.45, en: "severe stress", ur: "شدید کمی" },
+/** The legend's bands, by soil water used ÷ stress line. */
+export const STRESS_BANDS = [
+  { key: "comfortable", stop: 0.25 },
+  { key: "drying", stop: 0.65 },
+  { key: "soon", stop: 0.9 },
+  { key: "stressed", stop: 1.12 },
+  { key: "severe", stop: 1.45 },
 ] as const;
-
-// Unit identity colours: the validated categorical order of the Phase 1-4 figures (fixed order, never cycled).
-export const UNIT_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05"];
-export const ZONE_COLORS = UNIT_COLORS;
-export const POLICY_COLORS: Record<string, string> = {
-  B0: "#6b6b6b",
-  B1: "#8f8f8f",
-  B2: "#b3b3b3",
-  F: "#d9a45b",
-  B3: "#9887ef",
-  B4: "#7fb6e0",
-  B5: SAVINGS,
-  oracle: "#efefef",
-};

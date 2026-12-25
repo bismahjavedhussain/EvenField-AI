@@ -1,173 +1,273 @@
-// Interface strings for v2, English and Urdu (Latin digits, as in v1). Components call t(key, lang).
+// Every visible string, in English and Urdu (Latin digits, as elsewhere in EvenField). Templates take {name}
+// parameters: t("next_line", lang, { unit: "U1" }). Comparisons use the names fixed in docs/ui/DECISIONS.md (R10).
 import type { Lang } from "./types";
 
 const S = {
-  brand_sub: { en: "spatial intelligence command centre", ur: "مکانی ذہانت کا مرکز" },
-  issued: { en: "issued", ur: "جاری" },
-  pilot_snapshot: { en: "pilot snapshot", ur: "پائلٹ ڈیٹا" },
-  live_api: { en: "live API", ur: "براہ راست" },
-  acres: { en: "ac", ur: "ایکڑ" },
-  // KPI strip
-  kpi_title: { en: "Rabi 2025-26 season replay: EvenField against usual practice", ur: "ربیع 2025-26 کا موسم: ایون فیلڈ بمقابلہ عام طریقہ" },
-  kpi_vs: { en: "vs usual practice, same well and weather", ur: "عام طریقے کے مقابلے میں، وہی ٹیوب ویل اور موسم" },
-  kpi_how: { en: "How it is computed", ur: "یہ کیسے نکالا گیا" },
-  per_acre: { en: "per acre", ur: "فی ایکڑ" },
-  // map
-  legend_title: { en: "root-zone depletion ÷ stress line (RAW)", ur: "جڑوں کی نمی کی کمی ÷ دباؤ کی حد (RAW)" },
-  legend_irrigating: { en: "being irrigated", ur: "پانی لگ رہا ہے" },
-  current_state: { en: "current state", ur: "آج کی حالت" },
-  forecast: { en: "forecast", ur: "پیشگوئی" },
-  season_day: { en: "season replay", ur: "موسم کا دوبارہ جائزہ" },
-  usual_practice: { en: "Usual practice", ur: "عام طریقہ" },
-  usual_short: { en: "usual", ur: "عام" },
-  evenfield: { en: "EvenField", ur: "ایون فیلڈ" },
-  if_unirrigated: { en: "if un-irrigated", ur: "اگر پانی نہ دیا" },
-  following_evenfield: { en: "following EvenField", ur: "ایون فیلڈ کے مشورے پر" },
-  following_usual: { en: "usual practice (75 mm flood)", ur: "عام طریقہ (75 ملی میٹر)" },
-  compare: { en: "Compare", ur: "موازنہ" },
-  compare_on: { en: "Usual practice | EvenField", ur: "عام طریقہ | ایون فیلڈ" },
-  day_diff: { en: "This day: EvenField against usual practice", ur: "آج: ایون فیلڈ بمقابلہ عام طریقہ" },
-  stress_share: { en: "field under stress", ur: "کمی والا حصہ" },
-  share_above: { en: "field above the stress line", ur: "دباؤ کی حد سے اوپر حصہ" },
-  water_applied: { en: "water applied", ur: "لگایا گیا پانی" },
-  wheat_at_risk: { en: "wheat at risk", ur: "خطرے میں گندم" },
-  view_overview: { en: "Overview", ur: "مجموعی منظر" },
-  view_top: { en: "Top-down", ur: "اوپر سے" },
-  view_unit: { en: "Focus unit", ur: "حصہ پر توجہ" },
-  // tooltip
-  tt_killa: { en: "killa", ur: "کلہ" },
-  tt_unit: { en: "unit", ur: "حصہ" },
-  tt_depletion: { en: "depletion", ur: "نمی کی کمی" },
-  tt_of_raw: { en: "stress line", ur: "دباؤ کی حد" },
-  tt_ratio: { en: "share of the stress line used", ur: "دباؤ کی حد کا استعمال" },
-  tt_next: { en: "next irrigation", ur: "اگلا پانی" },
-  tt_none: { en: "none planned this week", ur: "اس ہفتے نہیں" },
-  tt_none_season: { en: "none later in the season", ur: "موسم میں مزید نہیں" },
-  // timeline
-  today: { en: "Today", ur: "آج" },
-  week: { en: "7 days", ur: "7 دن" },
-  season: { en: "Season", ur: "پورا موسم" },
+  // shell
+  tab_overview: { en: "Overview", ur: "خلاصہ" },
+  tab_week: { en: "This week", ur: "یہ ہفتہ" },
+  tab_season: { en: "Season", ur: "موسم" },
+  tab_compare: { en: "Compare", ur: "موازنہ" },
+  tab_accuracy: { en: "Accuracy", ur: "درستگی" },
+  tabs_label: { en: "Sections", ur: "حصے" },
+  language: { en: "Language", ur: "زبان" },
+  farm_details: { en: "About this farm", ur: "اس فارم کے بارے میں" },
+  district: { en: "District", ur: "ضلع" },
+  crop: { en: "Crop", ur: "فصل" },
+  area: { en: "Area", ur: "رقبہ" },
+  units_label: { en: "Irrigation units", ur: "آبپاشی کے حصے" },
+  plan_issued: { en: "Plan issued", ur: "منصوبہ جاری ہوا" },
+  acres: { en: "acres", ur: "ایکڑ" },
+  data_fresh: { en: "Data {date}", ur: "ڈیٹا {date}" },
+  freshness: { en: "How fresh the data is", ur: "ڈیٹا کتنا تازہ ہے" },
+  s1_pass: { en: "Last radar pass, Sentinel-1", ur: "آخری ریڈار پاس، سینٹینل-1" },
+  s2_view: { en: "Last clear satellite view, Sentinel-2", ur: "آخری صاف سیٹلائٹ منظر، سینٹینل-2" },
+  forecast_issued: { en: "Weather forecast issued", ur: "موسمی پیشگوئی جاری ہوئی" },
+  loading: { en: "Loading the farm", ur: "فارم لوڈ ہو رہا ہے" },
+  error_title: { en: "The farm's data didn't load", ur: "فارم کا ڈیٹا لوڈ نہیں ہوا" },
+  retry: { en: "Try again", ur: "دوبارہ کوشش کریں" },
+  close: { en: "Close", ur: "بند کریں" },
+
+  // comparisons
+  flooding: { en: "flooding on demand", ur: "ہر بار پورے کھیت کو پانی" },
+  flooding_title: { en: "Flooding on demand", ur: "ہر بار پورے کھیت کو پانی" },
+  flooding_about: {
+    en: "Usual practice: every unit is flooded with 75 mm whenever any part of the farm reaches its stress line, on the same tube well and the same weather.",
+    ur: "عام طریقہ: جب بھی کھیت کا کوئی حصہ دباؤ کی حد کو پہنچے، ہر حصے کو 75 ملی میٹر پانی، اسی ٹیوب ویل اور اسی موسم میں۔",
+  },
+  actual: { en: "this farm's actual season", ur: "اس فارم کا اصل موسم" },
+  actual_title: { en: "This farm's actual season", ur: "اس فارم کا اصل موسم" },
+  actual_about: {
+    en: "The farmer's own watering this season, as detected by radar, each watering a 75 mm flood. Radar can miss a watering, so this season's water is a lower bound.",
+    ur: "اس موسم میں کسان کا اپنا پانی، جیسا ریڈار نے دیکھا، ہر بار 75 ملی میٹر۔ ریڈار کوئی پانی چھوڑ بھی سکتا ہے، اس لیے یہ پانی کم از کم ہے۔",
+  },
+  v1_rule: { en: "the v1 rule", ur: "پرانا اصول (v1)" },
+
+  // overview
+  hero: {
+    en: "Over {season}, EvenField used {pct} less water than {flooding} and still secured {yield} of the expected wheat.",
+    ur: "{season} میں ایون فیلڈ نے {flooding} سے {pct} کم پانی استعمال کیا اور پھر بھی متوقع گندم کا {yield} محفوظ رکھا۔",
+  },
+  yield_about: {
+    en: "Yield secured is the share of the expected wheat, {ym} maunds an acre, that the season replay does not lose to water stress.",
+    ur: "محفوظ پیداوار متوقع گندم ({ym} من فی ایکڑ) کا وہ حصہ ہے جو موسم کے جائزے میں پانی کی کمی سے ضائع نہیں ہوتا۔",
+  },
+  next_irrigation: { en: "Next irrigation", ur: "اگلا پانی" },
+  next_line: { en: "{unit} starts {when}, {hours} hours per killa", ur: "{unit}، {when} سے، فی کلہ {hours} گھنٹے" },
+  water_saved: { en: "Water saved", ur: "پانی کی بچت" },
+  diesel_saved: { en: "Diesel saved", ur: "ڈیزل کی بچت" },
+  co2_avoided: { en: "CO₂ avoided", ur: "کاربن کا کم اخراج" },
+  yield_secured: { en: "Yield secured", ur: "محفوظ پیداوار" },
+  vs_water: { en: "against flooding on demand", ur: "ہر بار پورے کھیت کو پانی کے مقابلے میں" },
+  vs_diesel: { en: "{litres} litres, against flooding on demand", ur: "{litres} لیٹر، ہر بار پورے کھیت کو پانی کے مقابلے میں" },
+  vs_co2: { en: "from the diesel not burnt", ur: "نہ جلنے والے ڈیزل سے" },
+  vs_yield: { en: "this farm's actual season secured {v}", ur: "اس فارم کے اصل موسم میں {v}" },
+  water_through: { en: "Water used through the season", ur: "موسم بھر استعمال ہونے والا پانی" },
+  saved_amount: { en: "{v} saved", ur: "{v} کی بچت" },
+  value_per_acre: { en: "Value per acre", ur: "فی ایکڑ فائدہ" },
+  value_ahead: { en: "ahead of flooding on demand, in diesel saved and wheat", ur: "ہر بار پورے کھیت کو پانی کے مقابلے میں، ڈیزل اور گندم میں" },
+  value_range: { en: "Ahead in all {n} assumption runs, from {min} to {max}", ur: "تمام {n} مفروضاتی جائزوں میں آگے، {min} سے {max} تک" },
+  value_range_about: {
+    en: "Each tested assumption was set to the low and the high end of its range and the season replayed, planning every second day with 50 scenarios. The top of the range comes from adding a 12-hour weekly canal turn, which the main replay does not have.",
+    ur: "ہر مفروضے کو اس کی کم اور زیادہ حد پر رکھ کر پورا موسم دوبارہ چلایا گیا، ہر دوسرے دن 50 منظرناموں کے ساتھ۔ سب سے اوپر کی قدر ہفتہ وار 12 گھنٹے کی نہری باری شامل کرنے سے آتی ہے، جو مرکزی جائزے میں نہیں۔",
+  },
+
+  // this week
   play: { en: "Play", ur: "چلائیں" },
   pause: { en: "Pause", ur: "روکیں" },
-  chance_stress: { en: "bars: share of the field likely to be stressed", ur: "پٹیاں: کھیت کا وہ حصہ جس میں کمی کا امکان ہے" },
-  stress_share_season: { en: "bars: share of the field above the stress line", ur: "پٹیاں: دباؤ کی حد سے اوپر کھیت کا حصہ" },
-  irrigation_marker: { en: "planned irrigation", ur: "منصوبہ بند آبپاشی" },
-  // plan card
-  plan_title: { en: "Irrigation plan · this week", ur: "آبپاشی کا منصوبہ · اس ہفتے" },
-  plan_sub: { en: "One tube well and the canal turn, hour by hour, in local time", ur: "ایک ٹیوب ویل اور نہری باری، گھنٹہ وار، مقامی وقت" },
-  tube_well: { en: "tube well", ur: "ٹیوب ویل" },
-  canal: { en: "canal turn", ur: "نہری باری" },
-  canal_switch: { en: "Canal turn", ur: "نہری باری" },
-  with_turn: { en: "with turn", ur: "باری کے ساتھ" },
-  without_turn: { en: "no turn", ur: "باری کے بغیر" },
-  start_here: { en: "start here", ur: "یہاں سے شروع" },
-  served_yes: { en: "every unit served before its stress day", ur: "ہر حصے کو کمی سے پہلے پانی" },
-  served_no: { en: "not every unit can be served before its stress day", ur: "ہر حصے کو کمی سے پہلے پانی ممکن نہیں" },
-  pump_hours: { en: "pump hours", ur: "ٹیوب ویل گھنٹے" },
-  diesel_l: { en: "diesel", ur: "ڈیزل" },
-  energy_cost: { en: "energy cost", ur: "توانائی کا خرچ" },
-  co2: { en: "CO₂", ur: "کاربن" },
-  per_killa: { en: "h per killa", ur: "گھنٹے فی کلہ" },
-  killas: { en: "killas", ur: "کلے" },
+  today: { en: "Today", ur: "آج" },
+  now: { en: "Now", ur: "ابھی" },
+  tonight: { en: "Tonight", ur: "آج رات" },
+  starts_at: { en: "{unit} starts {time}", ur: "{unit} {time} بجے سے" },
+  per_killa: { en: "{h} hours per killa", ur: "فی کلہ {h} گھنٹے" },
+  depth: { en: "{mm} mm on killas {killas}", ur: "کلے {killas} پر {mm} ملی میٹر" },
   diesel: { en: "Diesel", ur: "ڈیزل" },
   grid: { en: "Grid", ur: "بجلی" },
   solar: { en: "Solar", ur: "سولر" },
-  plan_chosen: { en: "plan chosen by the simulator", ur: "سمیولیٹر کا منتخب منصوبہ" },
-  // cards
-  week_value_title: { en: "This week's value", ur: "اس ہفتے کا فائدہ" },
-  week_value_sub: { en: "EvenField against usual practice, expected over 400 joint samples", ur: "ایون فیلڈ بمقابلہ عام طریقہ، 400 نمونوں کی اوسط" },
-  water_stored: { en: "stored", ur: "ذخیرہ" },
-  water_lost: { en: "lost", ur: "ضائع" },
-  wheat_protected: { en: "wheat protected", ur: "گندم کا تحفظ" },
-  stress_days_avoided: { en: "stress-days avoided", ur: "کمی کے دنوں میں کمی" },
-  cost_by_well: { en: "Energy cost by well type", ur: "ٹیوب ویل کی قسم کے لحاظ سے خرچ" },
-  water_balance_title: { en: "Water balance by unit", ur: "حصہ وار پانی کا توازن" },
-  water_balance_sub: { en: "Depletion with its 5–95 % band, RAW and TAW, irrigation, rain and ET₀", ur: "نمی کی کمی 5 تا 95 فیصد حد کے ساتھ، RAW اور TAW، آبپاشی، بارش اور ET₀" },
-  stress_title: { en: "Stress outlook", ur: "کمی کا امکان" },
-  stress_sub: { en: "Named probabilities from one joint sample set", ur: "ایک ہی نمونہ سیٹ سے نکالے گئے امکانات" },
-  days_until: { en: "days until first stress", ur: "کمی شروع ہونے میں دن" },
-  no_stress: { en: "none", ur: "نہیں" },
-  confidence_title: { en: "Model confidence", ur: "ماڈل پر اعتماد" },
-  confidence_sub: { en: "Calibration in never-seen districts (Hafizabad, Sanghar)", ur: "نئے اضلاع (حافظ آباد، سانگھڑ) میں درستگی" },
-  nominal: { en: "nominal", ur: "ہدف" },
-  empirical: { en: "observed", ur: "حاصل" },
-  assumptions_title: { en: "Assumptions", ur: "مفروضے" },
-  assumptions_sub: { en: "Every default with its range, and its effect on the season's value", ur: "ہر مفروضہ اپنی حد اور موسم کے فائدے پر اثر کے ساتھ" },
-  message_title: { en: "Farmer message", ur: "کسان کا پیغام" },
-  message_sub: { en: "WhatsApp, in hours per killa", ur: "واٹس ایپ، گھنٹے فی کلہ" },
-  // analytics
-  analytics_title: { en: "Season analytics", ur: "موسم کا تجزیہ" },
-  chart_season_wb: { en: "Season water balance", ur: "موسم کا پانی کا توازن" },
-  chart_savings: { en: "Cumulative savings", ur: "مجموعی بچت" },
-  chart_policies: { en: "Policy comparison", ur: "طریقوں کا موازنہ" },
-  chart_scenarios: { en: "Scenarios", ur: "منظرنامے" },
-  chart_sensitivity: { en: "Sensitivity of the season's value", ur: "موسم کے فائدے کی حساسیت" },
-  chart_model: { en: "Model performance in never-seen districts", ur: "نئے اضلاع میں ماڈل کی کارکردگی" },
-  show_table: { en: "Data", ur: "ڈیٹا" },
-  hide_table: { en: "Chart", ur: "چارٹ" },
-  download: { en: "PNG", ur: "PNG" },
-  lead_day: { en: "lead day", ur: "دن" },
-  skill: { en: "skill vs persistence", ur: "مہارت" },
-  coverage: { en: "90 % interval coverage", ur: "90 فیصد حد میں" },
-  value_per_acre: { en: "value, Rs per acre", ur: "فائدہ، روپے فی ایکڑ" },
+  energy_source: { en: "Energy source", ur: "توانائی کا ذریعہ" },
+  canal_turn: { en: "Canal turn", ur: "نہری باری" },
+  pump_hours: { en: "Pump hours", ur: "ٹیوب ویل گھنٹے" },
+  fuel: { en: "Diesel", ur: "ڈیزل" },
+  electricity: { en: "Electricity", ur: "بجلی" },
+  energy_cost: { en: "Energy cost", ur: "توانائی کا خرچ" },
+  all_on_time: { en: "All {n} units watered before they stress.", ur: "تمام {n} حصوں کو کمی سے پہلے پانی۔" },
+  some_on_time: { en: "{k} of {n} units watered before they stress.", ur: "{n} میں سے {k} حصوں کو کمی سے پہلے پانی۔" },
+  late_unit: { en: "{unit} starts {when}, after {prev}.", ur: "{unit} {when} سے، {prev} کے بعد۔" },
+  on_time_about: {
+    en: "A unit counts as watered before it stresses when that is more likely than not. The farm's one well needs about {hours} hours to water every unit once.",
+    ur: "حصے کو کمی سے پہلے پانی تب شمار ہوتا ہے جب اس کا امکان آدھے سے زیادہ ہو۔ فارم کا ایک ٹیوب ویل ہر حصے کو ایک بار پانی دینے میں تقریباً {hours} گھنٹے لیتا ہے۔",
+  },
+  message: { en: "Farmer's message", ur: "کسان کا پیغام" },
+  message_title: { en: "This week's WhatsApp message", ur: "اس ہفتے کا واٹس ایپ پیغام" },
+  plan_title: { en: "This week's plan", ur: "اس ہفتے کا منصوبہ" },
+  tube_well: { en: "Tube well", ur: "ٹیوب ویل" },
+  night: { en: "Night", ur: "رات" },
+  chance_title: { en: "Chance of stress", ur: "کمی کا امکان" },
+  chance_cell: { en: "{unit}, {day}: {p} chance of stress", ur: "{unit}، {day}: کمی کا امکان {p}" },
+  replies: { en: "Irrigated|Remind me|Help", ur: "پانی دے دیا|یاد دلائیں|مدد" },
+  focus_hint: { en: "Show {unit} on the farm", ur: "فارم پر {unit} دکھائیں" },
+
+  // season
+  soil_title: { en: "Soil water through the season", ur: "موسم بھر مٹی کا پانی" },
+  soil_axis: { en: "soil water used, mm", ur: "استعمال شدہ پانی، ملی میٹر" },
+  stress_line: { en: "stress line", ur: "دباؤ کی حد" },
+  stress_line_about: {
+    en: "The stress line is the readily available water (RAW, FAO-56): once the roots have used this much, wheat starts to lose yield. Higher on the chart is drier.",
+    ur: "دباؤ کی حد آسانی سے دستیاب پانی ہے (RAW، FAO-56): جڑیں اتنا پانی استعمال کر لیں تو گندم کی پیداوار کم ہونے لگتی ہے۔ چارٹ پر اوپر کا مطلب زیادہ خشک ہے۔",
+  },
+  waterings: { en: "waterings", ur: "پانی" },
+  per_month: { en: "Water used per month", ur: "ماہانہ پانی" },
+  month_saved: { en: "{v} saved", ur: "{v} بچت" },
+  month_more: { en: "{v} more", ur: "{v} زیادہ" },
+  cost_co2: { en: "Diesel cost and CO₂", ur: "ڈیزل کا خرچ اور کاربن" },
+  play_season: { en: "Play the season", ur: "پورا موسم چلائیں" },
+
+  // compare
+  frontier_title: { en: "Water used against wheat at risk", ur: "پانی بمقابلہ خطرے میں گندم" },
+  axis_water: { en: "water used over the season, m³", ur: "موسم بھر کا پانی، مکعب میٹر" },
+  axis_risk: { en: "wheat at risk, maunds per acre", ur: "خطرے میں گندم، من فی ایکڑ" },
+  better_corner: { en: "less water, less wheat at risk", ur: "کم پانی، کم خطرہ" },
+  tip_water: { en: "Water used", ur: "استعمال شدہ پانی" },
+  tip_risk: { en: "Wheat at risk, maunds/acre", ur: "خطرے میں گندم، من فی ایکڑ" },
+  risk_about: {
+    en: "Wheat at risk is the yield the season replay loses to water stress (FAO-33, seasonal Ky). The scale is logarithmic so that small losses stay visible.",
+    ur: "خطرے میں گندم وہ پیداوار ہے جو موسم کے جائزے میں پانی کی کمی سے ضائع ہوتی ہے (FAO-33)۔ پیمانہ لاگرتھمی ہے تاکہ چھوٹے نقصان بھی نظر آئیں۔",
+  },
+  against_flooding: { en: "Against flooding on demand", ur: "ہر بار پورے کھیت کو پانی کے مقابلے میں" },
+  against_actual: { en: "Against this farm's actual season", ur: "اس فارم کے اصل موسم کے مقابلے میں" },
+  less_water: { en: "less water", ur: "کم پانی" },
+  less_diesel: { en: "less diesel", ur: "کم ڈیزل" },
+  yield_vs: { en: "of the expected wheat, against {v}", ur: "متوقع گندم کا، بمقابلہ {v}" },
+  more_wheat: { en: "maunds more wheat per acre", ur: "من فی ایکڑ زیادہ گندم" },
+  scenarios_title: { en: "In other conditions", ur: "دوسرے حالات میں" },
+  per_acre_short: { en: "per acre", ur: "فی ایکڑ" },
+  water_saved_short: { en: "water saved", ur: "پانی کی بچت" },
+  split_hint: { en: "Drag to compare", ur: "موازنے کے لیے کھینچیں" },
+  compare_day: { en: "Day", ur: "دن" },
+
+  // accuracy
+  calib_title: { en: "Calibration in districts the model never saw", ur: "ان اضلاع میں درستگی جو ماڈل نے نہیں دیکھے" },
+  calib_about: {
+    en: "Each forecast comes with a 90 % range. In Hafizabad and Sanghar, which the model never saw in training, this is how often the measured value fell inside that range. 90 % is perfect calibration.",
+    ur: "ہر پیشگوئی کے ساتھ 90 فیصد حد ہوتی ہے۔ حافظ آباد اور سانگھڑ میں، جو ماڈل نے تربیت میں نہیں دیکھے، یہ ہے کہ ناپی گئی قدر کتنی بار اس حد کے اندر رہی۔ 90 فیصد کامل درستگی ہے۔",
+  },
+  target_90: { en: "90 % target", ur: "90 فیصد ہدف" },
+  t_ssm: { en: "Surface moisture", ur: "سطحی نمی" },
+  t_ndmi: { en: "Canopy water", ur: "پتوں کا پانی" },
+  t_dr: { en: "Root-zone water", ur: "جڑوں کا پانی" },
+  all_districts: { en: "both districts", ur: "دونوں اضلاع" },
+  skill_title: { en: "Forecast skill by model", ur: "ماڈل کے لحاظ سے پیشگوئی کی مہارت" },
+  skill_about: {
+    en: "Surface-moisture skill against persistence (tomorrow equals today) in the never-seen districts: 0 is no better than persistence, 1 is perfect.",
+    ur: "نئے اضلاع میں سطحی نمی کی مہارت، اس مفروضے کے مقابلے میں کہ کل آج جیسا ہوگا: 0 کا مطلب کوئی بہتری نہیں، 1 کامل۔",
+  },
+  deployed: { en: "in use", ur: "استعمال میں" },
+  tornado_title: { en: "Value per acre across each assumption", ur: "ہر مفروضے پر فی ایکڑ فائدہ" },
   low: { en: "low", ur: "کم" },
   high: { en: "high", ur: "زیادہ" },
-  base: { en: "base", ur: "بنیاد" },
-  baseline: { en: "baseline", ur: "بنیاد" },
-  scenario: { en: "scenario", ur: "منظرنامہ" },
-  rain: { en: "rain", ur: "بارش" },
-  et0: { en: "ET₀", ur: "ET₀" },
-  depletion_mm: { en: "depletion (mm)", ur: "نمی کی کمی (ملی میٹر)" },
-  raw_line: { en: "stress line (RAW)", ur: "دباؤ کی حد (RAW)" },
-  taw_line: { en: "wilting point (TAW)", ur: "مرجھانے کی حد (TAW)" },
-  irrigation: { en: "irrigation", ur: "آبپاشی" },
-  attribution_foot: { en: "FAO-56 (Allen et al. 1998); FAO-33 yield response", ur: "FAO-56 اور FAO-33" },
+  assumptions: { en: "Assumptions tested", ur: "جانچے گئے مفروضے" },
+  assumption_line: { en: "assumed {v}, tested {lo} to {hi}", ur: "مفروضہ {v}، {lo} سے {hi} تک جانچا گیا" },
+  all_results: { en: "All results", ur: "تمام نتائج" },
+  results_title: { en: "Every plan, every result", ur: "ہر منصوبہ، ہر نتیجہ" },
+  results_note: {
+    en: "The season replay on the diesel well, Rabi 2025–26. Stress-days add up, day by day, the share of the farm above its stress line.",
+    ur: "ڈیزل ٹیوب ویل پر ربیع 2025–26 کا موسمی جائزہ۔ کمی کے دن روزانہ دباؤ کی حد سے اوپر کھیت کے حصے کا مجموعہ ہیں۔",
+  },
+  freshness_title: { en: "How fresh the data is", ur: "ڈیٹا کتنا تازہ ہے" },
+  col_water: { en: "Water, m³", ur: "پانی، مکعب میٹر" },
+  col_diesel: { en: "Diesel, L", ur: "ڈیزل، لیٹر" },
+  col_cost: { en: "Energy cost, Rs", ur: "توانائی کا خرچ، روپے" },
+  col_co2: { en: "CO₂, kg", ur: "کاربن، کلوگرام" },
+  col_risk: { en: "Wheat at risk, maunds/acre", ur: "خطرے میں گندم، من فی ایکڑ" },
+  col_stress: { en: "Stress-days", ur: "کمی کے دن" },
+  col_unstressed: { en: "Days with no unit average above the stress line", ur: "دن جب کسی حصے کی اوسط دباؤ کی حد سے اوپر نہ تھی" },
+
+  // the farm
+  legend_title: { en: "Soil water used", ur: "استعمال شدہ پانی" },
+  b_comfortable: { en: "comfortable", ur: "مناسب" },
+  b_drying: { en: "drying", ur: "خشک ہو رہا" },
+  b_soon: { en: "water soon", ur: "جلد پانی" },
+  b_stressed: { en: "stressed", ur: "کمی" },
+  b_severe: { en: "severe", ur: "شدید کمی" },
+  being_watered: { en: "being watered", ur: "پانی لگ رہا ہے" },
+  tt_killa: { en: "Killa {k}", ur: "کلہ {k}" },
+  tt_unit: { en: "unit {u}", ur: "حصہ {u}" },
+  tt_soil: { en: "{dr} mm used of {raw} mm", ur: "{raw} میں سے {dr} ملی میٹر استعمال" },
+  tt_ratio: { en: "{p} of the stress line used", ur: "دباؤ کی حد کا {p} استعمال" },
+  tt_chance: { en: "{p} chance of stress this week", ur: "اس ہفتے کمی کا امکان {p}" },
+  tt_next: { en: "Next water {when}", ur: "اگلا پانی {when}" },
+  tt_none: { en: "No water planned this week", ur: "اس ہفتے پانی نہیں" },
+  view_overview: { en: "Whole farm", ur: "پورا فارم" },
+  view_top: { en: "From above", ur: "اوپر سے" },
+
+  // charts
+  chart_menu: { en: "Chart options", ur: "چارٹ کے اختیارات" },
+  data_table: { en: "Data table", ur: "ڈیٹا جدول" },
+  download_png: { en: "Download PNG", ur: "PNG ڈاؤن لوڈ" },
+  more_about: { en: "About {term}", ur: "{term} کے بارے میں" },
 } as const;
 
 export type Key = keyof typeof S;
 
-export function t(key: Key, lang: Lang): string {
-  return S[key][lang];
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** In Urdu, a value with digits and no Arabic script (a number with its unit, a killa list) is wrapped in Unicode
+ * isolates, so it reads left to right as one piece ("135 h", "99.9 %") inside the right-to-left sentence. */
+export function iso(v: string | number, lang: Lang): string {
+  const s = String(v);
+  return lang === "ur" && /\d/.test(s) && !ARABIC.test(s) ? `\u2066${s}\u2069` : s;
 }
 
-// Place and crop names that arrive in the snapshot in English
+/** Urdu inside an SVG chart, whose text runs left to right: wrapped in a right-to-left isolate, so a label that mixes
+ * words and numbers keeps its Urdu order while the chart anchors it as one piece. */
+export function rtl(s: string): string {
+  return ARABIC.test(s) ? `\u2067${s}\u2069` : s;
+}
+
+export function t(key: Key, lang: Lang, params: Record<string, string | number> = {}): string {
+  let s: string = S[key][lang];
+  for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, iso(v, lang));
+  return s;
+}
+
+/** The raw template, for sentences assembled with React nodes in their placeholders. */
+export const tpl = (key: Key, lang: Lang): string => S[key][lang];
+
+const WORDS_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** Small counts in words in English ("three of four"), digits in Urdu. */
+export function count(n: number, lang: Lang, capital = false): string {
+  if (lang === "ur" || n > 10) return String(n);
+  const w = WORDS_EN[n];
+  return capital ? w[0].toUpperCase() + w.slice(1) : w;
+}
+
+// names that arrive in the snapshot in English
 const NAMES: Record<string, { en: string; ur: string }> = {
   "Jaranwala pilot farm": { en: "Jaranwala pilot farm", ur: "جڑانوالہ پائلٹ فارم" },
   Faisalabad: { en: "Faisalabad", ur: "فیصل آباد" },
-  wheat: { en: "wheat", ur: "گندم" },
+  wheat: { en: "Wheat", ur: "گندم" },
+  Hafizabad: { en: "Hafizabad", ur: "حافظ آباد" },
+  Sanghar: { en: "Sanghar", ur: "سانگھڑ" },
+  "Rabi 2025-26": { en: "Rabi 2025–26", ur: "ربیع 2025–26" },
 };
+export const localName = (v: string, lang: Lang) => NAMES[v]?.[lang] ?? v;
 
-export function localName(v: string, lang: Lang): string {
-  return NAMES[v]?.[lang] ?? v;
-}
-
-// The plan EvenField's simulator chose, in words (docs/v2/DECISIONS.md, D30)
-export const CHOSEN_LABEL: Record<string, { en: string; ur: string }> = {
-  milp: { en: "optimised plan (MILP)", ur: "بہترین منصوبہ (MILP)" },
-  milp_no_terminal: { en: "optimised plan without stored-water credit", ur: "ذخیرہ پانی کے بغیر بہترین منصوبہ" },
-  full_refill: { en: "full refill, most urgent unit first", ur: "مکمل بھرائی، پہلے سب سے ضرورت مند حصہ" },
-  needed_units: { en: "only the units that need water", ur: "صرف ضرورت والے حصے" },
-  lighter_first: { en: "lighter irrigation first", ur: "پہلے ہلکا پانی" },
-};
-
-export const POLICY_SHORT: Record<string, { en: string; ur: string }> = {
-  B0: { en: "B0 none", ur: "B0 کوئی نہیں" },
-  B1: { en: "B1 calendar", ur: "B1 کیلنڈر" },
-  B2: { en: "B2 usual", ur: "B2 عام" },
-  F: { en: "F observed", ur: "F اصل طریقہ" },
-  B3: { en: "B3 v1 rule", ur: "B3 پرانا اصول" },
-  B4: { en: "B4 deterministic", ur: "B4 یقینی" },
-  B5: { en: "B5 EvenField", ur: "B5 ایون فیلڈ" },
-  oracle: { en: "oracle", ur: "کامل علم" },
-};
-
-export const POLICY_LABEL: Record<string, { en: string; ur: string }> = {
-  B0: { en: "No irrigation", ur: "کوئی پانی نہیں" },
+export const POLICY_NAME: Record<string, { en: string; ur: string }> = {
+  B0: { en: "No irrigation", ur: "پانی نہیں" },
   B1: { en: "Calendar", ur: "کیلنڈر" },
-  B2: { en: "Usual practice", ur: "عام طریقہ" },
-  F: { en: "Observed practice (radar)", ur: "اصل طریقہ (ریڈار)" },
+  B2: { en: "Flooding on demand", ur: "ہر بار پورا کھیت" },
+  F: { en: "This farm's actual season", ur: "اس فارم کا اصل موسم" },
   B3: { en: "v1 rule", ur: "پرانا اصول" },
   B4: { en: "Deterministic plan", ur: "یقینی منصوبہ" },
   B5: { en: "EvenField", ur: "ایون فیلڈ" },
-  oracle: { en: "Oracle (knows the weather)", ur: "کامل علم" },
+  oracle: { en: "Perfect foresight", ur: "کامل علم" },
+};
+
+export const VARIANT_NAME: Record<string, { en: string; ur: string }> = {
+  optical: { en: "Optical only", ur: "صرف آپٹیکل" },
+  optical_sar: { en: "Optical and radar", ur: "آپٹیکل اور ریڈار" },
+  fusion_data: { en: "Plus weather and soil", ur: "موسم اور مٹی کے ساتھ" },
+  pi_fusion: { en: "Plus physics", ur: "طبیعیات کے ساتھ" },
+  pi_fusion_clay: { en: "Plus clay", ur: "چکنی مٹی کے ساتھ" },
+  pi_fusion_noforecast: { en: "Without the weather forecast", ur: "موسمی پیشگوئی کے بغیر" },
 };

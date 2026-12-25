@@ -1,23 +1,43 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
+import { THEMES } from "@/lib/colors";
+
+// Apple devices render SF Pro natively (globals.css puts -apple-system before Inter); every other platform gets Inter,
+// self-hosted with its optical-size axis. Noto Nastaliq Urdu covers the Arabic script only (its own Latin letters and
+// digits are left out with unicode-range), so it can lead every font stack: Urdu always sets in Nastaliq, Latin text
+// and digits in SF Pro or Inter, and the file loads only when Urdu text appears.
+const inter = localFont({ src: "./fonts/Inter-latin-opsz-wght.woff", variable: "--font-inter", weight: "100 900", display: "swap" });
+const nastaliq = localFont({
+  src: "./fonts/NotoNastaliqUrdu-wght.ttf",
+  variable: "--font-nastaliq",
+  weight: "400 700",
+  display: "swap",
+  preload: false,
+  // no generated metric fallback: it would carry no unicode-range and capture every Latin glyph ahead of Inter
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F" }],
+});
 
 export const metadata: Metadata = {
-  title: "EvenField AI · Command centre",
-  description:
-    "Sub-field crop-water intelligence: 3D stress forecasts, 7-day irrigation scenarios, calibrated uncertainty and farmer advisories.",
+  title: "EvenField",
+  description: "Water for wheat, planned unit by unit: what EvenField saved this season, what to water next, and why the plan is the better one.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0b",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEMES.light.page },
+    { media: "(prefers-color-scheme: dark)", color: THEMES.dark.page },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-page text-ink">{children}</body>
+    <html lang="en" className={`${inter.variable} ${nastaliq.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }
