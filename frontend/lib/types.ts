@@ -264,6 +264,8 @@ export interface SnapshotV2 {
     name_ur?: string | null;
     district_ur?: string | null;
     energy?: "diesel" | "grid" | "solar";
+    water?: "well" | "rain-fed"; // rain-fed: a barani farm with no well or canal (its plans show what a well would change)
+    outside?: boolean; // outside the ten districts the model was trained and tested in
     note?: string | null;
     phenology?: {
       sowing_date: string;

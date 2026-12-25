@@ -220,13 +220,13 @@ The deterministic plan (B4) is Rs 198 per acre cheaper than EvenField in total c
 | Scenario | Value (Rs/acre) | Water saved (m³) | Wheat protected (maunds/acre) | Days with no unit stressed: EvenField / usual practice |
 |---|---:|---:|---:|---:|
 | Main replay (diesel) | 951 | 6,724 | −0.009 | 84 % / 93 % |
-| S04: No Sentinel-2 in December and January | 3,682 | 24,553 | 0.027 | 91 % / 91 % |
+| S04: No Sentinel-2 in December and January | 525 | 3,464 | 0.005 | 91 % / 93 % |
 | S08: Grid supply 8 hours a day all season | 1,004 | 7,437 | 0.157 | 56 % / 68 % |
 | S10: Diesel price up 25 % | 1,444 | 8,150 | −0.013 | 83 % / 93 % |
 | S11: A weekly canal turn of 1.5 hours | 1,461 | 5,909 | −0.008 | 91 % / 93 % |
 | S12: A weekly canal turn of 12 hours | 5,178 | 102 | 0.029 | 95 % / 93 % |
 
-- **S04, no winter Sentinel-2.** Without the December–January scenes the planner's view of the soil is worse, so EvenField irrigates more (3,260 m³ more than in the main replay). Usual practice, which triggers on the same degraded view, floods far more, and EvenField's value rises to Rs 3,682 per acre.
+- **S04, no winter Sentinel-2.** Without the December–January scenes the planner's view of the soil is worse, so EvenField irrigates more (3,260 m³ more than in the main replay). Usual practice reads the field, not satellite images, so the outage leaves it as in the main replay, and EvenField's value against it falls to Rs 525 per acre, from Rs 951. Had usual practice planned from the same degraded view, it would have flooded 89,858 m³ instead of 68,769 m³; an earlier version of this table compared EvenField against that blind baseline, which credited EvenField with the baseline's extra water.
 - **S08, 8-hour grid supply.** Neither policy can keep every unit's depletion below its stress line every day. EvenField protects 0.157 maunds per acre more wheat than usual practice by choosing which units to serve.
 - **S10, dearer diesel.** Each litre saved is worth more, and the value rises to Rs 1,444 per acre.
 - **S11 and S12, a weekly canal turn.** A 1.5-hour turn raises the value to Rs 1,461 per acre. With a 12-hour turn EvenField puts the free canal water where it is needed first: it uses 6,622 m³ more water than in the main replay but pumps less, has no unit stressed on 95 % of days (usual practice 93 %), and its value rises to Rs 5,178 per acre.
@@ -445,11 +445,12 @@ The farmer receives the same plan as text and a map card, in hours per killa and
 | `replay.check.max_abs_mm` | 0.038 | mm | verify-v2-20261219T234635 |
 | `replay.check.mean_abs_mm` | 0.0029 | mm | verify-v2-20261219T234635 |
 | `replay.check.patch_days` | 14336 |  | verify-v2-20261219T234635 |
-| `scenario.S04.b2_days_all_units_served` | 0.9147 |  | season-outputs-20261222T041351 |
+| `scenario.S04.B2_blind.water_m3` | 89,858 | m3 | season-outputs-20261225T034436 |
+| `scenario.S04.b2_days_all_units_served` | 0.9302 |  | season-outputs-20261225T034436 |
 | `scenario.S04.b5_days_all_units_served` | 0.9147 |  | season-outputs-20261222T082217 |
-| `scenario.S04.b5_vs_b2.rupees_per_acre` | 3,682 | PKR/acre | season-outputs-20261222T082217 |
-| `scenario.S04.b5_vs_b2.water_m3` | 24,553 | m3 | season-outputs-20261222T082217 |
-| `scenario.S04.b5_vs_b2.wheat_maunds_per_acre` | 0.0267 | maund/acre | season-outputs-20261222T082217 |
+| `scenario.S04.b5_vs_b2.rupees_per_acre` | 525 | PKR/acre | season-outputs-20261225T034436 |
+| `scenario.S04.b5_vs_b2.water_m3` | 3,464 | m3 | season-outputs-20261225T034436 |
+| `scenario.S04.b5_vs_b2.wheat_maunds_per_acre` | 0.0052 | maund/acre | season-outputs-20261225T034436 |
 | `scenario.S04.b5_water_change_m3` | 3,260 |  | season-outputs-20261222T082217 |
 | `scenario.S08.b2_days_all_units_served` | 0.6822 |  | season-outputs-20261222T041351 |
 | `scenario.S08.b5_days_all_units_served` | 0.5581 |  | season-outputs-20261222T082217 |

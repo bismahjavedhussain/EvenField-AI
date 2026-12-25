@@ -61,3 +61,13 @@ current_step: complete; draft pull request #3 awaits the owner's review (not to 
   - a crop choice when adding a farm.
 
   No crop came out negative against usual practice. Two faults found on the way were fixed: the VIHA-02 UTM zone (C09) and a square farm's inlet corner (M24), and three wheat farms were run again. The screenshots were reviewed: 151 captures with all 16 demonstration farms, and the screens re-taken after three text fixes ("Both units", "in energy and", the Kharif model's line). The full gate passed all ten steps (pytest 197 passed, 806 s).
+- [x] Phones and tablets (docs/ui/DECISIONS.md U10): one scrolling column per tab under 1024 px; pushed as d3b94f3.
+- [x] At the owner's request, every fix in the QA review of 25 Dec 2026 (REPORT.md, "The QA review of 25 December 2026"):
+  - replays labelled, dates with their year, the data's age coloured from the plan's own date (M27, U11);
+  - one comparison on every farm (flooding on demand), the pilot's radar season one labelled line;
+  - the "No Sentinel-2" scenario compared against the farmer's own practice (M25);
+  - what drives a large saving, the week's one window, the chance scale, wording with verbs, the farm's name in the top bar, the Clay label and the skill chart's reasons, a favicon, a link-preview image and robots.txt;
+  - "About this data", a printable report and WhatsApp sharing;
+  - ten wheat farms on real field outlines (M26): small, solar and grid pumps, two more in Sindh, and three outside the tested districts (KP, Balochistan, barani Potohar). Four are behind usual practice and are reported as they are, at the owner's decision.
+
+  Not done, and why: real pilots need farmers on the ground; rice and sugarcane are their own project; canal-only and saline farms need new modelling; Punjabi and Sindhi need a native speaker.

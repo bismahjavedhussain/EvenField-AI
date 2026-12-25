@@ -6,7 +6,7 @@
 - forecasts root-zone water stress 7 days ahead at 40 m, with calibrated uncertainty;
 - tells the farmer *when*, *how much* and *where* to irrigate, in Urdu or English over WhatsApp, with tube-well hours and the cost by well type.
 
-**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and the sixteen demonstration farms. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
+**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and 26 simulated demonstration farms, each a replay of a past season. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
 
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
@@ -350,9 +350,12 @@ The command centre is not tied to the pilot farm. Pick a farm in the farm panel 
 
 <p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm panel: every farm with its district, size, crop and status, filtered by crop and area"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
 
-The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and sixteen demonstration farms:
+The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and 26 demonstration farms:
 - ten wheat farms (Rabi 2025-26), one per district in the data;
-- four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common.
+- four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common;
+- ten wheat farms on real field outlines from Fields of The World (2025, CC BY 4.0): small farms of 3 to 11 acres, a solar-pump and a grid-pump farm, two more in Sindh, and three outside the ten districts the model was trained and tested in (Dera Ismail Khan in KP, Nasirabad in Balochistan, and a rain-fed barani farm in Chakwal), whose data are downloaded per farm ([M26](docs/farms/DECISIONS.md)).
+
+Every demonstration farm is simulated: its satellite, weather and soil data are real, but its boundary is placed (or taken from a field outline), and its well and management are simulated. The dashboard labels each farm and says that every result is a replay of a past season. Three of the new farms come out behind usual practice, and the results say so ([docs/farms/COVERAGE.md](docs/farms/COVERAGE.md)).
 
 Each farm is placed where the crop map shows its crop and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). Each crop's numbers (season, yield response, expected yield, price, calendar) are in `configs/crops.yaml`, each with its source. The Kharif replays use the network retrained on data before May 2025, so they are tested on a season the model never saw ([docs/crops](docs/crops/DECISIONS.md)).
 
@@ -406,6 +409,7 @@ All settings come from `EVENFIELD_*` environment variables or `.env`. They inclu
 - **Sentinel-1 RTC** (Microsoft Planetary Computer / Catalyst) is CC BY 4.0. Planetary Computer is a no-SLA preview, so the GRD fallback provides resilience. Signed URLs never leave the backend.
 - **Open-Meteo**: the free API is **non-commercial only**. Production use requires a subscription (API Professional includes the historical APIs). The weather client is a swappable provider interface. Data are CC BY 4.0.
 - **EOX Sentinel-2 cloudless basemap** (command centre) is CC BY-NC-SA 4.0, so **non-commercial only**. A commercial deployment needs a licensed imagery basemap; the field's own Sentinel-2 scene stays open.
+- **Field outlines** for ten demonstration farms: Fields of The World, Global Data 2nd Edition, 2025 (Taylor Geospatial and the Microsoft AI for Good Research Lab), CC BY 4.0. They are model predictions of field units, not cadastral parcels.
 - **Fonts**: Noto Nastaliq Urdu and Noto Sans, SIL Open Font License 1.1, bundled with their licences.
 
 See [ATTRIBUTION.md](ATTRIBUTION.md).

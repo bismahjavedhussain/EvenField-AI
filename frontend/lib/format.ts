@@ -31,6 +31,40 @@ export function dateLabel(iso: string, lang: Lang = "en"): string {
   return `${d.getUTCDate()} ${(lang === "ur" ? MONTH_UR : MONTH_EN)[d.getUTCMonth()]}`;
 }
 
+/** "10 Mar 2026": every date that stands on its own shows its year, because each farm is a replay of a past season. */
+export function dateYear(iso: string, lang: Lang = "en"): string {
+  return `${dateLabel(iso, lang)} ${iso.slice(0, 4)}`;
+}
+
+/** "10–17 Mar 2026", "28 Feb–6 Mar 2026", "28 Dec 2025–3 Jan 2026": a span of days, the year once at the end. */
+export function dateRange(from: string, to: string, lang: Lang = "en"): string {
+  const a = utc(from);
+  const b = utc(to);
+  const months = lang === "ur" ? MONTH_UR : MONTH_EN;
+  const dash = "–";
+  if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${dateYear(from, lang)}${dash}${dateYear(to, lang)}`;
+  if (a.getUTCMonth() !== b.getUTCMonth()) return `${dateLabel(from, lang)}${dash}${dateYear(to, lang)}`;
+  return `${a.getUTCDate()}${dash}${b.getUTCDate()} ${months[b.getUTCMonth()]} ${b.getUTCFullYear()}`;
+}
+
+/** "Wednesday 11 Mar, 18:00": a time inside a week whose year is already on the page. */
+export const whenDay = (iso: string, lang: Lang = "en") => `${weekdayLong(iso, lang)} ${dateLabel(iso, lang)}, ${timeLabel(iso)}`;
+
+/** "Tuesday 10 Mar 2026, 06:00". */
+export const whenFull = (iso: string, lang: Lang = "en") => `${weekdayLong(iso, lang)} ${dateYear(iso, lang)}, ${timeLabel(iso)}`;
+
+/** The date n days after an ISO date ("2026-03-10", 7 -> "2026-03-17"). */
+export function addDays(iso: string, n: number): string {
+  const d = utc(iso);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Whole days from one date to another (dates only). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000);
+}
+
 /** "Mar" for "2026-03". */
 export function monthLabel(ym: string, lang: Lang = "en"): string {
   return (lang === "ur" ? MONTH_UR : MONTH_EN)[Number(ym.slice(5, 7)) - 1];

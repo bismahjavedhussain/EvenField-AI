@@ -109,7 +109,8 @@ All in `frontend/components/`:
 - **Shell:** `TopBar` (wordmark, the farm's name that opens the farm panel, tab bar with the chosen tab in soft water, freshness popover, language, theme switch) and `App` (tabs, playback, arrow keys, the farm's shared stage).
 - **Farms:** `FarmPanel` (a sheet: every farm filtered by crop and by area, province then district, grouped by district, each with its crop and a status badge; farms added in live mode can be removed after a confirming second click) and `AddFarm` (draw the farm's boundary corner by corner on a data site, or place a square).
 - **Primitives:** `ui/Segmented` (the tab bar and every segmented control; arrow keys move between options; `accent` for the tab bar, an optional colour dot per option for the energy switch), `ui/Bits` (`Stat`, `Tween`, `Toggle`), `ui/Overlay` (`Popover`, `Sheet`, `Term`).
-- **Explanations:** a term with an explanation behind it has a dotted underline (`Term`) and opens a popover. There is never an ⓘ icon.
+- **Explanations:** a term with an explanation behind it has a dotted underline (`Term`) and opens a popover. A fact about the farm or its figures (a replay, a simulated farm) is a pill (`PillTerm`, in `FarmFacts`) that opens its reason. There is never an ⓘ icon.
+- **About and report:** `About` (what the page shows, the comparison, the data and licences, the model, the assumptions, the limits, the export date) and `Report` (one page of the farm that prints or saves as a PDF in its own window, light theme), both sheets (`components/AboutReport.tsx`).
 
 ## Charts
 
@@ -161,10 +162,11 @@ The easings are `--ease-out` `cubic-bezier(0.22, 1, 0.36, 1)` and `--ease-in-out
 ## Copy
 
 - **Headlines:** each is positive and names its comparison. No headline number is negative or needs an explanation to read as good.
-- **Comparisons:** "flooding on demand" (flooding whenever any part needs water), "this farm's actual season" and "the v1 rule". Plan codes (B2, B5) appear only in the full results table.
+- **Comparisons:** "flooding on demand" (flooding whenever any part needs water), "this farm's actual season" and "the v1 rule". Headline figures on every farm, the pilot too, compare against flooding on demand; the pilot's actual season appears as one labelled line in Compare. Plan codes (B2, B5) appear only in the full results table.
+- **Replays and dates:** every farm is a replay of a past season, and the page says so before it shows a result (the pills on Overview, "in this replay", the window's caption on This week). A date that stands alone carries its year ("10 Mar 2026"); chips, axes and sliders keep the short form under a caption that has the year. A farm's kind is named: "Simulated farm", "Pilot farm", "Rain-fed: no well or canal", "Outside the tested districts".
 - **Terms:** use "stress line" and "evaporation" on primary surfaces; RAW and ET₀ appear only inside an explanation.
 - **The crop:** name the farm's crop, never "wheat" by default. Strings take `{crop}` for the plant and `{harvest}` for what is weighed in maunds (seed cotton, پھٹی, for cotton), from `lib/crop.ts`; the season's name comes from the document.
-- **When the plan can't do everything:** say what it achieves ("Three of four units watered before they stress. U4 starts Friday 09:00, after U1 and U2."), with no warning banner.
+- **When the plan can't do everything:** say what it achieves, in a sentence with a verb ("One of the four units gets water before it is stressed. The well waters one unit at a time: U2 starts Wednesday 11 Mar, 18:00, after U1."), with no warning banner.
 - **Never:** arrows on buttons, middle-dot strings, spaced em dashes in labels, all-caps, or numbered markers on things that are not sequences.
 
 ## Checks before a change ships

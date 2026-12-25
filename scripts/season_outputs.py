@@ -192,6 +192,13 @@ def main() -> int:
         except FileNotFoundError:
             continue
         b2, b5 = r["policies"]["B2"]["totals"], r["policies"]["B5"]["totals"]
+        b2_blind = None
+        if sid == "S04":
+            # Usual practice reads the field, not satellite images, so an outage leaves it as in the main replay. The
+            # scenario's own B2 plans from the same degraded estimate as EvenField and floods far more (it reads the
+            # canopy as bare soil with shallow roots); comparing against it would credit EvenField with that blind
+            # baseline's extra water (QA of 25 Dec 2026, docs/farms/DECISIONS.md M25). It is kept, reported apart.
+            b2_blind, b2 = b2, totals["B2"]
         v = value_vs_b2(b2, b5, acres, price)
         delta = {
             "b5_wheat_loss_change_maunds_per_acre": round(
@@ -210,6 +217,15 @@ def main() -> int:
         for k in ("wheat_loss_maunds_per_acre", "water_m3", "energy_cost_pkr", "stress_days"):
             rec(f"scenario.{sid}.B5.{k}", b5[k], TOTAL_KEYS[k], f"scenario {sid}: B5 {k}")
             rec(f"scenario.{sid}.B2.{k}", b2[k], TOTAL_KEYS[k], f"scenario {sid}: B2 {k}")
+            if b2_blind is not None:
+                rec(
+                    f"scenario.{sid}.B2_blind.{k}",
+                    b2_blind[k],
+                    TOTAL_KEYS[k],
+                    f"scenario {sid}: B2 planned from the same degraded estimate (not the comparison), {k}",
+                )
+        if b2_blind is not None:
+            scen_out[sid]["B2_blind"] = b2_blind
 
     # sensitivity: B5 against B2 at each assumption's low and high end, at the main run's settings, compared with
     # the main run itself (M04)

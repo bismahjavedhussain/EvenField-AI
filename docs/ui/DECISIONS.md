@@ -88,3 +88,11 @@ The stack is `-apple-system, BlinkMacSystemFont, Inter, sans-serif`. `system-ui`
 - **1024–1365 px:** the top bar gives up the wordmark's name, the long date and the freshness label, and the numeral steps down to 40 px.
 
 Phone and tablet captures (every tab at 390 × 844, 768 × 1024 and 1024 × 768) are now part of `npm run shots`.
+
+**U11. Saying what a result is (QA of 25 Dec 2026).**
+- *Replays:* every farm shows a past season, so Overview opens with pills ("Replay of Kharif 2025", "Simulated farm" or "Pilot farm", and where they apply "Rain-fed: no well or canal" and "Outside the tested districts"), each opening its reason. Dates that stand alone carry their year (`dateYear`, `whenFull`); chips, axes and sliders keep the short form under a caption that names the window.
+- *The week's window:* the plan runs 168 hours from its issue time and the chance of stress covers the 7 days after it, so the day strip starts at "Now" and then shows those same 7 dates, the chance grid labels them the same way and carries a 0–100 % scale, and a caption names the window ("Replay of the plan issued Tuesday 10 Mar 2026, 06:00, for the 7 days to Tuesday 17 Mar 2026, 06:00").
+- *Freshness:* the top bar's dot is green up to 5 days between the last clear Sentinel-2 view and the plan, amber to 10, red beyond (`lib/freshness.ts`); the label says the age; Accuracy gives each date's age.
+- *Explanations:* "Plus Clay embeddings" (it read "Plus clay", and the Urdu said clay soil) and why the clay and no-forecast models are not used, from the snapshot's own figures; what drives a large saving (usual practice's days of pumping, its depth and its drainage, from `season.totals.*.water_mm`, derived at export); the value range in the value-per-acre figure where assumption runs exist.
+- *New surfaces:* "About this data" (the replay, the comparison, the data and their licences, the model, the assumptions, the limits, the export date) and a one-page report that prints or saves as a PDF in its own window; the farmer's message can be shared to WhatsApp (`wa.me`), and on screens under 1024 px "Tonight" comes first on This week.
+- *Web basics:* a favicon and touch icon drawn from the wordmark's glyph, a link-preview image from a real capture (`app/opengraph-image.png`), `robots.txt`.

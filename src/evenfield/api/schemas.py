@@ -173,6 +173,8 @@ class FarmV2(BaseModel):
     name_ur: str | None = None
     district_ur: str | None = None
     energy: str = "diesel"
+    water: str = "well"  # "rain-fed": a barani farm with no well or canal (its plans show what a well would change)
+    outside: bool = False  # outside the ten districts the model was trained and tested in
     note: str | None = None
     phenology: dict[str, Any] | None = None
 

@@ -13,7 +13,7 @@ import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
 import { cropWords } from "@/lib/crop";
 import { useData } from "@/lib/data-context";
-import { dateLabel, fmt, monthLabel } from "@/lib/format";
+import { dateLabel, dateYear, fmt, monthLabel } from "@/lib/format";
 import { localName, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 import type { Lang, SeasonSeries } from "@/lib/types";
@@ -130,7 +130,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
         <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
           {hi != null && (
             <>
-              <div className="mb-1 font-semibold text-ink">{dateLabel(b.date[hi], lang)}</div>
+              <div className="mb-1 font-semibold text-ink">{dateYear(b.date[hi], lang)}</div>
               <TipRow color={CSSV.water} label="EvenField" value={`${fmt.int(b.dr_mean[hi])} mm`} />
               <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={`${fmt.int(a.dr_mean[hi])} mm`} />
               <TipRow color={CSSV.gold} label={t("stress_line", lang)} value={`${fmt.int(b.raw_mean[hi])} mm`} />
@@ -339,7 +339,7 @@ function DieselAndCo2({ series }: { series: SeasonSeries }) {
         <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
           {hi != null && (
             <>
-              <div className="mb-1 font-semibold text-ink">{dateLabel(dates[hi], lang)}</div>
+              <div className="mb-1 font-semibold text-ink">{dateYear(dates[hi], lang)}</div>
               <TipRow color={CSSV.water} label="EvenField" value={`${fmt.pkr(B.cum_pkr[hi])}, ${fmt.kg(B.cum_co2_kg[hi])}`} />
               <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={`${fmt.pkr(A.cum_pkr[hi])}, ${fmt.kg(A.cum_co2_kg[hi])}`} />
             </>

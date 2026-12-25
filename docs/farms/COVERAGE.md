@@ -70,15 +70,25 @@ Season replay of Rabi 2025-26 on a diesel well, EvenField against usual practice
 | Farm | Acres | Units | Days | Water, usual practice (m³) | Water, EvenField (m³) | Water saved | Diesel saved (L) | Wheat (maunds/acre) | Value (Rs/acre) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Jaranwala pilot farm (pilot) | 44.3 | 4 | 129 | 68,769 | 62,045 | +9.8 % | +139 | −0.01 | +951 |
+| Nasirabad | 12.3 | 1 | 163 | 50,329 | 35,352 | +29.8 % | +309 | −0.01 | +7,888 |
+| Dera Ismail Khan | 5.9 | 1 | 91 | 2,038 | 4,890 | −140.0 % | −59 | 0.00 | −3,113 |
 | Bahawalnagar | 25.3 | 2 | 122 | 45,846 | 42,382 | +7.6 % | +71 | −0.08 | +620 |
+| Bahawalnagar small | 8.7 | 1 | 128 | 20,172 | 19,663 | +2.5 % | +10 | +0.13 | +824 |
+| Chakwal barani | 3.6 | 1 | 88 | 2,649 | 1,630 | +38.5 % | +21 | −0.13 | +1,401 |
 | Faisalabad | 50.6 | 5 | 129 | 109,419 | 77,327 | +29.3 % | +662 | +0.29 | +5,110 |
 | Hafizabad | 25.3 | 2 | 127 | 38,205 | 29,851 | +21.9 % | +172 | −0.11 | +1,760 |
+| Hafizabad small | 4.7 | 1 | 121 | 4,890 | 4,992 | −2.1 % | −2 | 0.00 | −139 |
+| Hafizabad solar-pump | 11.9 | 1 | 129 | 21,735 | 14,186 | +34.7 % | 0 | −0.34 | −1,181 |
 | Okara | 50.6 | 5 | 123 | 61,128 | 52,061 | +14.8 % | +187 | +0.55 | +3,089 |
 | Sahiwal | 25.3 | 2 | 140 | 61,128 | 57,257 | +6.3 % | +80 | +0.27 | +1,948 |
 | Sargodha | 50.6 | 5 | 117 | 61,128 | 53,793 | +12.0 % | +151 | −0.06 | +722 |
 | Sheikhupura | 25.3 | 2 | 120 | 38,205 | 30,768 | +19.5 % | +153 | −0.14 | +1,399 |
+| Sheikhupura grid-pump | 19.8 | 2 | 77 | 18,033 | 18,440 | −2.3 % | 0 | −0.02 | −124 |
 | Vihari | 50.6 | 5 | 123 | 114,309 | 92,303 | +19.2 % | +454 | −0.45 | +1,253 |
+| Vihari small | 7.9 | 1 | 95 | 10,596 | 10,494 | +1.0 % | +2 | +0.31 | +1,178 |
 | Qambar Shahdadkot | 25.3 | 2 | 96 | 40,650 | 43,095 | −6.0 % | −50 | +0.28 | +339 |
+| Qambar Shahdadkot small | 3.2 | 1 | 97 | 4,075 | 5,298 | −30.0 % | −25 | +2.83 | +7,400 |
+| Qambar Shahdadkot solar-pump | 3.2 | 1 | 85 | 6,298 | 7,709 | −22.4 % | 0 | +1.22 | +4,284 |
 | Sanghar | 50.6 | 5 | 123 | 147,318 | 141,308 | +4.1 % | +124 | +0.12 | +1,195 |
 
 Days with no unit stressed, and stress-days (the farm's area above its stress line, counted in stressed units, summed over days):
@@ -86,18 +96,30 @@ Days with no unit stressed, and stress-days (the farm's area above its stress li
 | Farm | Days with no unit stressed: usual practice | EvenField | Stress-days: usual practice | EvenField |
 |---|---:|---:|---:|---:|
 | Jaranwala pilot farm (pilot) | 93 % | 84 % | 0.8 | 1.0 |
+| Nasirabad | 98 % | 98 % | 1.2 | 0.5 |
+| Dera Ismail Khan | 100 % | 100 % | 0.0 | 0.0 |
 | Bahawalnagar | 100 % | 94 % | 0.0 | 0.5 |
+| Bahawalnagar small | 94 % | 99 % | 3.8 | 0.1 |
+| Chakwal barani | 100 % | 89 % | 0.0 | 2.1 |
 | Faisalabad | 90 % | 56 % | 9.0 | 6.4 |
 | Hafizabad | 100 % | 95 % | 0.0 | 0.3 |
+| Hafizabad small | 100 % | 100 % | 0.0 | 0.0 |
+| Hafizabad solar-pump | 100 % | 99 % | 0.0 | 0.2 |
 | Okara | 89 % | 86 % | 4.8 | 0.8 |
 | Sahiwal | 89 % | 43 % | 9.4 | 10.6 |
 | Sargodha | 99 % | 81 % | 0.2 | 0.9 |
 | Sheikhupura | 100 % | 90 % | 0.0 | 1.1 |
+| Sheikhupura grid-pump | 94 % | 83 % | 0.9 | 1.1 |
 | Vihari | 89 % | 30 % | 3.5 | 7.4 |
+| Vihari small | 89 % | 98 % | 5.0 | 0.2 |
 | Qambar Shahdadkot | 88 % | 90 % | 4.3 | 1.0 |
+| Qambar Shahdadkot small | 84 % | 94 % | 13.2 | 0.8 |
+| Qambar Shahdadkot solar-pump | 87 % | 94 % | 6.9 | 1.9 |
 | Sanghar | 76 % | 76 % | 10.1 | 6.0 |
 
-Across the 10 wheat demonstration farms, EvenField used a median 13.4 % less water than usual practice (from 6.0 % more to 29.3 % less), for a median value of Rs 1,326 per acre (from Rs 339 to Rs 5,110). The wheat difference ranges from −0.45 to +0.55 maunds per acre. On the pilot, four paired sampling seeds gave from −0.02 to +0.02 maunds per acre; each farm's replay uses one seed.
+Across the 20 wheat demonstration farms, EvenField used a median 6.9 % less water than usual practice (from 140.0 % more to 38.5 % less), for a median value of Rs 1,224 per acre (from Rs -3,113 to Rs 7,888). The wheat difference ranges from −0.45 to +2.83 maunds per acre. On the pilot, four paired sampling seeds gave from −0.02 to +0.02 maunds per acre; each farm's replay uses one seed.
+
+Not wheat-like in their own NDVI (M14), so their figures assume wheat: Chakwal barani.
 
 ### Cotton, Kharif 2025
 
@@ -148,8 +170,14 @@ What the farms show:
 - **Mixed cropping.** Sahiwal's farm is 88 % wheat-like (M14). Its other patches, potato followed by maize, trip the per-unit stress flag under any plan that does not flood the whole farm, so its days with no unit stressed understate how the wheat did: EvenField protected more of it.
 - **The end of the season.** Before M16 the planner could reach the irrigation cut-off with the soil part-empty: on Bahawalnagar that cost all of the season's value. With the look-ahead it waters before the cut-off. In a wet finish that water is partly wasted (Hafizabad, where about 90 mm of rain fell after the cut-off in 2026), which is the price of not losing the crop in a dry one.
 - **Sindh.** On the two Sindh farms EvenField saved the least water. On Sanghar, usual practice itself left the crop stressed on many days; EvenField reduced that and protected more wheat while using 4.1 % less water. On Qambar Shahdadkot it used 6.0 % more water than usual practice, cut the stress-days from 4.3 to 1.0 and protected 0.28 maunds of wheat an acre.
+- **The field-outline farms (M26).** Ten wheat farms sit on Fields of The World's 2025 outlines: small farms, a solar and a grid pump, two more in Sindh and three outside the ten districts. Four are behind usual practice, and are reported as they are (the owner's decision):
+  - *Hafizabad solar-pump:* 34.7 % less water, but a pump that runs in daylight only could not always reach the wheat in time (0.34 maunds less an acre, −Rs 1,181).
+  - *Dera Ismail Khan:* the wheat was sown late (emergence in mid-January, after a crop that held the field until December), and usual practice's single watering happened to be enough: even perfect foresight used 4,279 m³ against usual practice's 2,038. EvenField used 4,890 m³, close to perfect foresight, for the same wheat (−Rs 3,113). The farm is outside the tested districts.
+  - *Hafizabad small and Sheikhupura grid-pump:* within Rs 140 an acre of usual practice either way.
+  - *Qambar Shahdadkot's small farms:* usual practice left the wheat short (2.8 and 1.2 maunds an acre protected by EvenField), at 30 % and 22 % more water.
+  - *Chakwal barani:* the farm has no well or canal; rain alone secured 95.4 % of the expected wheat, and the replay shows what a well would add.
 - **Cotton and maize.** On every Kharif farm EvenField's value came within Rs 750 an acre of perfect foresight, either side, so its savings depend on how wasteful usual practice is.
-  - *Bahawalnagar:* on its sandy soil the rule floods the cotton 101 times in 164 days, and 746 mm of its 1,890 mm drains below the roots. EvenField used 635 mm, close to perfect foresight's 623 mm. No farmer floods that often, so Bahawalnagar's Rs 31,258 an acre for cotton and Rs 14,391 for maize overstate what a real farm would gain.
+  - *Bahawalnagar:* on its sandy soil the rule pumps water on 101 of the 164 days, and 746 mm of its 1,890 mm drains below the roots. EvenField used 635 mm, close to perfect foresight's 623 mm. No farmer pumps that often, so Bahawalnagar's Rs 31,258 an acre for cotton and Rs 14,391 for maize overstate what a real farm would gain.
   - *Yield given up:* on both Bahawalnagar farms EvenField gave up some yield (0.22 maunds of seed cotton and 0.44 of maize an acre); at these prices the diesel saved is worth more.
   - *Sanghar's cotton:* usual practice could not keep the crop out of stress (23.6 stress-days against EvenField's 8.4). EvenField used 6.9 % more water and protected 0.56 maunds of seed cotton an acre.
 - **The inlet.** The corner the water enters from orders the units, and so which unit a queue of floods reaches first. On Vihari's cotton farm the other corner gave Rs 5,933 an acre rather than Rs 4,020 (M24). Three wheat farms moved to their north-west corner when the rule was made explicit. On Qambar Shahdadkot that turned 7.6 % less water and 0.09 maunds of wheat given up into 6.0 % more water and 0.28 maunds protected. A real farm's inlet should be recorded with its boundary.

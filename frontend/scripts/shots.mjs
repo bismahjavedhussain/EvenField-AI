@@ -198,6 +198,9 @@ function plan() {
     state("farm_panel_cotton", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-crop-cotton]" }]),
     // the theme switch in a light browser: the page and the 3D farm should both turn dark
     state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
+    // what the data are, and the farm's printable report (QA of 25 Dec 2026)
+    state("about_sheet", "/?tab=accuracy", [{ click: "[data-shot=open-about]" }]),
+    state("report_sheet", "/?farm=bahawalnagar-cotton-demo&tab=accuracy", [{ click: "[data-shot=open-report]" }]),
     // the farm panel on a phone: every row's name in full, its badges below it
     { ...state("phone_farm_panel", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]), w: 390, h: 844, mobile: true },
   );

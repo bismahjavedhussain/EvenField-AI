@@ -8,7 +8,8 @@ import { Popover } from "./ui/Overlay";
 import Segmented from "./ui/Segmented";
 import { getJob, isLive, runFarm, type FarmEntry, type FarmJob } from "@/lib/data";
 import { useCatalogue, useOptionalData } from "@/lib/data-context";
-import { dateLabel, fmt, whenLong } from "@/lib/format";
+import { addDays, dateLabel, dateRange, dateYear, whenFull } from "@/lib/format";
+import { AGE_TONE, ageLabel, dataAge } from "@/lib/freshness";
 import { localName, t, type Key } from "@/lib/i18n";
 import { TABS, useUi, type Tab } from "@/lib/store";
 import { chooseTheme, useTheme } from "@/lib/theme";
@@ -45,9 +46,11 @@ export default function TopBar() {
     on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [tab, lang]);
   return (
+    // 1366 px and wider: the left column is never narrower than its content (the farm's name, up to 16 rem, is not
+    // cut: QA of 25 Dec 2026), so the tabs stay centred where there is room and move right only as far as needed.
     // 1024–1365 px (a tablet held sideways, a small laptop): one row still, but the tabs no longer centred, and the
     // wordmark's name, the long date and the freshness label give way so nothing overlaps
-    <header className="relative z-30 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-6 px-14 max-[1366px]:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:flex max-lg:h-auto max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-2 max-lg:px-8 max-md:px-4 max-lg:pt-2 max-lg:pb-2">
+    <header className="relative z-30 grid h-16 shrink-0 grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)] items-center gap-6 px-14 max-[1366px]:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:flex max-lg:h-auto max-lg:flex-wrap max-lg:gap-x-2 max-lg:gap-y-2 max-lg:px-8 max-md:px-4 max-lg:pt-2 max-lg:pb-2">
       <div className="flex min-w-0 items-center gap-4 max-lg:flex-1 max-lg:gap-2 max-md:gap-1">
         <span className="flex shrink-0 items-center gap-2 text-title text-ink" dir="ltr" lang="en" aria-label="EvenField">
           <Mark />
@@ -116,8 +119,10 @@ export function statusLabel(f: FarmEntry, lang: Lang): string {
   return t("farm_not_run", lang);
 }
 
-/** The farm's name in the top bar: a demonstration farm by its district (the list gives the full name). */
+/** The farm's name in the top bar: a demonstration farm by its district, the pilot by its place (the list gives the
+ * full name, so the top bar never cuts it: QA of 25 Dec 2026). */
 function farmShort(f: FarmEntry, lang: Lang): string {
+  if (f.kind === "pilot") return t("pilot_short", lang);
   if (f.kind !== "demo") return farmName(f, lang);
   return lang === "ur" && f.district_ur ? f.district_ur : localName(f.district, lang);
 }
@@ -135,7 +140,7 @@ function FarmSwitcher() {
       title={farmName(farm, lang)}
       data-shot="farm-switcher"
       onClick={() => setSheet("farms")}
-      className="flex h-8 min-w-0 items-center gap-2 rounded-control px-2 text-label font-semibold text-ink transition-colors hover:bg-fill"
+      className="flex h-8 min-w-0 max-w-64 items-center gap-2 rounded-control px-2 text-label font-semibold text-ink transition-colors hover:bg-fill"
     >
       <span className={`truncate ${ur ? "urdu leading-none" : ""}`}>{farmShort(farm, lang)}</span>
       <ChevronDown size={14} strokeWidth={2.25} className="shrink-0 text-muted" />
@@ -178,13 +183,13 @@ function DatePicker() {
         type="button"
         aria-expanded={open}
         data-shot="date-picker"
-        aria-label={t("week_from", lang, { date: dateLabel(date, lang) })}
+        aria-label={t("week_plan", lang, { range: dateRange(date, addDays(date, 7), lang) })}
         onClick={() => setOpen((v) => !v)}
         className="flex h-8 shrink-0 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink"
       >
         <CalendarDays size={14} strokeWidth={2} className="shrink-0 max-md:hidden" />
         {/* the long label where there is room; the date alone on a phone and at 1024–1365 px */}
-        <span className={`max-md:hidden lg:max-[1366px]:hidden ${ur ? "urdu leading-none" : ""}`}>{t("week_from", lang, { date: dateLabel(date, lang) })}</span>
+        <span className="tabular-nums max-md:hidden lg:max-[1366px]:hidden">{dateRange(date, addDays(date, 7), lang)}</span>
         <span className="hidden tabular-nums max-md:inline lg:max-[1366px]:inline">{dateLabel(date, lang)}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={t("dates_title", lang)} width={320}>
@@ -201,7 +206,7 @@ function DatePicker() {
               }}
               className={`h-8 rounded-pill px-3 text-label tabular-nums transition-colors ${d === date ? "bg-ink font-semibold text-page" : "bg-fill text-ink hover:bg-hairline"}`}
             >
-              {dateLabel(d, lang)}
+              {dateYear(d, lang)}
             </button>
           ))}
         </div>
@@ -247,16 +252,17 @@ function DatePicker() {
 
 function Freshness() {
   const data = useOptionalData();
-  const { lang } = useUi();
+  const { lang, setSheet } = useUi();
   const ur = lang === "ur";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement | null>(null);
   if (!data) return null;
   const { snap } = data;
+  const age = dataAge(snap);
   const rows: [string, string][] = [
-    [t("s1_pass", lang), snap.sar.date ? dateLabel(snap.sar.date, lang) : "–"],
-    [t("s2_view", lang), snap.imagery?.date ? dateLabel(snap.imagery.date, lang) : "–"],
-    [t("forecast_issued", lang), whenLong(snap.farm.issued, lang)],
+    [t("s1_pass", lang), snap.sar.date ? dateYear(snap.sar.date, lang) : "–"],
+    [t("s2_view", lang), snap.imagery?.date ? dateYear(snap.imagery.date, lang) : "–"],
+    [t("forecast_issued", lang), whenFull(snap.farm.issued, lang)],
   ];
   return (
     <>
@@ -265,10 +271,12 @@ function Freshness() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-8 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink max-md:hidden lg:max-[1366px]:hidden"
+        aria-label={ageLabel(age.days, lang)}
+        className="flex h-8 items-center gap-2 rounded-control px-2 text-label text-muted transition-colors hover:bg-fill hover:text-ink max-md:hidden"
       >
-        <span className="size-1.5 rounded-pill bg-crop-healthy" aria-hidden />
-        <span className={ur ? "urdu leading-none" : ""}>{t("data_fresh", lang, { date: dateLabel(snap.imagery?.date ?? snap.farm.t0, lang) })}</span>
+        {/* green up to 5 days (a Sentinel-2 revisit), amber to 10, red beyond: counted from the plan's own date */}
+        <span className={`size-2 rounded-pill ${AGE_TONE[age.tone]}`} aria-hidden />
+        <span className={`lg:max-[1366px]:hidden ${ur ? "urdu leading-none" : ""}`}>{ageLabel(age.days, lang)}</span>
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={t("freshness", lang)} width={320} align="end">
         <dl className="flex flex-col">
@@ -279,7 +287,18 @@ function Freshness() {
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-caption text-muted">{[snap.attribution, snap.imagery?.attribution].filter(Boolean).join(". ")}</p>
+        <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t("age_note", lang, { date: dateYear(snap.farm.t0, lang) })}</p>
+        <p className="mt-2 text-caption text-muted">{[snap.attribution, snap.imagery?.attribution].filter(Boolean).join(". ")}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setSheet("about");
+          }}
+          className="mt-3 h-8 rounded-pill bg-fill px-3 text-label font-semibold text-ink transition-colors hover:bg-hairline"
+        >
+          <span className={ur ? "urdu leading-none" : ""}>{t("about_button", lang)}</span>
+        </button>
       </Popover>
     </>
   );

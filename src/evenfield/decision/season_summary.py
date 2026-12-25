@@ -41,6 +41,24 @@ VALUE_KEYS = {
 }
 
 
+def with_depth(totals: dict, area_m2: float) -> dict:
+    """Add each plan's season water as a depth over the farm (mm) to a snapshot's season totals, in place.
+
+    The depth is ``season.<plan>.water_m3`` spread over the farm's area, so it carries no registry key of its own
+    (the snapshot's KeyedValue has no field to name the source; it is always that plan's water_m3). It lets the
+    dashboard say what drives a large saving (a baseline that floods 1,900 mm, much of it draining past the roots:
+    QA of 25 Dec 2026)."""
+    for t in totals.values():
+        w = t.get("water_m3")
+        if isinstance(w, dict) and w.get("value") is not None and area_m2 > 0:
+            t["water_mm"] = {
+                "value": round(float(w["value"]) / area_m2 * 1000.0, 1),
+                "unit": "mm",
+                "registry_key": None,
+            }
+    return totals
+
+
 def value_vs_b2(b2: dict, b5: dict, acres: float, price: float) -> dict:
     wheat = b2["wheat_loss_maunds_per_acre"] - b5["wheat_loss_maunds_per_acre"]
     energy = b2["energy_cost_pkr"] - b5["energy_cost_pkr"]

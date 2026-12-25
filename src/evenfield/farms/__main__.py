@@ -24,6 +24,9 @@ def main() -> int:
     sub.add_parser("list")
     demo = sub.add_parser("demo")
     demo.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize"])
+    demo.add_argument(
+        "--fields", action="store_true", help="place the farms on real field outlines (evenfield.farms.fields)"
+    )
     add = sub.add_parser("add")
     add.add_argument("--name", required=True)
     add.add_argument("--boundary", type=Path, required=True, help="GeoJSON file with the farm polygon (WGS84)")
@@ -57,9 +60,14 @@ def main() -> int:
                 f"{f['id']:28s} {f['kind']:5s} {f['district']:18s} {f['acres']:6.1f} ac  {f['status']:12s} {', '.join(f['dates'])}"
             )
     elif args.cmd == "demo":
-        from evenfield.farms.demo import main as demo_main
+        if args.fields:
+            from evenfield.farms.fields import main as fields_main
 
-        demo_main(["--crop", args.crop])
+            fields_main()
+        else:
+            from evenfield.farms.demo import main as demo_main
+
+            demo_main(["--crop", args.crop])
         Catalogue()  # seeds the new farms into the live catalogue
     elif args.cmd == "add":
         gj = json.loads(args.boundary.read_text(encoding="utf-8"))
@@ -99,6 +107,8 @@ def main() -> int:
             for f in args.farms:
                 ctx = FarmContext(cat.get(f))
                 ctx.ensure_fresh()
+                if not ctx.has_data():  # a farm outside the data sites: its data first, then its own season's dates
+                    pipeline.prepare(ctx)
                 dates[f] = sorted(set(dates[f]) | set(auto_dates(ctx)))
                 print(f"{f}: weeks from {', '.join(dates[f])}")
         pipeline.run_farms(

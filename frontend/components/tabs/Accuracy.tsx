@@ -7,11 +7,13 @@
 import { scaleBand, scaleLinear } from "d3-scale";
 import { useRef, useState } from "react";
 import { ChartFrame, ChartMenu, Label, Tip, TipRow, barRight, useBox } from "../charts/kit";
+import { isFieldOutlineFarm } from "../FarmFacts";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
 import { cropId, cropWords } from "@/lib/crop";
 import { assumption, useData } from "@/lib/data-context";
-import { dateLabel, fmt, timeLabel } from "@/lib/format";
+import { dateYear, fmt, timeLabel } from "@/lib/format";
+import { AGE_TONE, beforeLabel, dataAge } from "@/lib/freshness";
 import { VARIANT_NAME, localName, rtl, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 
@@ -135,6 +137,17 @@ function Skill() {
   const barY = (cy: number) => (narrow ? cy + 2 : cy - 8);
   const barH = narrow ? 12 : 16;
   const title = t("skill_title", lang);
+  const ab = snap.model.ablation;
+  const ur = lang === "ur";
+  // QA 13: the clay row is the Clay foundation model's features (not clay soil), and the no-forecast row ties on the
+  // surface but loses in the root zone; both are said under the chart, from the snapshot's own figures
+  const notes = [
+    t("skill_in_use", lang, { v: fmt.two(snap.model.ssm_skill.value) }),
+    ab.pi_fusion_clay ? t("skill_clay_note", lang) : null,
+    ab.pi_fusion_noforecast?.dr_rmse && ab.pi_fusion?.dr_rmse
+      ? t("skill_forecast_note", lang, { a: fmt.one(ab.pi_fusion_noforecast.dr_rmse.value), b: fmt.one(ab.pi_fusion.dr_rmse.value) })
+      : null,
+  ].filter(Boolean) as string[];
   return (
     <ChartFrame
       title={
@@ -144,6 +157,13 @@ function Skill() {
       }
       className="h-full"
       menu={<ChartMenu title={title} name="forecast-skill" svg={svg} table={{ columns: ["model", "surface-moisture skill"], rows: rows.map((r) => [VARIANT_NAME[r.k]?.[lang] ?? r.k, r.v]) }} />}
+      footer={
+        <div className={`mt-2 flex flex-col gap-1 text-caption text-muted ${ur ? "urdu" : ""}`}>
+          {notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
+      }
     >
       <div ref={box} className="absolute inset-0">
         {w > 0 && (
@@ -261,25 +281,40 @@ function Freshness() {
   const { snap } = useData();
   const { lang, setSheet } = useUi();
   const ur = lang === "ur";
-  const rows: [string, string][] = [
-    [t("s1_pass", lang), snap.sar.date ? dateLabel(snap.sar.date, lang) : "–"],
-    [t("s2_view", lang), snap.imagery?.date ? dateLabel(snap.imagery.date, lang) : "–"],
-    [t("forecast_issued", lang), `${dateLabel(snap.farm.issued, lang)}, ${timeLabel(snap.farm.issued)}`],
+  const age = dataAge(snap);
+  const rows: [string, string, string][] = [
+    [t("s1_pass", lang), snap.sar.date ? dateYear(snap.sar.date, lang) : "–", beforeLabel(snap.sar.date, snap.farm.t0, lang)],
+    [t("s2_view", lang), snap.imagery?.date ? dateYear(snap.imagery.date, lang) : "–", beforeLabel(snap.imagery?.date, snap.farm.t0, lang)],
+    [t("forecast_issued", lang), `${dateYear(snap.farm.issued, lang)}, ${timeLabel(snap.farm.issued)}`, ""],
   ];
   return (
     <section aria-label={t("freshness_title", lang)}>
       <h3 className={`text-title ${ur ? "urdu" : ""}`}>{t("freshness_title", lang)}</h3>
       <dl className="mt-3 flex flex-col">
-        {rows.map(([label, value]) => (
+        {rows.map(([label, value, before], i) => (
           <div key={label} className="flex items-center justify-between gap-4 border-b border-hairline py-3 last:border-b-0">
             <dt className={`text-label text-muted ${ur ? "urdu" : ""}`}>{label}</dt>
-            <dd className="text-label font-semibold text-ink">{value}</dd>
+            <dd className="flex items-center gap-2 text-end text-label font-semibold text-ink">
+              {i === 1 && <span className={`size-2 shrink-0 rounded-pill ${AGE_TONE[age.tone]}`} aria-hidden />}
+              <span>
+                {value}
+                {before && <span className={`block text-caption font-normal text-muted ${ur ? "urdu" : ""}`}>{before}</span>}
+              </span>
+            </dd>
           </div>
         ))}
       </dl>
-      <button type="button" onClick={() => setSheet("results")} className="mt-4 h-9 rounded-pill bg-ink px-4 text-label font-semibold text-page transition-opacity hover:opacity-90">
-        <span className={ur ? "urdu leading-none" : ""}>{t("all_results", lang)}</span>
-      </button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setSheet("results")} className="h-9 rounded-pill bg-ink px-4 text-label font-semibold text-page transition-opacity hover:opacity-90">
+          <span className={ur ? "urdu leading-none" : ""}>{t("all_results", lang)}</span>
+        </button>
+        <button type="button" data-shot="open-about" onClick={() => setSheet("about")} className="h-9 rounded-pill bg-fill px-4 text-label font-semibold text-ink transition-colors hover:bg-hairline">
+          <span className={ur ? "urdu leading-none" : ""}>{t("about_button", lang)}</span>
+        </button>
+        <button type="button" data-shot="open-report" onClick={() => setSheet("report")} className="h-9 rounded-pill bg-fill px-4 text-label font-semibold text-ink transition-colors hover:bg-hairline">
+          <span className={ur ? "urdu leading-none" : ""}>{t("report_button", lang)}</span>
+        </button>
+      </div>
     </section>
   );
 }
@@ -300,9 +335,9 @@ function FarmInputs() {
     [t("f_units", lang), String(snap.units.length)],
     ...(ph
       ? ([
-          [t("f_emergence", lang), dateLabel(ph.emergence_date, lang)],
-          [t(wheat ? "f_peak" : "f_peak_green", lang), dateLabel(ph.peak_date, lang)],
-          [t("f_maturity", lang), dateLabel(ph.maturity_date, lang)],
+          [t("f_emergence", lang), dateYear(ph.emergence_date, lang)],
+          [t(wheat ? "f_peak" : "f_peak_green", lang), dateYear(ph.peak_date, lang)],
+          [t("f_maturity", lang), dateYear(ph.maturity_date, lang)],
           ...(share != null ? ([[t("f_wheat", lang, cw), fmt.pct(share, 0)]] as [string, string][]) : []),
         ] as [string, string][])
       : []),
@@ -320,7 +355,13 @@ function FarmInputs() {
         ))}
       </dl>
       {unlike && <p className={`mt-3 rounded-chip bg-badge-warn-bg px-3 py-2 text-label text-badge-warn-text ${ur ? "urdu" : ""}`}>{t(wheat ? "f_not_wheat" : "f_not_crop", lang, cw)}</p>}
-      {snap.farm.note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{t(snap.farm.kind === "demo" ? "f_note_demo" : "f_note_user", lang, cw)}</p>}
+      {snap.farm.outside && <p className={`mt-3 rounded-chip bg-badge-warn-bg px-3 py-2 text-label text-badge-warn-text ${ur ? "urdu" : ""}`}>{t("outside_about", lang)}</p>}
+      {/* a farm on real field outlines (and the outside ones) is not "placed on the crop inside a data site" */}
+      {snap.farm.note && (
+        <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>
+          {snap.farm.kind === "demo" ? (isFieldOutlineFarm(snap) ? t("sim_about_fields", lang) : t("f_note_demo", lang, cw)) : t("f_note_user", lang, cw)}
+        </p>
+      )}
     </section>
   );
 }

@@ -79,6 +79,8 @@ export default function FarmPanel() {
         />
         <span className={`mt-1 text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{t("filter_area", lang)}</span>
         <div className="flex flex-wrap items-center gap-3">
+          {/* four provinces since the KP and Balochistan farms: the control scrolls sideways where it does not fit */}
+          <div className="no-scrollbar max-w-full overflow-x-auto">
           <Segmented<string>
             label={t("filter_area", lang)}
             value={province}
@@ -89,6 +91,7 @@ export default function FarmPanel() {
             size="sm"
             options={[ALL, ...provinces].map((p) => ({ value: p, label: p === ALL ? t("filter_all", lang) : localName(p, lang), urdu: ur, shot: `filter-province-${p}` }))}
           />
+          </div>
           <select
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
@@ -133,7 +136,8 @@ export default function FarmPanel() {
                   >
                     <span className="min-w-0 max-md:w-full">
                       <span className={`block truncate text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{farmName(f, lang)}</span>
-                      <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>{t("farm_line", lang, { district: districtName(f), acres: fmt.one(f.acres) })}</span>
+                      {/* a demonstration farm is simulated, and the list says so (QA of 25 Dec 2026) */}
+                      <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>{t(f.kind === "demo" ? "farm_line_sim" : "farm_line", lang, { district: districtName(f), acres: fmt.one(f.acres) })}</span>
                     </span>
                     {asking !== f.id && (
                       <span className="flex shrink-0 items-center gap-2">

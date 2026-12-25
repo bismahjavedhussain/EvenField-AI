@@ -1,7 +1,9 @@
 "use client";
 
-// The side sheets: the farmer's WhatsApp message, the full results table for every plan, a chart's data table, and
-// adding a farm (live mode).
+// The side sheets: the farmer's WhatsApp message, the full results table for every plan, a chart's data table,
+// adding a farm (live mode), what the data are, and the farm's printable report.
+import { MessageCircle } from "lucide-react";
+import { About, Report } from "./AboutReport";
 import AddFarm from "./AddFarm";
 import FarmPanel from "./FarmPanel";
 import { Sheet } from "./ui/Overlay";
@@ -30,6 +32,12 @@ export default function Sheets() {
       </Sheet>
       <Sheet open={sheet === "add-farm"} onClose={close} title={t("add_farm", lang)} width={480}>
         {sheet === "add-farm" && <AddFarm />}
+      </Sheet>
+      <Sheet open={sheet === "about"} onClose={close} title={t("about_button", lang)} width={560}>
+        {sheet === "about" && <About />}
+      </Sheet>
+      <Sheet open={sheet === "report"} onClose={close} title={t("report_button", lang)} width={720}>
+        {sheet === "report" && <Report />}
       </Sheet>
       <Sheet open={typeof sheet === "object" && sheet != null} onClose={close} title={typeof sheet === "object" && sheet ? sheet.title : ""} width={640}>
         {typeof sheet === "object" && sheet && (
@@ -83,6 +91,16 @@ function Message() {
           ))}
         </div>
       </div>
+      {/* the message, ready to send from WhatsApp (wa.me opens the app on a phone, WhatsApp Web elsewhere) */}
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(snap.advisory[lang])}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-9 items-center justify-center gap-2 rounded-pill bg-water-soft px-4 text-label font-semibold text-water-text transition-opacity hover:opacity-90"
+      >
+        <MessageCircle size={14} strokeWidth={2.25} aria-hidden />
+        <span className={ur ? "urdu leading-none" : ""}>{t("share_whatsapp", lang)}</span>
+      </a>
       <div className="grid grid-cols-3 gap-2">
         {t("replies", lang)
           .split("|")

@@ -25,7 +25,9 @@ from evenfield.api.derived import derived_items
 from evenfield.api.schemas import SnapshotV2
 from evenfield.api.snapshot_v2 import Keys, build_plans, derived_section, model_section
 from evenfield.core.config import PROJECT_ROOT
+from evenfield.decision.season_summary import with_depth
 from evenfield.engine.advisory import advisory_ssml_v2, advisory_text_v2
+from evenfield.farms.catalogue import sites
 from evenfield.farms.context import FarmContext
 from evenfield.models.channels import EPOCH
 from evenfield.registry import Registry
@@ -103,6 +105,17 @@ def imagery(ctx: FarmContext, t0: str) -> tuple[bytes, dict[str, Any]] | None:
     return png, {"bounds": bounds, "date": date, "attribution": "Contains modified Copernicus Sentinel data 2026"}
 
 
+def outside_tested_districts(district: str) -> bool:
+    """True for a farm outside the ten districts of the 30 data sites, where the model was trained, calibrated and
+    tested (the KP, Balochistan and Potohar farms). Spellings differ ("Sheikhpura" in the sites, "Sheikhupura" in the
+    farm names), so letters are compared without the vowels that vary."""
+
+    def key(s: str) -> str:
+        return "".join(c for c in s.lower() if c.isalpha() and c not in "aeiouy")
+
+    return key(district) not in {key(s["district"]) for s in sites()}
+
+
 def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str, Any], dict[str, Any]]:
     """(document, companion files) for the farm on issue date ``t0``; file references are relative to ``base``."""
     farm, a, ph = ctx.farm, ctx.assumptions(), ctx.phenology()
@@ -172,6 +185,7 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
         },
         "b5_chosen": {x.split(".")[-1]: k(x) for x in k.latest if x.startswith("season.b5_chosen.")},
     }
+    with_depth(season["totals"], float(static.patch_areas_m2().sum()))
     img = imagery(ctx, t0)
     lon, lat = farm.center
     snap: dict[str, Any] = {
@@ -196,6 +210,10 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
             "name_ur": farm.name_ur or None,
             "district_ur": farm.district_ur or None,
             "energy": ctx.energy,
+            # a rain-fed (barani) farm has no well or canal: its plans show what a tube well would change
+            "water": farm.profile.get("water", "well"),
+            # outside the ten districts the model was trained and tested in: its accuracy there is unmeasured
+            "outside": outside_tested_districts(farm.district),
             "note": farm.note or None,
             "phenology": {
                 x: ph[x]

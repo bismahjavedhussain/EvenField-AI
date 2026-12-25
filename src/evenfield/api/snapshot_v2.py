@@ -25,6 +25,7 @@ import pandas as pd
 from evenfield.api.schemas import SnapshotV2
 from evenfield.core.config import PROJECT_ROOT
 from evenfield.decision.actions import merge_actions
+from evenfield.decision.season_summary import ACRE_M2, with_depth
 from evenfield.engine.advisory import WEEKDAY_EN, WEEKDAY_UR, advisory_ssml_v2, advisory_text_v2
 from evenfield.registry import Assumptions, Registry
 from evenfield.registry.store import git_sha
@@ -433,6 +434,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
     totals = json.loads((SEASON / "totals.json").read_text(encoding="utf-8"))
     policies = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"]
     s_totals = {p: {m: k(f"season.{p}.{m}") for m in SEASON_METRICS if k.has(f"season.{p}.{m}")} for p in policies}
+    with_depth(s_totals, float(f["area_acres"]) * ACRE_M2)  # each plan's water as a depth (mm), for the dashboard
     benefit = {}
     for name, key, _, _, _, _ in KPI_DEFS:
         b2key = {

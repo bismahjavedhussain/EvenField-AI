@@ -152,7 +152,13 @@ class Catalogue:
                         district=p["district"],
                         province=p["province"],
                         boundary=feat["geometry"],
-                        source={"kind": "site", "site_id": p["site_id"]},
+                        # a farm outside the 30 data sites has its own record, downloaded by the pipeline
+                        # (evenfield.farms.fields: the KP, Balochistan and Potohar farms)
+                        source=(
+                            {"kind": "site", "site_id": p["site_id"]}
+                            if p.get("site_id")
+                            else {"kind": "field", "field_id": p["id"]}
+                        ),
                         kind="demo",
                         profile=p.get("profile", {}),
                         crop=crop,

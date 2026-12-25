@@ -7,12 +7,13 @@ import { scaleLinear } from "d3-scale";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { area, line } from "d3-shape";
 import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, monthTicks, spread, ticks3, useBox } from "../charts/kit";
+import FarmFacts from "../FarmFacts";
 import { FarmSlot } from "../farm/FarmStage";
 import { Stat } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
 import { cropWords } from "@/lib/crop";
-import { dateLabel, fmt, monthLabel, whenLong } from "@/lib/format";
+import { dateYear, fmt, monthLabel, whenFull } from "@/lib/format";
 import { localName, t, tpl } from "@/lib/i18n";
 import { assumption, useData } from "@/lib/data-context";
 import { useUi } from "@/lib/store";
@@ -37,7 +38,9 @@ export default function Overview() {
   const wPct = b2.water_saved_pct.value;
   const yPts = b2.yield_secured_points.value;
   const valuePa = b2.value_pkr_per_acre.value;
-  const heroKey = wPct >= 1 ? "hero" : yPts >= 0.1 ? "hero_yield" : valuePa > 0 ? "hero_value" : "hero_even";
+  // a rain-fed (barani) farm has no well: its headline is what rain alone secured, against what a well would add
+  const rainfed = snap.farm.water === "rain-fed";
+  const heroKey = rainfed ? "hero_rainfed" : wPct >= 1 ? "hero" : yPts >= 0.1 ? "hero_yield" : valuePa > 0 ? "hero_value" : "hero_even";
   const more = (v: number) => v < 0;
   const notDiesel = Boolean(snap.farm.energy && snap.farm.energy !== "diesel");
   const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
@@ -46,7 +49,9 @@ export default function Overview() {
   return (
     // under 1024 px: one column, sentence, farm, figures two to a row, the season's water, value per acre
     <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto_minmax(0,0.7fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col max-lg:gap-y-6 [@media(max-height:820px)]:gap-y-6">
-      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-4 pb-2 max-lg:gap-6 max-lg:pt-0">
+      <div className="col-span-6 flex min-h-0 flex-col justify-between gap-4 pt-2 pb-2 max-lg:gap-6 max-lg:pt-0">
+        <div className="flex flex-col gap-4">
+        <FarmFacts snap={snap} lang={lang} />
         <p className={`text-display text-ink proportional-nums ${ur ? "urdu" : ""}`}>
           {fill(tpl(heroKey, lang), {
             season: localName(snap.farm.season, lang),
@@ -54,6 +59,8 @@ export default function Overview() {
             pct: <span dir="ltr">{fmt.pctOf(Math.abs(wPct))}</span>,
             points: <span dir="ltr">{fmt.one(yPts)}</span>,
             value: <span dir="ltr">{fmt.pkr(valuePa)}</span>,
+            b0: <span dir="ltr">{fmt.pct(d.yield_secured.B0.value, 1)}</span>,
+            b5: <span dir="ltr">{fmt.pct(d.yield_secured.B5.value, 1)}</span>,
             flooding: (
               <Term label={t("more_about", lang, { term: t("flooding", lang) })} about={t("flooding_about", lang)}>
                 {t("flooding", lang)}
@@ -66,11 +73,12 @@ export default function Overview() {
             ),
           })}
         </p>
+        </div>
         {first && (
           <button type="button" onClick={() => setTab("week")} className="group flex flex-col items-start gap-1 text-start">
             <span className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("next_irrigation", lang)}</span>
             <span className={`text-title text-ink underline-offset-4 group-hover:underline ${ur ? "urdu" : ""}`}>
-              {t("next_line", lang, { unit: first.unit_id, when: whenLong(first.start, lang), hours: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}
+              {t("next_line", lang, { unit: first.unit_id, when: whenFull(first.start, lang), hours: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}
             </span>
           </button>
         )}
@@ -101,13 +109,13 @@ export default function Overview() {
           note={t(more(b2.co2_avoided_kg.value) ? "vs_co2_more" : notDiesel ? "vs_water" : "vs_co2", lang)}
           urdu={ur}
         />
-        {/* the farm's radar-detected season is a comparison only where it was reviewed (the pilot, D36); elsewhere
-            radar can miss waterings and the comparison would overstate (docs/farms/DECISIONS.md, M17) */}
+        {/* one comparison on every farm, the pilot too: flooding on demand (QA of 25 Dec 2026); the pilot's
+            radar-detected season stays in Compare, labelled (docs/farms/DECISIONS.md, M17, M25) */}
         <Stat
           size="numeral"
           number={fmt.pct(d.yield_secured.B5.value, 1)}
           label={t("yield_secured", lang)}
-          note={snap.farm.kind === "pilot" || !snap.farm.kind ? t("vs_yield", lang, { v: fmt.pct(d.yield_secured.F.value, 1) }) : t("vs_yield_flooding", lang, { v: fmt.pct(d.yield_secured.B2.value, 1) })}
+          note={t("vs_yield_flooding", lang, { v: fmt.pct(d.yield_secured.B2.value, 1) })}
           urdu={ur}
         />
       </div>
@@ -199,7 +207,7 @@ function CumulativeWater({ series, saved, lang }: { series: SeasonSeries; saved:
         <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
           {hi != null && (
             <>
-              <div className="mb-1 font-semibold text-ink">{dateLabel(b.date[hi], lang)}</div>
+              <div className="mb-1 font-semibold text-ink">{dateYear(b.date[hi], lang)}</div>
               <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={fmt.m3(a.cum_water_m3[hi])} />
               <TipRow color={CSSV.water} label="EvenField" value={fmt.m3(b.cum_water_m3[hi])} />
             </>
@@ -217,7 +225,14 @@ function ValuePerAcre({ snap, lang }: { snap: SnapshotV2; lang: Lang }) {
   const ur = lang === "ur";
   return (
     <div className="col-span-4 flex min-h-0 flex-col justify-center max-lg:border-t max-lg:border-hairline max-lg:pt-6">
-      <Stat size="numeral" number={fmt.pkr(Math.abs(v))} label={t("value_per_acre", lang)} note={t(v >= 0 ? "value_ahead" : "value_behind", lang, cropWords(snap, lang))} urdu={ur} />
+      <Stat
+        size="numeral"
+        number={fmt.pkr(Math.abs(v))}
+        unit={range ? `(${fmt.pkr(range.min.value)}–${fmt.int(range.max.value)})` : undefined}
+        label={t("value_per_acre", lang)}
+        note={t(v >= 0 ? "value_ahead" : "value_behind", lang, cropWords(snap, lang))}
+        urdu={ur}
+      />
       {range && (
         <div className={`mt-4 text-label text-ink ${ur ? "urdu" : ""}`}>
           <Term label={t("more_about", lang, { term: t("value_per_acre", lang) })} about={t("value_range_about", lang)}>

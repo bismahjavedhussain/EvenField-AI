@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-23T06:24:42",
+ "generated": "2026-12-25T16:16:16",
  "farms": [
   {
    "id": "jaranwala-pilot",
@@ -34,6 +34,80 @@
    ],
    "default_date": "2026-03-10",
    "snapshot": "demo/snapshot.json"
+  },
+  {
+   "id": "nasirabad-demo",
+   "name": "Nasirabad demonstration farm",
+   "district": "Nasirabad",
+   "province": "Balochistan",
+   "source": {
+    "kind": "field",
+    "field_id": "nasirabad-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "نصیر آباد نمائشی فارم",
+   "district_ur": "نصیر آباد",
+   "acres": 12.46,
+   "center": [
+    68.12784168296054,
+    28.51391428157857
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-11-24",
+    "2026-01-22",
+    "2026-03-23"
+   ],
+   "season": [
+    "2025-11-03",
+    "2026-03-23"
+   ],
+   "default_date": "2026-03-23",
+   "snapshot": "farms/nasirabad-demo/{date}.json"
+  },
+  {
+   "id": "dera-ismail-khan-demo",
+   "name": "Dera Ismail Khan demonstration farm",
+   "district": "Dera Ismail Khan",
+   "province": "Khyber Pakhtunkhwa",
+   "source": {
+    "kind": "field",
+    "field_id": "dera-ismail-khan-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "ڈیرہ اسماعیل خان نمائشی فارم",
+   "district_ur": "ڈیرہ اسماعیل خان",
+   "acres": 6.53,
+   "center": [
+    70.9227084940275,
+    31.90779463789741
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-04",
+    "2026-02-28",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-14",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/dera-ismail-khan-demo/{date}.json"
   },
   {
    "id": "bahawalnagar-cotton-demo",
@@ -144,6 +218,80 @@
    "snapshot": "farms/bahawalnagar-maize-demo/{date}.json"
   },
   {
+   "id": "bahawalnagar-small-demo",
+   "name": "Bahawalnagar small demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "بہاولنگر چھوٹا نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 10.79,
+   "center": [
+    73.69287371021773,
+    30.182217386031315
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-24",
+    "2026-02-02",
+    "2026-03-15"
+   ],
+   "season": [
+    "2025-12-03",
+    "2026-03-15"
+   ],
+   "default_date": "2026-03-15",
+   "snapshot": "farms/bahawalnagar-small-demo/{date}.json"
+  },
+  {
+   "id": "chakwal-barani-demo",
+   "name": "Chakwal barani demonstration farm",
+   "district": "Chakwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "chakwal-barani-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "rain-fed"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "چکوال بارانی نمائشی فارم",
+   "district_ur": "چکوال",
+   "acres": 4.06,
+   "center": [
+    72.71719885296439,
+    32.92742352177991
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-07",
+    "2026-03-01",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-17",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/chakwal-barani-demo/{date}.json"
+  },
+  {
    "id": "faisalabad-demo",
    "name": "Faisalabad demonstration farm",
    "district": "Faisalabad",
@@ -214,6 +362,80 @@
    ],
    "default_date": "2026-03-24",
    "snapshot": "farms/hafizabad-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-small-demo",
+   "name": "Hafizabad small demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "حافظ آباد چھوٹا نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 5.1,
+   "center": [
+    73.61966304775991,
+    31.943779709398207
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-04",
+    "2026-02-10",
+    "2026-03-19"
+   ],
+   "season": [
+    "2025-12-14",
+    "2026-03-19"
+   ],
+   "default_date": "2026-03-19",
+   "snapshot": "farms/hafizabad-small-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-solar-demo",
+   "name": "Hafizabad solar-pump demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "solar",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "حافظ آباد سولر پمپ نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 11.78,
+   "center": [
+    73.51692594476599,
+    32.19412707403197
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-25",
+    "2026-02-04",
+    "2026-03-17"
+   ],
+   "season": [
+    "2025-12-04",
+    "2026-03-17"
+   ],
+   "default_date": "2026-03-17",
+   "snapshot": "farms/hafizabad-solar-demo/{date}.json"
   },
   {
    "id": "okara-demo",
@@ -396,6 +618,43 @@
    "snapshot": "farms/sheikhupura-demo/{date}.json"
   },
   {
+   "id": "sheikhupura-grid-demo",
+   "name": "Sheikhupura grid-pump demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SHEI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "grid",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "شیخوپورہ بجلی پمپ نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "acres": 19.51,
+   "center": [
+    74.20059804014517,
+    31.736787125836806
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-18",
+    "2026-03-07",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-28",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/sheikhupura-grid-demo/{date}.json"
+  },
+  {
    "id": "vihari-cotton-demo",
    "name": "Vihari cotton demonstration farm",
    "district": "Vihari",
@@ -504,6 +763,43 @@
    "snapshot": "farms/vihari-maize-demo/{date}.json"
   },
   {
+   "id": "vihari-small-demo",
+   "name": "Vihari small demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "وہاڑی چھوٹا نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 8.53,
+   "center": [
+    72.15915159968753,
+    29.88049657660491
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-05",
+    "2026-01-29",
+    "2026-02-22"
+   ],
+   "season": [
+    "2025-12-15",
+    "2026-02-22"
+   ],
+   "default_date": "2026-02-22",
+   "snapshot": "farms/vihari-small-demo/{date}.json"
+  },
+  {
    "id": "qambar-shahdadkot-demo",
    "name": "Qambar Shahdadkot demonstration farm",
    "district": "Qambar Shahdadkot",
@@ -538,6 +834,80 @@
    ],
    "default_date": "2026-03-06",
    "snapshot": "farms/qambar-shahdadkot-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-small-demo",
+   "name": "Qambar Shahdadkot small demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "قمبر شہدادکوٹ چھوٹا نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 3.33,
+   "center": [
+    67.92328141075866,
+    27.441966430584532
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-08",
+    "2026-02-02",
+    "2026-02-27"
+   ],
+   "season": [
+    "2025-12-18",
+    "2026-02-27"
+   ],
+   "default_date": "2026-02-27",
+   "snapshot": "farms/qambar-shahdadkot-small-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-solar-demo",
+   "name": "Qambar Shahdadkot solar-pump demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "solar",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "قمبر شہدادکوٹ سولر پمپ نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 3.35,
+   "center": [
+    67.83896636796572,
+    27.253155333432574
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-03",
+    "2026-02-22",
+    "2026-03-13"
+   ],
+   "season": [
+    "2026-01-13",
+    "2026-03-13"
+   ],
+   "default_date": "2026-03-13",
+   "snapshot": "farms/qambar-shahdadkot-solar-demo/{date}.json"
   },
   {
    "id": "sanghar-cotton-demo",

@@ -78,6 +78,44 @@ At the owner's request, the farms now cover cotton and autumn maize in Kharif 20
   - *C09, the site's UTM zone.* The sites file recorded each district's UTM zone, but each data cube was built in the zone of its own centre. The two differ only for VIHA-02, just west of 72° E. The Vihari farms placed there landed about 580 km east. Each site is now read in its cube's zone, and the two farms were placed and run again.
   - *M24, the inlet corner.* On a square farm, two corners tie for "north", and rounding chose the inlet, which orders the units. Re-running Vihari's cotton farm flipped its inlet and moved its value from Rs 5,933 to Rs 4,020 an acre. The westernmost tied corner is now taken. Three wheat farms that had the other corner were run again.
 
+## The QA review of 25 December 2026
+
+A QA pass of the deployed demo (1440, 1024, 768 and 390 px wide) listed what to fix. All of it was done, except what needs data that cannot be made here.
+
+- **Phones and tablets (U10).** Every tab drew its figures on top of each other on a phone, and the farm and language controls were out of reach. Under 1024 px each tab is now one column that scrolls under a two-row top bar; phones get the smaller type roles and charts that move their labels above the bars. 1366 px and wider is unchanged.
+- **What kind of result it is (M27, U11).** Every farm is a replay of a past season, and now says so before it shows a figure: pills on Overview ("Replay of Kharif 2025", "Simulated farm" or "Pilot farm", "Rain-fed", "Outside the tested districts"), the year on every date that stands alone, the week's window under the day strip. The data's age is counted from the plan's own date and coloured green, amber or red.
+- **One comparison (M27).** Every farm's headline compares against flooding on demand, the pilot too; the pilot's radar-detected season is one labelled line in Compare.
+- **The "No Sentinel-2" scenario (M25).** It compared EvenField against a usual practice that had also lost the images, which flooded 21,089 m³ more than it does with them. Compared against the farmer's own practice, the scenario is worth Rs 525 an acre and 3,464 m³, below the main replay, as an outage should be.
+- **What drives a large saving.** Compare says how many days usual practice pumped, how deep, and how much drained below the roots (Bahawalnagar's cotton: 101 of 164 days, 1,889 mm, 746 mm drained).
+- **Smaller fixes.** The day strip, the plan and the chance grid share one 7-day window; the chance grid has a scale; the This week sentences have verbs ("One of the four units gets water before it is stressed"); the pilot's name fits the top bar; "Plus clay" was the Clay satellite model, not clay soil (the Urdu label said clay soil), and the chart now says why it and the no-forecast model are not used; a favicon, a link-preview image and `robots.txt`.
+- **New surfaces.** "About this data", a one-page report that prints or saves as a PDF, and the farmer's message shared to WhatsApp; on a phone, "Tonight" comes first on This week.
+- **Ten new farms on real field outlines (M26).** Fields of The World's 2025 outlines (CC BY 4.0) are sparse in Pakistan, so the farms sit where they exist:
+
+  | Farm | Acres | Pump | Value against usual practice | Water | Wheat protected |
+  |---|---|---|---|---|---|
+  | Hafizabad small | 5.1 | diesel | −Rs 139 an acre | 2.1 % more | 0.00 maunds |
+  | Vihari small | 8.5 | diesel | +Rs 1,178 | 1.0 % less | +0.31 |
+  | Bahawalnagar small | 10.8 | diesel | +Rs 824 | 2.5 % less | +0.13 |
+  | Hafizabad solar | 11.8 | solar | −Rs 1,181 | 34.7 % less | −0.34 |
+  | Sheikhupura grid | 19.5 | grid | −Rs 124 | 2.3 % more | −0.02 |
+  | Qambar Shahdadkot small | 3.3 | diesel | +Rs 7,400 | 30.0 % more | +2.83 |
+  | Qambar Shahdadkot solar | 3.4 | solar | +Rs 4,284 | 22.4 % more | +1.22 |
+  | Dera Ismail Khan (KP) | 6.5 | diesel | −Rs 3,113 | 140 % more | 0.00 |
+  | Nasirabad (Balochistan) | 12.5 | diesel | +Rs 7,888 | 29.8 % less | −0.01 |
+  | Chakwal, barani (Potohar) | 4.1 | a well it does not have | +Rs 1,401 | 38.5 % less | −0.13 |
+
+  Four of the ten are behind usual practice. They are kept and reported, at the owner's decision:
+  - a solar pump that runs in daylight only saves a third of the water but cannot always reach the wheat in time (Hafizabad solar);
+  - on Dera Ismail Khan, where late-sown wheat emerged in mid-January, usual practice's single watering happened to be enough: even perfect foresight used twice its water. The farm is outside the ten districts the model was tested in;
+  - the two small losses (Hafizabad small, Sheikhupura grid) are within Rs 140 an acre of usual practice.
+
+  The three outside farms are flagged as outside the tested area, and the Chakwal farm, which has no well or canal, shows what a tube well run by EvenField would change against rain alone: rain secured 95.4 % of the expected wheat in 2025-26, and the well would have raised it to 99.7 %.
+- **Not done, and why.**
+  - *Real pilot farms:* they need farmers, wells, boundaries and records on the ground; none can be made from here. Field-outline farms are the closest substitute, and are labelled simulated.
+  - *Rice and sugarcane:* the simulator has no ponded-water balance for paddy, so a rice farm's savings would compare two unflooded strategies; sugarcane runs about 12 months across both seasons and needs a model trained before its planting. Recorded as their own project.
+  - *Canal-only and saline-groundwater farms:* both need new modelling (no tube well; leaching).
+  - *Punjabi and Sindhi messages:* the advice is in Urdu and English; translations into Punjabi and Sindhi need a native speaker to check them.
+
 ## What the farms changed in the method
 
 Running many farms exposed four problems that one farm had hidden. Each is fixed for every farm, the pilot included:

@@ -206,7 +206,7 @@ function TwoWays() {
   const notDiesel = Boolean(snap.farm.energy && snap.farm.energy !== "diesel");
   // the farm's radar-detected season is a headline comparison only where it was reviewed: the pilot (D36, M17)
   const reviewed = snap.farm.kind === "pilot" || !snap.farm.kind;
-  const block = (title: string, about: string, children: React.ReactNode) => (
+  const block = (title: string, about: string, children: React.ReactNode, note?: React.ReactNode) => (
     <div className="border-t border-hairline pt-6 first:border-t-0 first:pt-0">
       <h3 className={`text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>
         <Term label={t("more_about", lang, { term: title })} about={about}>
@@ -214,8 +214,20 @@ function TwoWays() {
         </Term>
       </h3>
       <div className="mt-4 grid grid-cols-2 gap-6">{children}</div>
+      {note && <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>{note}</p>}
     </div>
   );
+  // what drives the saving (QA 7): how often usual practice flooded, how deep, and how much of it drained away
+  const b2t = snap.season.totals.B2;
+  // irrigation_events counts the days with any water pumped (decision/replay.py), not separate floods
+  const drivers =
+    b2t?.irrigation_events && b2t?.water_mm
+      ? t(b2t.deep_percolation_mm ? "drivers_line" : "drivers_line_nodp", lang, {
+          n: fmt.int(b2t.irrigation_events.value as number),
+          mm: `${fmt.int(b2t.water_mm.value as number)} mm`,
+          dp: b2t.deep_percolation_mm ? `${fmt.int(b2t.deep_percolation_mm.value as number)} mm` : "",
+        })
+      : undefined;
   return (
     <div className="flex flex-col gap-6">
       {block(
@@ -235,32 +247,27 @@ function TwoWays() {
             urdu={ur}
           />
         </>,
+        drivers,
       )}
-      {reviewed
-        ? block(
-            t("against_actual", lang),
-            t("actual_about", lang),
-            <>
-              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { ...cw, v: fmt.pct(d.yield_secured.F.value, 1) })} urdu={ur} />
-              <Stat
-                number={fmt.two(Math.abs(d.vs.F.wheat_protected_maunds_per_acre.value))}
-                label={t(d.vs.F.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang, cw)}
-                urdu={ur}
-              />
-            </>,
-          )
-        : block(
-            t("wheat_against_flooding", lang, cw),
-            t("wheat_flooding_about", lang, cw),
-            <>
-              <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { ...cw, v: fmt.pct(d.yield_secured.B2.value, 1) })} urdu={ur} />
-              <Stat
-                number={fmt.two(Math.abs(d.vs.B2.wheat_protected_maunds_per_acre.value))}
-                label={t(d.vs.B2.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang, cw)}
-                urdu={ur}
-              />
-            </>,
-          )}
+      {/* one comparison on every farm (QA 6): flooding on demand; the pilot's radar-detected season, reviewed only
+          there (D36, M17), is one labelled line under it */}
+      {block(
+        t("wheat_against_flooding", lang, cw),
+        t("wheat_flooding_about", lang, cw),
+        <>
+          <Stat number={fmt.pct(d.yield_secured.B5.value, 1)} label={t("yield_secured", lang)} note={t("yield_vs", lang, { ...cw, v: fmt.pct(d.yield_secured.B2.value, 1) })} urdu={ur} />
+          <Stat
+            number={fmt.two(Math.abs(d.vs.B2.wheat_protected_maunds_per_acre.value))}
+            label={t(d.vs.B2.wheat_protected_maunds_per_acre.value >= 0 ? "more_wheat" : "less_wheat", lang, cw)}
+            urdu={ur}
+          />
+        </>,
+        reviewed ? (
+          <Term label={t("more_about", lang, { term: t("against_actual", lang) })} about={t("actual_about", lang)}>
+            {t("actual_line", lang, { ...cw, f: fmt.pct(d.yield_secured.F.value, 1), b5: fmt.pct(d.yield_secured.B5.value, 1) })}
+          </Term>
+        ) : undefined,
+      )}
     </div>
   );
 }

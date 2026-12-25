@@ -40,6 +40,7 @@ const S = {
   filter_none: { en: "No farm matches these filters.", ur: "ان شرائط پر کوئی فارم نہیں۔" },
   filter_clear: { en: "Clear the filters", ur: "فلٹر ہٹائیں" },
   farm_line: { en: "{district}, {acres} acres", ur: "{district}، {acres} ایکڑ" },
+  farm_line_sim: { en: "{district}, {acres} acres, simulated", ur: "{district}، {acres} ایکڑ، فرضی" },
   farm_ready: { en: "{n} weeks planned", ur: "{n} ہفتوں کا منصوبہ" },
   farm_ready_one: { en: "1 week planned", ur: "1 ہفتے کا منصوبہ" },
   farm_not_run: { en: "Not run yet", ur: "ابھی نہیں چلایا" },
@@ -138,7 +139,7 @@ const S = {
     en: "Yield secured is the share of the expected {harvest}, {ym} maunds an acre, that the season replay does not lose to water stress.",
     ur: "محفوظ پیداوار متوقع {harvest} ({ym} من فی ایکڑ) کا وہ حصہ ہے جو موسم کے جائزے میں پانی کی کمی سے ضائع نہیں ہوتا۔",
   },
-  next_irrigation: { en: "Next irrigation", ur: "اگلا پانی" },
+  next_irrigation: { en: "Next irrigation in this replay", ur: "اس ری پلے میں اگلا پانی" },
   next_line: { en: "{unit} starts {when}, {hours} hours per killa", ur: "{unit}، {when} سے، فی کلہ {hours} گھنٹے" },
   water_saved: { en: "Water saved", ur: "پانی کی بچت" },
   water_more: { en: "More water", ur: "زیادہ پانی" },
@@ -190,11 +191,14 @@ const S = {
   fuel: { en: "Diesel", ur: "ڈیزل" },
   electricity: { en: "Electricity", ur: "بجلی" },
   energy_cost: { en: "Energy cost", ur: "توانائی کا خرچ" },
-  all_on_time: { en: "All {n} units watered before they stress.", ur: "تمام {n} حصوں کو کمی سے پہلے پانی۔" },
-  both_on_time: { en: "Both units watered before they stress.", ur: "دونوں حصوں کو کمی سے پہلے پانی۔" },
-  some_on_time: { en: "{k} of {n} units watered before they stress.", ur: "{n} میں سے {k} حصوں کو کمی سے پہلے پانی۔" },
-  one_on_time: { en: "The farm's one unit is watered before it stresses.", ur: "فارم کے واحد حصے کو کمی سے پہلے پانی۔" },
-  one_late: { en: "The farm's one unit is not watered before it stresses.", ur: "فارم کے واحد حصے کو کمی سے پہلے پانی نہیں۔" },
+  all_on_time: { en: "All {n} units get water before they are stressed.", ur: "تمام {n} حصوں کو کمی سے پہلے پانی ملتا ہے۔" },
+  both_on_time: { en: "Both units get water before they are stressed.", ur: "دونوں حصوں کو کمی سے پہلے پانی ملتا ہے۔" },
+  some_on_time: { en: "{k} of the {n} units get water before they are stressed.", ur: "{n} میں سے {k} حصوں کو کمی سے پہلے پانی ملتا ہے۔" },
+  some_on_time_one: { en: "One of the {n} units gets water before it is stressed.", ur: "{n} میں سے ایک حصے کو کمی سے پہلے پانی ملتا ہے۔" },
+  some_on_time_none: { en: "None of the {n} units gets water before it is stressed.", ur: "{n} میں سے کسی حصے کو کمی سے پہلے پانی نہیں ملتا۔" },
+  one_at_a_time: { en: "The well waters one unit at a time:", ur: "ٹیوب ویل ایک وقت میں ایک حصے کو پانی دیتا ہے:" },
+  one_on_time: { en: "The farm's one unit gets water before it is stressed.", ur: "فارم کے واحد حصے کو کمی سے پہلے پانی ملتا ہے۔" },
+  one_late: { en: "The farm's one unit does not get water before it is stressed.", ur: "فارم کے واحد حصے کو کمی سے پہلے پانی نہیں ملتا۔" },
   late_unit: { en: "{unit} starts {when}, after {prev}.", ur: "{unit} {when} سے، {prev} کے بعد۔" },
   late_unit_first: { en: "{unit} starts {when}.", ur: "{unit} {when} سے۔" },
   on_time_about: {
@@ -352,6 +356,128 @@ const S = {
   data_table: { en: "Data table", ur: "ڈیٹا جدول" },
   download_png: { en: "Download PNG", ur: "PNG ڈاؤن لوڈ" },
   more_about: { en: "About {term}", ur: "{term} کے بارے میں" },
+
+  // the replay, the farm's kind, data age (QA of 25 Dec 2026)
+  replay_pill: { en: "Replay of {season}", ur: "{season} کا ری پلے" },
+  replay_about: {
+    en: "A replay: EvenField planned this past season day by day, using only what it could have known each morning, and its plans are scored against what then happened. Nothing here is current advice.",
+    ur: "ری پلے: ایون فیلڈ نے یہ گزرا ہوا موسم دن بہ دن دوبارہ چلایا، ہر صبح صرف وہی معلومات استعمال کیں جو اس وقت دستیاب ہو سکتی تھیں، اور اس کے منصوبوں کو بعد کے اصل حالات سے جانچا گیا۔ یہاں کچھ بھی موجودہ مشورہ نہیں۔",
+  },
+  sim_pill: { en: "Simulated farm", ur: "فرضی فارم" },
+  sim_about: {
+    en: "A simulated farm: its satellite, weather and soil data are real, but its boundary was placed on the crop inside a data site, and its well and management are simulated.",
+    ur: "فرضی فارم: اس کا سیٹلائٹ، موسم اور مٹی کا ڈیٹا اصل ہے، لیکن اس کی حد ڈیٹا سائٹ کے اندر فصل پر رکھی گئی ہے، اور اس کا ٹیوب ویل اور انتظام فرضی ہیں۔",
+  },
+  sim_about_fields: {
+    en: "A simulated farm on real field outlines, predicted from Sentinel-2 by Fields of The World (CC BY 4.0). Its data are real; its well and management are simulated.",
+    ur: "اصل کھیتوں کی حدود پر فرضی فارم، جو فیلڈز آف دی ورلڈ (CC BY 4.0) نے سینٹینل-2 سے اخذ کیں۔ اس کا ڈیٹا اصل ہے؛ اس کا ٹیوب ویل اور انتظام فرضی ہیں۔",
+  },
+  pilot_pill: { en: "Pilot farm", ur: "پائلٹ فارم" },
+  pilot_about: {
+    en: "The pilot farm: a real farm whose own irrigation over the season was detected by radar.",
+    ur: "پائلٹ فارم: ایک اصل فارم جس کی اپنی آبپاشی موسم بھر ریڈار سے معلوم کی گئی۔",
+  },
+  pilot_short: { en: "Jaranwala", ur: "جڑانوالہ" },
+  rainfed_pill: { en: "Rain-fed: no well or canal", ur: "بارانی: نہ ٹیوب ویل نہ نہر" },
+  rainfed_about: {
+    en: "A barani farm lives on rain. Its own season is the no-irrigation line; the plans show what a tube well run by EvenField would change.",
+    ur: "بارانی فارم بارش پر چلتا ہے۔ اس کا اپنا موسم بغیر آبپاشی کی لکیر ہے؛ منصوبے دکھاتے ہیں کہ ایون فیلڈ کے تحت چلنے والا ٹیوب ویل کیا بدلتا۔",
+  },
+  outside_pill: { en: "Outside the tested districts", ur: "جانچے گئے اضلاع سے باہر" },
+  outside_about: {
+    en: "The model was trained, calibrated and tested in ten districts of Punjab and Sindh. This farm is outside them, so its accuracy here has not been measured.",
+    ur: "ماڈل کو پنجاب اور سندھ کے دس اضلاع میں تربیت دی گئی، پرکھا اور جانچا گیا۔ یہ فارم ان سے باہر ہے، اس لیے یہاں اس کی درستگی نہیں ماپی گئی۔",
+  },
+  hero_rainfed: {
+    en: "Over {season}, rain alone secured {b0} of the expected {harvest} on this rain-fed farm; a tube well run by EvenField would have secured {b5}.",
+    ur: "{season} میں اس بارانی فارم پر صرف بارش سے متوقع {harvest} کا {b0} محفوظ رہا؛ ایون فیلڈ کے تحت چلنے والے ٹیوب ویل سے {b5} محفوظ ہوتا۔",
+  },
+  week_plan: { en: "Week plan, {range}", ur: "ہفتے کا منصوبہ، {range}" },
+  week_window: { en: "Replay of the plan issued {when}, for the 7 days to {end}.", ur: "{when} کو جاری منصوبے کا ری پلے، {end} تک کے 7 دن۔" },
+  rainfed_week: {
+    en: "This farm has no well or canal: the plan shows what a tube well run by EvenField would do this week.",
+    ur: "اس فارم پر نہ ٹیوب ویل ہے نہ نہر: منصوبہ دکھاتا ہے کہ ایون فیلڈ کے تحت چلنے والا ٹیوب ویل اس ہفتے کیا کرتا۔",
+  },
+  data_age: { en: "Satellite image {n} days old", ur: "سیٹلائٹ تصویر {n} دن پرانی" },
+  data_age_one: { en: "Satellite image 1 day old", ur: "سیٹلائٹ تصویر 1 دن پرانی" },
+  data_age_zero: { en: "Satellite image of the plan's day", ur: "منصوبے کے دن کی سیٹلائٹ تصویر" },
+  days_before: { en: "{n} days before the plan", ur: "منصوبے سے {n} دن پہلے" },
+  days_before_one: { en: "1 day before the plan", ur: "منصوبے سے 1 دن پہلے" },
+  days_before_zero: { en: "the plan's day", ur: "منصوبے کا دن" },
+  age_note: {
+    en: "Ages are counted from the plan's issue date, {date}. Green: up to 5 days, one Sentinel-2 revisit. Amber: 6 to 10 days. Red: older, when clouds have hidden the farm and the plan leans on radar and the weather forecast.",
+    ur: "عمر منصوبہ جاری ہونے کی تاریخ، {date}، سے گنی جاتی ہے۔ سبز: 5 دن تک، یعنی سینٹینل-2 کا ایک چکر۔ نارنجی: 6 سے 10 دن۔ سرخ: اس سے پرانی، جب بادلوں نے فارم کو چھپا رکھا ہو اور منصوبہ ریڈار اور موسمی پیشگوئی پر چلے۔",
+  },
+  chance_scale: { en: "Chance that the unit is stressed that day", ur: "اس دن حصے میں کمی کا امکان" },
+  drivers_line: {
+    en: "Flooding on demand pumped on {n} days of the season: {mm} of water, {dp} of it drained below the roots.",
+    ur: "ہر بار پورے کھیت کو پانی دینے کے طریقے میں موسم کے {n} دن پانی چلایا گیا: {mm} پانی، جس میں سے {dp} جڑوں سے نیچے بہہ گیا۔",
+  },
+  drivers_line_nodp: {
+    en: "Flooding on demand pumped on {n} days of the season: {mm} of water.",
+    ur: "ہر بار پورے کھیت کو پانی دینے کے طریقے میں موسم کے {n} دن پانی چلایا گیا: {mm} پانی۔",
+  },
+  actual_line: {
+    en: "This farm's actual season, detected by radar, secured {f} of the expected {harvest}; EvenField {b5}.",
+    ur: "ریڈار سے معلوم اس فارم کے اصل موسم میں متوقع {harvest} کا {f} محفوظ رہا؛ ایون فیلڈ سے {b5}۔",
+  },
+  skill_in_use: {
+    en: "In use: the physics-informed model, four copies trained on different districts and averaged ({v} on surface moisture).",
+    ur: "استعمال میں: طبیعیات پر مبنی ماڈل، مختلف اضلاع پر تربیت یافتہ چار نسخوں کی اوسط (سطحی نمی پر {v})۔",
+  },
+  skill_clay_note: {
+    en: "Plus Clay embeddings: frozen features from the Clay satellite model did not help at 40 m, so they are not used.",
+    ur: "Clay ایمبیڈنگز: Clay سیٹلائٹ ماڈل کی خصوصیات سے 40 میٹر پر فائدہ نہیں ہوا، اس لیے یہ استعمال نہیں ہوتیں۔",
+  },
+  skill_forecast_note: {
+    en: "Without the weather forecast: the same on surface moisture, which irrigation drives, but worse in the root zone ({a} against {b} mm error), so the forecast is used.",
+    ur: "موسمی پیشگوئی کے بغیر: سطحی نمی پر برابر، جو آبپاشی سے بدلتی ہے، لیکن جڑوں کے حصے میں کمزور ({a} بمقابلہ {b} ملی میٹر غلطی)، اس لیے پیشگوئی استعمال ہوتی ہے۔",
+  },
+  share_whatsapp: { en: "Share on WhatsApp", ur: "واٹس ایپ پر بھیجیں" },
+
+  // about this data, and the printable report
+  about_button: { en: "About this data", ur: "اس ڈیٹا کے بارے میں" },
+  about_what_t: { en: "What you are looking at", ur: "آپ کیا دیکھ رہے ہیں" },
+  about_what: {
+    en: "Each farm is a replay of a past season: Rabi 2025–26 for wheat, Kharif 2025 for cotton and maize. EvenField planned it day by day from the satellite, weather and soil data it would have had each morning, and the plans were scored against what then happened. Nothing here is current advice.",
+    ur: "ہر فارم ایک گزرے ہوئے موسم کا ری پلے ہے: گندم کے لیے ربیع 2025–26، کپاس اور مکئی کے لیے خریف 2025۔ ایون فیلڈ نے اسے دن بہ دن اُسی سیٹلائٹ، موسم اور مٹی کے ڈیٹا سے چلایا جو ہر صبح دستیاب ہوتا، اور منصوبوں کو بعد کے اصل حالات سے جانچا گیا۔ یہاں کچھ بھی موجودہ مشورہ نہیں۔",
+  },
+  about_compare_t: { en: "The comparison", ur: "موازنہ" },
+  about_compare: {
+    en: "Usual practice is flooding on demand: when any part of the farm is likely to need water, every unit is flooded with 75 mm, one after another, on the same well. EvenField plans the same well and canal turns unit by unit, hour by hour. Both are replayed on the same farm, weather and well.",
+    ur: "عام طریقہ ہر بار پورے کھیت کو پانی دینا ہے: جب فارم کے کسی حصے کو پانی کی ضرورت کا امکان ہو تو ہر حصے کو باری باری اسی ٹیوب ویل سے 75 ملی میٹر پانی دیا جاتا ہے۔ ایون فیلڈ اسی ٹیوب ویل اور نہری باری کو حصہ بہ حصہ، گھنٹہ بہ گھنٹہ ترتیب دیتا ہے۔ دونوں کو ایک ہی فارم، موسم اور ٹیوب ویل پر دوبارہ چلایا جاتا ہے۔",
+  },
+  about_data_t: { en: "The data", ur: "ڈیٹا" },
+  about_data: {
+    en: "Sentinel-2 optical and Sentinel-1 radar images (Copernicus, through Microsoft Planetary Computer); weather from Open-Meteo (ECMWF forecasts and reanalysis); soil texture from SoilGrids; a crop map labelled from each field's own greenness and radar flood signal; the satellite basemap from EOX (Sentinel-2 cloudless). The ten newest demonstration farms sit on field outlines from Fields of The World (CC BY 4.0).",
+    ur: "سینٹینل-2 آپٹیکل اور سینٹینل-1 ریڈار تصاویر (کوپرنیکس، مائیکروسافٹ پلینیٹری کمپیوٹر کے ذریعے)؛ اوپن میٹیو سے موسم (ECMWF پیشگوئیاں اور ری اینالیسس)؛ سوائل گرڈز سے مٹی کی ساخت؛ ہر کھیت کی اپنی ہریالی اور ریڈار پر پانی کے نشان سے بنا فصلوں کا نقشہ؛ EOX سے سیٹلائٹ نقشہ (سینٹینل-2 کلاؤڈ لیس)۔ دس نئے نمائشی فارم فیلڈز آف دی ورلڈ (CC BY 4.0) کی کھیتوں کی حدود پر ہیں۔",
+  },
+  about_model_t: { en: "The model", ur: "ماڈل" },
+  about_model: {
+    en: "ST-FusionNet, a physics-informed network, forecasts soil water 7 days ahead with calibrated ranges. Four copies trained on different districts are averaged. It was tested in Hafizabad and Sanghar, two districts it never saw; its accuracy is on the Accuracy tab.",
+    ur: "ST-FusionNet، طبیعیات پر مبنی نیٹ ورک، مٹی کے پانی کی 7 دن آگے کی پیشگوئی پرکھی ہوئی حدود کے ساتھ کرتا ہے۔ مختلف اضلاع پر تربیت یافتہ چار نسخوں کی اوسط لی جاتی ہے۔ اسے حافظ آباد اور سانگھڑ میں جانچا گیا، جو اس نے کبھی نہیں دیکھے تھے؛ اس کی درستگی درستگی والے حصے میں ہے۔",
+  },
+  about_assume_t: { en: "Assumptions", ur: "مفروضے" },
+  about_assume: {
+    en: "Prices, yields, pump discharge and the crop's response to water are listed with their sources under All results.",
+    ur: "قیمتیں، پیداوار، پمپ کا بہاؤ اور فصل کا پانی پر ردعمل اپنے ذرائع کے ساتھ تمام نتائج میں درج ہیں۔",
+  },
+  about_limits_t: { en: "Limits", ur: "حدود" },
+  about_limits: {
+    en: "The demonstration farms' wells and management are simulated, and the model is unproven outside its ten districts. Field trials on real farms are the next step.",
+    ur: "نمائشی فارموں کے ٹیوب ویل اور انتظام فرضی ہیں، اور ماڈل اپنے دس اضلاع سے باہر ثابت شدہ نہیں۔ اصل فارموں پر تجربات اگلا قدم ہیں۔",
+  },
+  about_update: { en: "This farm's figures were exported on {date} (version {sha}).", ur: "اس فارم کے اعداد {date} کو برآمد کیے گئے (ورژن {sha})۔" },
+  report_button: { en: "Report (PDF)", ur: "رپورٹ (PDF)" },
+  report_print: { en: "Print or save as PDF", ur: "پرنٹ کریں یا PDF محفوظ کریں" },
+  report_title: { en: "{name}: replay of {season}", ur: "{name}: {season} کا ری پلے" },
+  report_figures: { en: "The season, against flooding on demand", ur: "موسم، ہر بار پورے کھیت کو پانی کے مقابلے میں" },
+  report_plan: { en: "The week's plan", ur: "ہفتے کا منصوبہ" },
+  report_cols: { en: "Unit|Start|End|Hours per killa|Depth, mm", ur: "حصہ|آغاز|اختتام|فی کلہ گھنٹے|گہرائی، ملی میٹر" },
+  report_footer: {
+    en: "From the EvenField dashboard, even-field-ai.vercel.app. A replay of a past season, not current advice.",
+    ur: "ایون فیلڈ ڈیش بورڈ سے، even-field-ai.vercel.app۔ ایک گزرے ہوئے موسم کا ری پلے، موجودہ مشورہ نہیں۔",
+  },
 } as const;
 
 export type Key = keyof typeof S;
@@ -397,6 +523,11 @@ const NAMES: Record<string, { en: string; ur: string }> = {
   maize: { en: "Maize", ur: "مکئی" },
   Punjab: { en: "Punjab", ur: "پنجاب" },
   Sindh: { en: "Sindh", ur: "سندھ" },
+  "Khyber Pakhtunkhwa": { en: "Khyber Pakhtunkhwa", ur: "خیبر پختونخوا" },
+  Balochistan: { en: "Balochistan", ur: "بلوچستان" },
+  "Dera Ismail Khan": { en: "Dera Ismail Khan", ur: "ڈیرہ اسماعیل خان" },
+  Nasirabad: { en: "Nasirabad", ur: "نصیر آباد" },
+  Chakwal: { en: "Chakwal", ur: "چکوال" },
   Hafizabad: { en: "Hafizabad", ur: "حافظ آباد" },
   Sanghar: { en: "Sanghar", ur: "سانگھڑ" },
   "Rabi 2025-26": { en: "Rabi 2025–26", ur: "ربیع 2025–26" },
@@ -420,6 +551,6 @@ export const VARIANT_NAME: Record<string, { en: string; ur: string }> = {
   optical_sar: { en: "Optical and radar", ur: "آپٹیکل اور ریڈار" },
   fusion_data: { en: "Plus weather and soil", ur: "موسم اور مٹی کے ساتھ" },
   pi_fusion: { en: "Plus physics", ur: "طبیعیات کے ساتھ" },
-  pi_fusion_clay: { en: "Plus clay", ur: "چکنی مٹی کے ساتھ" },
+  pi_fusion_clay: { en: "Plus Clay embeddings", ur: "Clay ایمبیڈنگز کے ساتھ" },
   pi_fusion_noforecast: { en: "Without the weather forecast", ur: "موسمی پیشگوئی کے بغیر" },
 };

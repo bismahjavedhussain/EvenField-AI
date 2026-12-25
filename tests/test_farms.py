@@ -22,19 +22,32 @@ def demo_farms():
     return farms
 
 
+def on_outlines(f) -> bool:
+    """A farm placed on real field outlines (evenfield.farms.fields), not a window on the crop map."""
+    return "Fields of The World" in (f.note or "")
+
+
 def test_catalogue_seeds_the_pilot_and_the_demonstration_farms() -> None:
     cat = Catalogue()
     assert PILOT_ID in cat.farms
     farms = demo_farms()
-    assert len({(f.district, f.crop) for f in farms}) == len(farms)  # one per district and crop
-    for f in farms:
+    windows = [f for f in farms if not on_outlines(f)]
+    assert len({(f.district, f.crop) for f in windows}) == len(windows)  # one window farm per district and crop
+    for f in windows:
         assert f.source["kind"] == "site"
         assert 15.0 <= f.acres <= 55.0
+    # the field-outline farms (QA of 25 Dec 2026): small farms included, some outside the data sites
+    for f in [f for f in farms if on_outlines(f)]:
+        assert 2.0 <= f.acres <= 40.0
+        assert f.source["kind"] in ("site", "field")
 
 
 def test_a_farm_inside_a_site_reads_that_site() -> None:
     for f in demo_farms():
         s = site_for(f.boundary)
+        if f.source["kind"] == "field":  # outside the 30 data sites: its own downloaded record
+            assert s is None
+            continue
         assert s is not None and s["site_id"] == f.source["site_id"]
     far = {
         "type": "Polygon",
@@ -351,3 +364,59 @@ def test_only_a_farm_added_in_live_mode_can_be_removed(tmp_path, monkeypatch) ->
         c.remove(PILOT_ID)
     with pytest.raises(KeyError):
         c.remove("no-such-farm")
+
+
+def test_outlines_close_into_one_holding() -> None:
+    """Two fields 8 m apart (a watercourse) are one holding; a third 60 m away is not (evenfield.farms.fields)."""
+    from shapely.geometry import box
+
+    from evenfield.farms.fields import ACRE_M2, holdings
+
+    a, b, far = box(0, 0, 60, 60), box(68, 0, 128, 60), box(190, 0, 250, 60)
+    got = holdings([a, b, far], 1.5 * ACRE_M2, 2.5 * ACRE_M2, gap_m=12.0)
+    assert got and all(g.geom_type == "Polygon" for g, _ in got)
+    assert {tuple(m) for _, m in got} == {(0, 1)}  # a and b together; the far field alone is too small
+    g = got[0][0]
+    assert g.area >= a.area + b.area  # the gap between them is closed
+
+
+def test_a_farm_outside_the_ten_districts_is_flagged() -> None:
+    from evenfield.farms.export import outside_tested_districts
+
+    assert not outside_tested_districts("Sheikhupura") and not outside_tested_districts("Sheikhpura")
+    assert not outside_tested_districts("Qambar Shahdadkot")
+    for d in ("Dera Ismail Khan", "Nasirabad", "Chakwal"):
+        assert outside_tested_districts(d)
+
+
+def test_season_water_as_a_depth() -> None:
+    from evenfield.decision.season_summary import ACRE_M2, with_depth
+
+    tot = {"B2": {"water_m3": {"value": 40468.564224, "registry_key": "season.B2.water_m3", "unit": "m3"}}, "B0": {}}
+    with_depth(tot, 10 * ACRE_M2)  # 40,469 m3 over 10 acres is 1,000 mm
+    assert tot["B2"]["water_mm"]["value"] == 1000.0 and tot["B2"]["water_mm"]["registry_key"] is None
+    assert "water_mm" not in tot["B0"]
+
+
+def test_the_field_outline_farms_sit_on_their_outlines() -> None:
+    """Each field-outline farm's boundary covers the FTW outlines it was built from (but for 1 m of simplification),
+    and adds little beyond the gaps it closes."""
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+
+    from evenfield.farms.catalogue import DEMO_FARMS
+    from evenfield.farms.fields import FTW_FIELDS
+
+    feats = [f for f in json.loads(DEMO_FARMS.read_text(encoding="utf-8"))["features"] if "outline" in f["properties"]]
+    if not feats:
+        pytest.skip("no field-outline farms (python -m evenfield.farms demo --fields)")
+    outlines = {
+        f["properties"]["ftw_id"]: shape(f["geometry"])
+        for f in json.loads(FTW_FIELDS.read_text(encoding="utf-8"))["features"]
+    }
+    for f in feats:
+        farm = shape(f["geometry"])
+        parts = unary_union([outlines[i] for i in f["properties"]["outline"]["ftw_ids"]])
+        # every outline is inside the farm, but for the corners the 1 m simplification trims
+        assert parts.difference(farm).area <= 0.02 * parts.area
+        assert farm.area <= parts.area * 1.35  # the closed gaps add little
