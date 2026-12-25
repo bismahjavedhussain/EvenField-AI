@@ -4,6 +4,8 @@ This replaces the command centre in `frontend/` with a new interface in five tab
 
 The earlier interface is preserved at tag `ui-before-redesign`; [RESTORE.md](RESTORE.md) explains how to bring it back.
 
+The figures quoted below are those at the time of the redesign. The pilot farm was later re-run (docs/farms/DECISIONS.md, M02 and M16); its current results are in the README and [docs/farms/REPORT.md](../farms/REPORT.md), and the dashboard always reads them from the registry.
+
 ## Before and after
 
 ![After: Overview](../assets/ui_overview.png)

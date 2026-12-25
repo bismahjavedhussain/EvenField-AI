@@ -41,3 +41,9 @@ results/*.lock
 
 # MapLibre worker copied at build time (scripts/copy-assets.mjs)
 frontend/public/maplibre/
+# farm registries set aside when a farm's boundary changed, and their lock files
+results/farms/*/registry.before-*.jsonl
+results/farms/*/*.lock
+# farms added in live mode stay local: only the demonstration farms' results belong to the repository
+results/farms/*
+!results/farms/*-demo/

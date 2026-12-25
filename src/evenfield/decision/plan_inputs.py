@@ -4,6 +4,7 @@
   areas and head-to-tail order, and the patch-to-killa weights for applying water killa by killa.
 * :func:`season_etc` is the seasonal unstressed crop ET of the farm (FAO-56 dual Kc, sowing to harvest). It is
   the denominator of the FAO-33 day weights.
+* :func:`p_range` is the range each joint sample draws the FAO-56 depletion fraction p from.
 * :func:`schedule_problem` averages the samples over each unit's patches into the MILP's D0, ETc, Peff, RAW and
   loss weights w = Ky Ym ETc / (ETc_season (TAW - RAW)).
 """
@@ -27,6 +28,15 @@ from evenfield.uq.joint import JointSamples
 
 AOI = PROJECT_ROOT / "configs" / "aoi"
 PILOT_DIR = PROJECT_ROOT / "data" / "v2" / "pilot"
+
+
+def p_range(a: Assumptions) -> tuple[float, float]:
+    """The range each joint sample draws p from: the assumptions file's range (wheat, 0.50 to 0.60), moved with the
+    value when a crop sets its own (cotton 0.65, FAO-56 Table 22; docs/crops/DECISIONS.md C03)."""
+    m = a.meta("p_table_wheat")
+    shift = float(a["p_table_wheat"]) - float(m.value)
+    lo, hi = (float(x) for x in m.range)
+    return round(lo + shift, 4), round(hi + shift, 4)
 
 
 @dataclass
@@ -105,6 +115,28 @@ def terminal_cost(supply: Supply, a: Assumptions, t0: str | pd.Timestamp, maturi
     return float(float(a["terminal_value_fraction"]) * replace * np.clip(days_left / 21.0, 0.0, 1.0))
 
 
+def tail_blocks(supply: Supply, a: Assumptions, maturity: str | pd.Timestamp | None) -> tuple[np.ndarray, np.ndarray]:
+    """Days from the plan's last day to maturity, as (days, midpoint offset) of blocks of at most four days.
+
+    Only once the plan reaches the irrigation cut-off: no later plan can water, so whatever depletion the plan leaves
+    must carry the crop to maturity, and the stress on those days is counted like the stress inside the week
+    (docs/farms/DECISIONS.md, M16). Before the cut-off a later plan can still water, and the terminal value applies.
+    """
+    empty = (np.zeros(0), np.zeros(0))
+    if maturity is None:
+        return empty
+    end = pd.Timestamp(supply.hours[-1]).normalize()  # the plan's last day
+    mat = pd.Timestamp(maturity)
+    cutoff = mat - pd.Timedelta(days=int(a["irrigation_cutoff_days_before_maturity"]))
+    n = (mat - end).days
+    if end < cutoff or n <= 0:
+        return empty
+    starts = range(0, n, 4)
+    days = np.array([min(4, n - i) for i in starts], dtype=float)
+    mids = np.array([i + (min(4, n - i) + 1) / 2.0 for i in starts])
+    return days, mids
+
+
 def schedule_problem(
     js: JointSamples,
     samples: np.ndarray,
@@ -122,6 +154,9 @@ def schedule_problem(
     n_u = fu.n_units
     n_days = supply.n_days  # 8: day 0 plus leads 1-7
     etp = unit_mean(js.etp["none"][s], fu.unit_of_patch, n_u)  # (S, 7, U)
+    loss = etp  # what the root zone loses each day: crop ET, and on a paddy its seepage and percolation (C10)
+    if "paddy_sp" in js.info:
+        loss = etp + unit_mean(js.info["paddy_sp"][s], fu.unit_of_patch, n_u)
     raw = unit_mean(js.raw[s], fu.unit_of_patch, n_u)
     taw = unit_mean(js.taw[s], fu.unit_of_patch, n_u)
     d0 = unit_mean(js.dr0[s], fu.unit_of_patch, n_u)  # (S, U)
@@ -135,6 +170,7 @@ def schedule_problem(
         return full.transpose(2, 1, 0)
 
     etc_d = with_day0(etp, etp[:, 0])  # day 0 uses lead 1 as its ET (only for the weight)
+    loss_d = etc_d if loss is etp else with_day0(loss, loss[:, 0])
     raw_d = with_day0(raw, raw[:, 0])
     taw_d = with_day0(taw, taw[:, 0])
     pe_d = with_day0(np.repeat(pe[:, :, None], n_u, axis=2), np.zeros((len(s), n_u)))
@@ -145,12 +181,17 @@ def schedule_problem(
         * etc_d
         / (etc_season * np.maximum(taw_d - raw_d, 1.0))
     )
+    tail_days, tail_mid = tail_blocks(supply, a, maturity)
+    tail = len(tail_days) > 0
+    t_cost = terminal_cost(supply, a, supply.start, maturity) if maturity and not tail else 0.0
+    if loss is not etp:  # standing water partly seeps away before the crop can use it (docs/crops/DECISIONS.md C10)
+        t_cost *= float(etp.mean() / max(float(loss.mean()), 1e-9))
     return ScheduleProblem(
         supply=supply,
         unit_ids=fu.unit_ids,
         unit_area_m2=fu.unit_area_m2,
         d0=d0.T,
-        etc=etc_d,
+        etc=loss_d,
         peff=pe_d,
         raw=raw_d,
         w=w,
@@ -163,7 +204,10 @@ def schedule_problem(
         cvar_alpha=float(a["cvar_alpha"]),
         time_limit=float(a["solver_time_limit_s"]),
         mip_gap=float(a["mip_rel_gap"]),
-        terminal_cost=terminal_cost(supply, a, supply.start, maturity) if maturity else 0.0,
+        # after the cut-off the water left cannot be replaced: the tail's stress values it instead of the terminal cost
+        terminal_cost=t_cost,
+        tail_days=tail_days,
+        tail_mid=tail_mid,
         day0_et=replay,
         group_dev=dev,
         group_raw=graw,

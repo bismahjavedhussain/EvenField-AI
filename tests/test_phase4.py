@@ -443,6 +443,10 @@ def test_api_end_to_end(client):
         and snap["patches"]
         and set(snap["plans"]) == {"diesel", "grid", "solar"}
     )
+    # the v2 document, asked for as the command centre does (the query string carries "2"): accepted, then 409 until the
+    # v2 pipeline has run for this field; any other schema is rejected
+    assert client.get(f"/v1/fields/{fid}/snapshot", params={"schema": "2"}).status_code in (200, 409)
+    assert client.get(f"/v1/fields/{fid}/snapshot", params={"schema": "3"}).status_code == 422
     cell = snap["patches"][0]
     assert len(cell["scen"]["no_irrigation"]["ratio"]) == 7 and len(cell["poly"]) == 5
     assert {f["properties"]["label"] for f in snap["zones"]["features"]} == {"A", "B"}

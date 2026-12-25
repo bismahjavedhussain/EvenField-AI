@@ -55,12 +55,15 @@ const mo = readFileSync(join(ROOT, "lib/motion.ts"), "utf8");
 const block = (src, start) => src.slice(src.indexOf(start), src.indexOf("}", src.indexOf(start)));
 const lightCss = block(css, ":root {");
 const darkCss = block(css, "@media (prefers-color-scheme: dark)");
+// the dark values appear twice: for the system setting, and for the viewer's choice with the theme switch
+const chosenDarkCss = block(css, ':root[data-theme="dark"] {');
 const tsTheme = (name) => block(ts, `  ${name}: {`);
-for (const [theme, cssBlock] of [
-  ["light", lightCss],
-  ["dark", darkCss],
+for (const [theme, cssBlock, tsName] of [
+  ["light", lightCss, "light"],
+  ["dark", darkCss, "dark"],
+  ["dark, chosen", chosenDarkCss, "dark"],
 ]) {
-  for (const m of tsTheme(theme).matchAll(/(\w+): "(#[0-9a-f]{6})"/g)) {
+  for (const m of tsTheme(tsName).matchAll(/"?([\w-]+)"?: "(#[0-9a-f]{6})"/g)) {
     const v = cssBlock.match(new RegExp(`--${m[1]}:\\s*(#[0-9a-f]{6})`))?.[1];
     if (v !== m[2]) problems.push(`token drift (${theme}): lib/colors.ts ${m[1]} = ${m[2]}, app/globals.css --${m[1]} = ${v ?? "missing"}`);
   }

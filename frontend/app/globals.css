@@ -1,24 +1,46 @@
 @import "tailwindcss";
 
-/* EvenField design tokens (docs/ui/DESIGN_PLAN.md). Light is the default; dark follows the system setting.
-   WebGL and the chart PNG export need literal values, so lib/colors.ts and lib/motion.ts mirror these;
-   `npm run lint` checks that they agree. */
+/* EvenField design tokens (docs/ui/DESIGN_PLAN.md). Light is the default; dark follows the system setting, unless the
+   viewer picks a theme with the switch in the top bar (data-theme on <html>, lib/theme.ts). WebGL and the chart PNG
+   export need literal values, so lib/colors.ts and lib/motion.ts mirror these; `npm run lint` checks that they agree,
+   both dark blocks included. */
 :root {
   color-scheme: light dark;
-  --page: #f5f4f1;
+  --page: #f6f7f2;
   --surface: #ffffff;
-  --fill: #ededea;
-  --hairline: #e0e0dd;
-  --ink: #1a1916;
-  --muted: #666560;
-  --water: #146ec3;
-  --neutral: #a4a39e;
-  --gold: #aa7e1a;
+  --fill: #edf0ea;
+  --hairline: #e2e8e2;
+  --ink: #14231c;
+  --muted: #526058;
+  --water: #0284c7;
+  --neutral: #94a3b8;
+  --gold: #b45309;
   --canal: #2f9380;
-  --irrigating: #2193e0;
-  --scrim: rgb(20 20 17 / 0.22);
-  --shadow-float: 0 1px 2px rgb(20 20 17 / 0.06), 0 6px 20px -6px rgb(20 20 17 / 0.14);
-  --shadow-sheet: 0 24px 72px -16px rgb(20 20 17 / 0.3);
+  --irrigating: #0ea5e9;
+  /* added in the palette update (2026-12-23): soft and text water, crop and stress, status badges, night, energy */
+  --water-soft: #e0f2fe;
+  --water-text: #0369a1;
+  --crop-healthy: #16a34a;
+  --badge-ok-bg: #dcfce7;
+  --badge-ok-text: #166534;
+  --stress-mild: #f59e0b;
+  --stress-severe: #ea580c;
+  --badge-warn-bg: #ffedd5;
+  --badge-warn-text: #c2410c;
+  --night-idle: #cbd5e1;
+  --slate-muted: #94a3b8;
+  --energy-solar: #d97706;
+  --energy-grid: #0d9488;
+  --energy-diesel: #475569;
+  /* the palette brief's names, as aliases of the tokens above */
+  --bg-page: var(--page);
+  --bg-card: var(--surface);
+  --border-subtle: var(--hairline);
+  --text-primary: var(--ink);
+  --text-muted: var(--muted);
+  --scrim: rgb(20 35 28 / 0.22);
+  --shadow-float: 0 1px 2px rgb(20 35 28 / 0.06), 0 6px 20px -6px rgb(20 35 28 / 0.14);
+  --shadow-sheet: 0 24px 72px -16px rgb(20 35 28 / 0.3);
   /* the satellite scene fades out towards each pane's edges (the blocks above it are not masked) */
   --scene-fade: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%),
     linear-gradient(to bottom, transparent 0%, black 18%, black 84%, transparent 100%);
@@ -35,23 +57,76 @@
   --ease-in-out-x: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* dark when the system is dark, unless the viewer chose light */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --page: #141411;
-    --surface: #1f1e1b;
-    --fill: #2a2926;
-    --hairline: #373734;
-    --ink: #f1f0ed;
-    --muted: #a7a6a2;
-    --water: #50a0ee;
-    --neutral: #76746f;
-    --gold: #d7ae52;
+  :root:not([data-theme="light"]) {
+    --page: #111611;
+    --surface: #1a201b;
+    --fill: #242b25;
+    --hairline: #313a33;
+    --ink: #edf2ee;
+    --muted: #9aa8a0;
+    --water: #38bdf8;
+    --neutral: #64748b;
+    --gold: #fbbf24;
     --canal: #5cb4a1;
-    --irrigating: #46a6ef;
+    --irrigating: #38bdf8;
+    --water-soft: #0c3a52;
+    --water-text: #7dd3fc;
+    --crop-healthy: #22c55e;
+    --badge-ok-bg: #143a24;
+    --badge-ok-text: #86efac;
+    --stress-mild: #fbbf24;
+    --stress-severe: #fb923c;
+    --badge-warn-bg: #432612;
+    --badge-warn-text: #fdba74;
+    --night-idle: #334155;
+    --slate-muted: #64748b;
+    --energy-solar: #f59e0b;
+    --energy-grid: #2dd4bf;
+    --energy-diesel: #94a3b8;
     --scrim: rgb(0 0 0 / 0.5);
     --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.55);
     --shadow-sheet: 0 24px 72px -16px rgb(0 0 0 / 0.7);
   }
+}
+
+/* dark when the viewer chose it, whatever the system setting (the same values as above) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111611;
+  --surface: #1a201b;
+  --fill: #242b25;
+  --hairline: #313a33;
+  --ink: #edf2ee;
+  --muted: #9aa8a0;
+  --water: #38bdf8;
+  --neutral: #64748b;
+  --gold: #fbbf24;
+  --canal: #5cb4a1;
+  --irrigating: #38bdf8;
+  --water-soft: #0c3a52;
+  --water-text: #7dd3fc;
+  --crop-healthy: #22c55e;
+  --badge-ok-bg: #143a24;
+  --badge-ok-text: #86efac;
+  --stress-mild: #fbbf24;
+  --stress-severe: #fb923c;
+  --badge-warn-bg: #432612;
+  --badge-warn-text: #fdba74;
+  --night-idle: #334155;
+  --slate-muted: #64748b;
+  --energy-solar: #f59e0b;
+  --energy-grid: #2dd4bf;
+  --energy-diesel: #94a3b8;
+  --scrim: rgb(0 0 0 / 0.5);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.55);
+  --shadow-sheet: 0 24px 72px -16px rgb(0 0 0 / 0.7);
+}
+
+/* the browser's own controls (scrollbars, select lists) follow the chosen theme too */
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -67,6 +142,19 @@
   --color-gold: var(--gold);
   --color-canal: var(--canal);
   --color-irrigating: var(--irrigating);
+  --color-water-soft: var(--water-soft);
+  --color-water-text: var(--water-text);
+  --color-crop-healthy: var(--crop-healthy);
+  --color-badge-ok-bg: var(--badge-ok-bg);
+  --color-badge-ok-text: var(--badge-ok-text);
+  --color-stress-mild: var(--stress-mild);
+  --color-stress-severe: var(--stress-severe);
+  --color-badge-warn-bg: var(--badge-warn-bg);
+  --color-badge-warn-text: var(--badge-warn-text);
+  --color-night-idle: var(--night-idle);
+  --color-energy-solar: var(--energy-solar);
+  --color-energy-grid: var(--energy-grid);
+  --color-energy-diesel: var(--energy-diesel);
   --color-transparent: transparent;
 
   --font-*: initial;
@@ -208,6 +296,40 @@
   .urdu.text-stat {
     font-size: 22px;
     line-height: 44px;
+  }
+}
+
+/* 1024–1365 px wide (a tablet held sideways, a small laptop): four figures to a row need a smaller numeral, or
+   "Rs 220,899" runs into its neighbour. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .text-numeral {
+    font-size: 40px;
+    line-height: 44px;
+  }
+}
+
+/* Under 1024 px each tab is one scrolling column (the max-lg: classes). Phones (under 768 px wide): the large roles
+   step down too, so four figures fit two to a row. Same hierarchy, same weights. */
+@media (max-width: 767px) {
+  .text-numeral {
+    font-size: 30px;
+    line-height: 34px;
+  }
+  .text-display {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .text-stat {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .urdu.text-display {
+    font-size: 24px;
+    line-height: 48px;
+  }
+  .urdu.text-stat {
+    font-size: 20px;
+    line-height: 40px;
   }
 }
 

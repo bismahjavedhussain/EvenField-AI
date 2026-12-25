@@ -1286,6 +1286,11 @@ def main() -> int:
     ap.add_argument("--cal-fold", type=int, default=1)
     ap.add_argument("--no-baselines", action="store_true")
     ap.add_argument(
+        "--temporal-split",
+        default=ExperimentConfig.temporal_split,
+        help="spatiotemporal protocol: every training and calibration target precedes this date (YYYY-MM-DD)",
+    )
+    ap.add_argument(
         "--cross-conformal", action="store_true", help="cross-fit 4 fold models and calibrate on 8 districts"
     )
     args = ap.parse_args()
@@ -1304,6 +1309,7 @@ def main() -> int:
         cal_folds=(args.cal_fold,),
         train_folds=tuple(f for f in (0, 1, 2, 3) if f not in (args.test_fold, args.cal_fold)),
         baselines=not args.no_baselines,
+        temporal_split=args.temporal_split,
     )
     if args.cross_conformal:
         cross_conformal(exp, variants[0])

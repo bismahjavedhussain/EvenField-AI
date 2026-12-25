@@ -25,6 +25,7 @@ import pandas as pd
 from evenfield.api.schemas import SnapshotV2
 from evenfield.core.config import PROJECT_ROOT
 from evenfield.decision.actions import merge_actions
+from evenfield.decision.season_summary import ACRE_M2, with_depth
 from evenfield.engine.advisory import WEEKDAY_EN, WEEKDAY_UR, advisory_ssml_v2, advisory_text_v2
 from evenfield.registry import Assumptions, Registry
 from evenfield.registry.store import git_sha
@@ -152,6 +153,8 @@ SCENARIO_LABELS = {
     "S04": {"en": "No Sentinel-2 in December and January", "ur": "دسمبر اور جنوری میں سینٹینل-2 کی تصاویر نہیں"},
     "S08": {"en": "Grid supply 8 hours a day all season", "ur": "پورے موسم میں روزانہ 8 گھنٹے بجلی"},
     "S10": {"en": "Diesel price up 25 %", "ur": "ڈیزل کی قیمت میں 25 فیصد اضافہ"},
+    "S11": {"en": "A weekly canal turn of 1.5 hours", "ur": "ہفتہ وار ڈیڑھ گھنٹے کی نہری باری"},
+    "S12": {"en": "A weekly canal turn of 12 hours", "ur": "ہفتہ وار 12 گھنٹے کی نہری باری"},
 }
 SENS_LABELS = {
     "pump_discharge_lps": {"en": "Pump discharge (L/s)", "ur": "ٹیوب ویل کا پانی (لیٹر فی سیکنڈ)"},
@@ -183,6 +186,59 @@ class Keys:
         return self(key) if self.has(key) else None
 
 
+def model_section(k: Keys) -> dict[str, Any]:
+    """The model's accuracy and the joint-probability evidence, from the shared registry (the same for every farm)."""
+    return {
+        "name": "ST-FusionNet ensemble (4 fold models, physics-informed)",
+        "parameters": k("v1.model.parameters"),
+        "coverage": {t: k(f"v1.coverage.{t}") for t in ("ssm", "ndmi", "dr")},
+        "coverage_by_district": {
+            t: {d: k(f"v1.coverage_by_district.{t}.{d}") for d in ("Hafizabad", "Sanghar")}
+            for t in ("ssm", "ndmi", "dr")
+        },
+        "reliability": {
+            t: {"nominal": k(f"v1.reliability.{t}.nominal"), "empirical": k(f"v1.reliability.{t}.empirical")}
+            for t in ("ssm", "ndmi", "dr")
+        },
+        # by-lead skill under keys that name their reference (docs/farms/DECISIONS.md, M06)
+        "by_lead": {
+            t: {
+                "skill_vs_persistence": k(f"v1.by_lead.{t}.skill_vs_persistence"),
+                **({"skill_vs_fao56": k("v1.by_lead.dr.skill_vs_fao56")} if t == "dr" else {}),
+                "coverage90": k(f"v1.by_lead.{t}.coverage90"),
+            }
+            for t in ("ssm", "ndmi", "dr")
+        },
+        "ssm_skill": k("v1.ensemble.ssm.skill_vs_persistence"),
+        "dr_skill_vs_fao56": k("v1.ensemble.dr.skill_vs_fao56"),
+        "holdout_time": {
+            m: k(f"v1.holdout_time.{m}") for m in ("ssm_skill", "ndmi_skill", "dr_skill_vs_fao56", "ssm_cov90")
+        },
+        "ablation": {
+            var: {
+                m: k(f"v1.ablation.{var}.{m}")
+                for m in (
+                    "ssm_skill",
+                    "ndmi_skill",
+                    "dr_skill_vs_fao56",
+                    "dr_rmse",
+                    "ssm_cov90",
+                    "ndmi_cov90",
+                    "dr_cov90",
+                )
+                if k.has(f"v1.ablation.{var}.{m}")
+            }
+            for var in ("optical", "optical_sar", "fusion_data", "pi_fusion", "pi_fusion_clay", "pi_fusion_noforecast")
+        },
+        "wcm": {"A": k("v1.wcm.A"), "B": k("v1.wcm.B")},
+        "test_districts": ["Hafizabad", "Sanghar"],
+        "coupling": {
+            sc: {c: k(f"uq.heldout.{sc}.{c}") for c in ("ecc", "independent", "comonotone")} for sc in ("es", "vs")
+        },
+        "rho": {"unit": k("uq.rho_unit"), "farm": k("uq.rho_farm")},
+    }
+
+
 def derived_section(k: Keys) -> dict[str, Any]:
     """Every ``derived.*`` registry entry (recorded by scripts/export_snapshot_v2.py), nested by its dotted path."""
     out: dict[str, Any] = {}
@@ -201,8 +257,10 @@ def _day_label(iso: str, lang: str) -> str:
 
 
 def build_plans(
-    pw: dict, k: Keys, field_name: str, issued: str, units: list[str], wb: dict, probs: dict
+    pw: dict, k: Keys, field_name: str, issued: str, units: list[str], wb: dict, probs: dict, prefix: str = "pilot"
 ) -> tuple[dict, dict]:
+    """The B5 plans and the usual-practice (B2) plans per supply variant; ``prefix`` is the registry prefix of the
+    week (``pilot`` for the pilot week, ``week.<t0>`` in a farm's registry)."""
     plans, usual = {}, {}
     lead3 = (pd.Timestamp(pw["t0"]) + pd.Timedelta(days=3)).date().isoformat()
     for vn in VARIANTS:
@@ -223,8 +281,8 @@ def build_plans(
             label = policy if vn == "diesel" else f"{vn}.{policy}"
             # chance that the unit's average crosses its stress line at some point this week, following the plan
             stress = {
-                u: (1.0 - probs[f"pilot.prob.{label}.days_until_first_stress.{u}"][-1])
-                if f"pilot.prob.{label}.days_until_first_stress.{u}" in probs
+                u: (1.0 - probs[f"{prefix}.prob.{label}.days_until_first_stress.{u}"][-1])
+                if f"{prefix}.prob.{label}.days_until_first_stress.{u}" in probs
                 else None
                 for u in units
             }
@@ -242,7 +300,9 @@ def build_plans(
                 else None,
                 "solver_seconds": p["solver"]["seconds"],
                 "actions": acts,
-                "totals": {m: k(f"pilot.{vn}.{policy}.{m}") for m in PLAN_METRICS if k.has(f"pilot.{vn}.{policy}.{m}")},
+                "totals": {
+                    m: k(f"{prefix}.{vn}.{policy}.{m}") for m in PLAN_METRICS if k.has(f"{prefix}.{vn}.{policy}.{m}")
+                },
                 "served_before_stress": dict(zip(units, exp["served_before_stress"], strict=True)),
                 "unit_gross_mm": dict(zip(units, gross, strict=True)),
                 "water_by_day_m3": [round(sum(a["volume_m3"] for a in acts_raw if a["day"] == d), 1) for d in range(8)],
@@ -374,6 +434,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
     totals = json.loads((SEASON / "totals.json").read_text(encoding="utf-8"))
     policies = ["B0", "B1", "B2", "F", "B3", "B4", "B5", "oracle"]
     s_totals = {p: {m: k(f"season.{p}.{m}") for m in SEASON_METRICS if k.has(f"season.{p}.{m}")} for p in policies}
+    with_depth(s_totals, float(f["area_acres"]) * ACRE_M2)  # each plan's water as a depth (mm), for the dashboard
     benefit = {}
     for name, key, _, _, _, _ in KPI_DEFS:
         b2key = {
@@ -432,7 +493,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
         "b5_chosen": {x.split(".")[-1]: k(x) for x in k.latest if x.startswith("season.b5_chosen.")},
     }
     scenarios = []
-    for sid in ("S04", "S08", "S10"):
+    for sid in SCENARIO_LABELS:
         prefix = f"scenario.{sid}"
         keys = sorted(x for x in k.latest if x.startswith(prefix + "."))
         if keys:
@@ -463,50 +524,7 @@ def build_snapshot_v2(v1: dict[str, Any], base: str = "demo/", reg: Registry | N
             }
         )
 
-    model = {
-        "name": "ST-FusionNet ensemble (4 fold models, physics-informed)",
-        "parameters": k("v1.model.parameters"),
-        "coverage": {t: k(f"v1.coverage.{t}") for t in ("ssm", "ndmi", "dr")},
-        "coverage_by_district": {
-            t: {d: k(f"v1.coverage_by_district.{t}.{d}") for d in ("Hafizabad", "Sanghar")}
-            for t in ("ssm", "ndmi", "dr")
-        },
-        "reliability": {
-            t: {"nominal": k(f"v1.reliability.{t}.nominal"), "empirical": k(f"v1.reliability.{t}.empirical")}
-            for t in ("ssm", "ndmi", "dr")
-        },
-        "by_lead": {
-            t: {"skill": k(f"v1.by_lead.{t}.skill"), "coverage90": k(f"v1.by_lead.{t}.coverage90")}
-            for t in ("ssm", "ndmi", "dr")
-        },
-        "ssm_skill": k("v1.ensemble.ssm.skill_vs_persistence"),
-        "dr_skill_vs_fao56": k("v1.ensemble.dr.skill_vs_fao56"),
-        "holdout_time": {
-            m: k(f"v1.holdout_time.{m}") for m in ("ssm_skill", "ndmi_skill", "dr_skill_vs_fao56", "ssm_cov90")
-        },
-        "ablation": {
-            var: {
-                m: k(f"v1.ablation.{var}.{m}")
-                for m in (
-                    "ssm_skill",
-                    "ndmi_skill",
-                    "dr_skill_vs_fao56",
-                    "dr_rmse",
-                    "ssm_cov90",
-                    "ndmi_cov90",
-                    "dr_cov90",
-                )
-                if k.has(f"v1.ablation.{var}.{m}")
-            }
-            for var in ("optical", "optical_sar", "fusion_data", "pi_fusion", "pi_fusion_clay", "pi_fusion_noforecast")
-        },
-        "wcm": {"A": k("v1.wcm.A"), "B": k("v1.wcm.B")},
-        "test_districts": ["Hafizabad", "Sanghar"],
-        "coupling": {
-            sc: {c: k(f"uq.heldout.{sc}.{c}") for c in ("ecc", "independent", "comonotone")} for sc in ("es", "vs")
-        },
-        "rho": {"unit": k("uq.rho_unit"), "farm": k("uq.rho_farm")},
-    }
+    model = model_section(k)
     advisory = {lang: advisory_text_v2(plans["diesel"], lang) for lang in ("en", "ur")}
     ssml = {lang: advisory_ssml_v2(plans["diesel"], lang) for lang in ("en", "ur")}
     lon, lat = f["center"]

@@ -1,17 +1,22 @@
 "use client";
 
-// The interface's shared state: the tab, language, energy source and canal turn, the selected week day, season day
-// and compare day, playback, the compare divider, the focused and hovered unit, and the open sheet. The parts that
-// define a view are mirrored in the URL (?tab=week&day=3&energy=grid&canal=1&lang=ur&sday=60&cday=90).
+// The interface's shared state: the farm and the issue date, the tab, language, energy source and canal turn, the
+// selected week day, season day and compare day, playback, the compare divider, the focused and hovered unit, and the
+// open sheet. The parts that define a view are mirrored in the URL
+// (?farm=hafizabad-demo&date=2026-03-10&tab=week&day=3&energy=grid&canal=1&lang=ur&sday=60&cday=90).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Lang, Variant } from "./types";
 
 export const TABS = ["overview", "week", "season", "compare", "accuracy"] as const;
 export type Tab = (typeof TABS)[number];
-export type Sheet = null | "message" | "results" | { kind: "table"; title: string; columns: string[]; rows: (string | number)[][] };
+export type Sheet = null | "message" | "results" | "farms" | "add-farm" | "about" | "report" | { kind: "table"; title: string; columns: string[]; rows: (string | number)[][] };
 export type Playing = null | "week" | "season";
 
 export interface UiState {
+  farmId: string | null; // null until the farm list is in
+  setFarmId: (f: string) => void;
+  date: string | null; // the issue date of the week plan; null: the farm's default
+  setDate: (d: string | null) => void;
   tab: Tab;
   setTab: (t: Tab) => void;
   lang: Lang;
@@ -47,6 +52,8 @@ const int = (v: string | null, lo: number, hi: number) => {
 };
 
 export function UiProvider({ children }: { children: ReactNode }) {
+  const [farmId, setFarmIdState] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(null);
   const [tab, setTabState] = useState<Tab>("overview");
   const [lang, setLang] = useState<Lang>("en");
   const [energy, setEnergy] = useState<Variant>("diesel");
@@ -64,6 +71,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
+    const f = q.get("farm");
+    if (f && /^[a-z0-9-]{1,80}$/.test(f)) setFarmIdState(f);
+    const dt = q.get("date");
+    if (dt && /^\d{4}-\d{2}-\d{2}$/.test(dt)) setDate(dt);
     const t = q.get("tab");
     if (t && (TABS as readonly string[]).includes(t)) setTabState(t as Tab);
     if (q.get("lang") === "ur") setLang("ur");
@@ -87,6 +98,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loaded.current) return;
     const q = new URLSearchParams();
+    if (farmId) q.set("farm", farmId);
+    if (date) q.set("date", date);
     if (tab !== "overview") q.set("tab", tab);
     if (lang !== "en") q.set("lang", lang);
     if (energy !== "diesel") q.set("energy", energy);
@@ -96,7 +109,16 @@ export function UiProvider({ children }: { children: ReactNode }) {
     if (tab === "compare") q.set("cday", String(compareDay));
     const s = q.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
-  }, [tab, lang, energy, canal, day, seasonDay, compareDay]);
+  }, [farmId, date, tab, lang, energy, canal, day, seasonDay, compareDay]);
+
+  const setFarmId = useCallback((f: string) => {
+    setFarmIdState(f);
+    setDate(null);
+    setDay(0);
+    setPlaying(null);
+    setFocusUnit(null);
+    setSheet(null);
+  }, []);
 
   const setTab = useCallback((t: Tab) => {
     setTabState(t);
@@ -107,6 +129,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<UiState>(
     () => ({
+      farmId,
+      setFarmId,
+      date,
+      setDate,
       tab,
       setTab,
       lang,
@@ -134,7 +160,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setSheet,
       reduced,
     }),
-    [tab, setTab, lang, energy, canal, day, seasonDay, compareDay, playing, split, focusUnit, hoverUnit, sheet, reduced],
+    [farmId, setFarmId, date, tab, setTab, lang, energy, canal, day, seasonDay, compareDay, playing, split, focusUnit, hoverUnit, sheet, reduced],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

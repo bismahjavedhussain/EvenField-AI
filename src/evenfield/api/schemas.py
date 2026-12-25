@@ -167,6 +167,16 @@ class FarmV2(BaseModel):
     boundary: dict[str, Any]
     lead_dates: list[str]
     plan_days: list[str]
+    # a farm of the catalogue (evenfield.farms); the pilot keeps the defaults
+    kind: str = "pilot"
+    province: str | None = None
+    name_ur: str | None = None
+    district_ur: str | None = None
+    energy: str = "diesel"
+    water: str = "well"  # "rain-fed": a barani farm with no well or canal (its plans show what a well would change)
+    outside: bool = False  # outside the ten districts the model was trained and tested in
+    note: str | None = None
+    phenology: dict[str, Any] | None = None
 
 
 class UnitV2(BaseModel):
@@ -261,7 +271,7 @@ class SeasonV2(BaseModel):
     series_file: str
     patches_file: str
     n_days: KeyedValue
-    kpis: list[KpiV2]
+    kpis: list[KpiV2] = Field(default_factory=list)
     totals: dict[str, dict[str, KeyedValue]]
     value: dict[str, KeyedValue]
     vs_policies: dict[str, dict[str, KeyedValue]]  # EvenField against F, B1, B3, B4 and the oracle
@@ -309,12 +319,13 @@ class SnapshotV2(BaseModel):
     probability_names: dict[str, dict[str, str]]
     plans: dict[str, PlanV2]
     plans_usual: dict[str, PlanV2]
-    week_value: dict[str, Any]
-    policy_table: dict[str, dict[str, KeyedValue]]
-    light_vs_full: dict[str, Any]
-    decision_value: dict[str, KeyedValue]
-    weather: dict[str, Any]
-    water_balance: dict[str, dict[str, list[list[float]]]]
+    # the pilot week's further analyses; a farm's week (evenfield.farms) leaves them empty
+    week_value: dict[str, Any] = Field(default_factory=dict)
+    policy_table: dict[str, dict[str, KeyedValue]] = Field(default_factory=dict)
+    light_vs_full: dict[str, Any] = Field(default_factory=dict)
+    decision_value: dict[str, KeyedValue] = Field(default_factory=dict)
+    weather: dict[str, Any] = Field(default_factory=dict)
+    water_balance: dict[str, dict[str, list[list[float]]]] = Field(default_factory=dict)
     season: SeasonV2
     scenarios: list[ScenarioV2]
     sensitivity: list[SensitivityV2]

@@ -26,7 +26,7 @@ import pandas as pd
 from evenfield.core.config import PROJECT_ROOT
 from evenfield.decision.farm import FarmStatic
 from evenfield.decision.simulator import FieldInputs, load_field_inputs
-from evenfield.models.tensor_store import DC, EPOCH
+from evenfield.models.channels import DC, EPOCH
 from evenfield.physics.fao56_evapotranspiration import (
     CROPS,
     canopy_height,

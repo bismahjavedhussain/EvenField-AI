@@ -1,9 +1,16 @@
 // Screenshots of the command centre with Playwright's Chromium (software WebGL through SwiftShader).
 //
-//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, plus the four states
+//   npm run shots                       every tab x 3 sizes x EN/UR x light/dark, every tab on a phone (390 x 844, the
+//                                       whole scrolled column) and on a tablet (768 x 1024, 1024 x 768), plus the
+//                                       interaction states
 //   npm run shots -- --quick            1440 x 900 only, English, light and dark
 //   npm run shots -- --before           the interface before the redesign (no tabs), into docs/ui/before
 //   npm run shots -- --out <dir>        output folder (default: ../outputs/ui/shots/latest, which git ignores)
+//   npm run shots -- --farms a-demo,b-demo   capture these demonstration farms on every tab
+//   npm run shots -- --live http://127.0.0.1:3000 [--run-farm ID] [--new-farm ID]
+//                                       a live build (NEXT_PUBLIC_EVENFIELD_API) served elsewhere: the farm list with
+//                                       "Add a farm", the add-farm sheet, planning another week, a farm's run view and
+//                                       the dashboard of a farm run through the API
 //
 // The script serves the static export in out/ itself, records console errors, and checks that every capture's
 // 3D canvas is not blank by decoding the screenshot's pixels. It exits non-zero on a blank canvas or a console error.
@@ -24,6 +31,10 @@ const opt = (name, fallback) => {
 const BEFORE = flag("before");
 const QUICK = flag("quick");
 const ONLY = opt("only", null); // a substring filter on shot names
+const LIVE = opt("live", null); // base URL of a live build served elsewhere
+const RUN_FARM = opt("run-farm", null); // live: a farm with no week plan yet (the run view)
+const NEW_FARM = opt("new-farm", null); // live: a farm run through the API (its dashboard)
+const FARMS = opt("farms", null)?.split(","); // the demonstration farms to capture on every tab (default: four, three crops)
 const DEST = resolve(ROOT, opt("out", BEFORE ? "../docs/ui/before" : "../outputs/ui/shots/latest"));
 
 // ---------------------------------------------------------------- a small static server for out/
@@ -144,13 +155,54 @@ function plan() {
       for (const theme of THEMES)
         for (const tab of TABS)
           shots.push({ name: `${tab}_${w}x${h}_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w, h, theme, lang });
+  // farms of the catalogue: a demonstration farm on every tab (and one in Urdu), from the static farm list
+  for (const farm of FARMS ?? (QUICK ? ["hafizabad-demo"] : ["hafizabad-demo", "sanghar-demo", "sanghar-cotton-demo", "vihari-maize-demo"]))
+    for (const tab of TABS)
+      shots.push({ name: `farm_${farm}_${tab}`, query: `/?farm=${farm}&tab=${tab}`, w: 1440, h: 900, theme: "light", lang: "en" });
+  if (!QUICK) {
+    // a phone: each tab is one scrolling column, captured whole (tall); English and Urdu, light and dark
+    for (const [lang, theme] of [["en", "light"], ["ur", "light"], ["en", "dark"]])
+      for (const tab of TABS)
+        shots.push({ name: `phone_${tab}_390x844_${lang}_${theme}`, query: `/?tab=${tab}${lang === "ur" ? "&lang=ur" : ""}`, w: 390, h: 844, theme, lang, mobile: true, tall: true });
+    // a tablet: upright (the scrolling column, captured whole) and sideways (the desktop grid)
+    for (const tab of TABS) {
+      shots.push({ name: `tablet_${tab}_768x1024_en_light`, query: `/?tab=${tab}`, w: 768, h: 1024, theme: "light", lang: "en", mobile: true, tall: true });
+      shots.push({ name: `tablet_${tab}_1024x768_en_light`, query: `/?tab=${tab}`, w: 1024, h: 768, theme: "light", lang: "en", mobile: true });
+    }
+    shots.push({ name: "farm_hafizabad-demo_week_ur", query: "/?farm=hafizabad-demo&tab=week&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
+    // a cotton farm in Urdu: the crop's words (کپاس, پھٹی) and the Kharif season's name
+    shots.push({ name: "farm_sanghar-cotton-demo_overview_ur", query: "/?farm=sanghar-cotton-demo&tab=overview&lang=ur", w: 1440, h: 900, theme: "light", lang: "ur" });
+  }
   const state = (name, query, actions) => ({ name: `state_${name}`, query, w: 1440, h: 900, theme: "light", lang: "en", actions });
+  if (LIVE) {
+    const live = [
+      state("live_farm_list", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
+      state("live_add_farm", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=add-farm]", wait: 3000 }]),
+      state("live_date_picker", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
+    ];
+    if (RUN_FARM) live.push({ ...state("live_run_view", `/?farm=${RUN_FARM}`, []), ready: "[data-shot=run-model]" });
+    if (NEW_FARM) for (const tab of TABS) live.push(state(`live_new_farm_${tab}`, `/?farm=${NEW_FARM}&tab=${tab}`, []));
+    return ONLY ? live.filter((s) => s.name.includes(ONLY)) : live;
+  }
   shots.push(
     // Compare always opens split; the state shot drags the divider to a new place and picks another day.
     state("compare_open", "/?tab=compare&cday=60", [{ drag: "[data-shot=divider]", dx: -120 }]),
     state("tonight_in_use", "/?tab=week", [{ click: "[data-shot=energy-grid]" }, { click: "[data-shot=canal-toggle]" }]),
     state("message_sheet", "/?tab=week", [{ click: "[data-shot=open-message]" }]),
     state("season_playing", "/?tab=season", [{ click: "[data-shot=play-season]" }, { wait: 2600 }]),
+    state("farm_list_open", "/?farm=hafizabad-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]),
+    state("date_picker_open", "/?farm=hafizabad-demo&tab=week", [{ click: "[data-shot=date-picker]" }]),
+    // the farm panel filtered to one area
+    state("farm_panel_sindh", "/?farm=sanghar-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-province-Sindh]" }]),
+    // the farm panel filtered to one crop
+    state("farm_panel_cotton", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }, { click: "[data-shot=filter-crop-cotton]" }]),
+    // the theme switch in a light browser: the page and the 3D farm should both turn dark
+    state("theme_switched", "/?tab=overview", [{ click: "[data-shot=theme-toggle]" }, { wait: 800 }]),
+    // what the data are, and the farm's printable report (QA of 25 Dec 2026)
+    state("about_sheet", "/?tab=accuracy", [{ click: "[data-shot=open-about]" }]),
+    state("report_sheet", "/?farm=bahawalnagar-cotton-demo&tab=accuracy", [{ click: "[data-shot=open-report]" }]),
+    // the farm panel on a phone: every row's name in full, its badges below it
+    { ...state("phone_farm_panel", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]), w: 390, h: 844, mobile: true },
   );
   return ONLY ? shots.filter((s) => s.name.includes(ONLY)) : shots;
 }
@@ -158,22 +210,27 @@ function plan() {
 // ---------------------------------------------------------------- run
 async function main() {
   mkdirSync(DEST, { recursive: true });
-  const server = await serve();
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const server = LIVE ? null : await serve();
+  const base = LIVE ? LIVE.replace(/\/$/, "") : `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-webgl"],
   });
   const report = [];
   let failures = 0;
   for (const s of plan()) {
-    const context = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: s.theme, deviceScaleFactor: 1 });
+    const mobile = Boolean(s.mobile); // a phone or tablet: touch, and the page's own viewport width
+    const context = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: s.theme, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     const errors = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 240)));
     page.on("pageerror", (e) => errors.push(`pageerror: ${String(e).slice(0, 240)}`));
     await page.goto(base + s.query, { waitUntil: "load" });
     if (BEFORE) await page.waitForTimeout(9000);
-    else {
+    else if (s.ready) {
+      // a view without the 3D farm (the run view): wait for its main control
+      await page.waitForSelector(s.ready, { timeout: 30000 }).catch(() => errors.push(`${s.ready} not shown`));
+      await page.waitForTimeout(800);
+    } else {
       // the app marks the document once the snapshot is in and the farm has arrived
       await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: 30000 }).catch(() => errors.push("ready flag not set"));
       await page.waitForTimeout(1200);
@@ -193,6 +250,14 @@ async function main() {
         }
       }
       await page.waitForTimeout(a.wait ?? 700);
+    }
+    if (s.tall) {
+      // the whole scrolled column: on a phone the heights are fixed, so a taller window shows the same layout, all of it
+      const full = await page.evaluate(() => (document.querySelector("header")?.offsetHeight ?? 0) + (document.querySelector("main")?.scrollHeight ?? 0));
+      if (full > s.h) {
+        await page.setViewportSize({ width: s.w, height: full });
+        await page.waitForTimeout(1500);
+      }
     }
     if (s.scrollTo) {
       for (let i = 0; i < 2; i++) {
@@ -219,7 +284,7 @@ async function main() {
     await context.close();
   }
   await browser.close();
-  server.close();
+  server?.close();
   writeFileSync(join(DEST, "report.json"), JSON.stringify(report, null, 1));
   console.log(`${report.length} shots -> ${DEST}${failures ? `, ${failures} with a blank canvas or console errors` : ""}`);
   process.exit(failures ? 1 : 0);

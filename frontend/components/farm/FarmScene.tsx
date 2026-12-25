@@ -18,6 +18,7 @@ import { setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import { IRRIGATING, hexToRgb, mixRgb, rampColor } from "@/lib/colors";
 import { assetUrl } from "@/lib/data";
 import { DUR, easeInOut, easeOut } from "@/lib/motion";
+import { useTheme } from "@/lib/theme";
 import type { PatchV2, SnapshotV2 } from "@/lib/types";
 import type { Frame } from "./frames";
 
@@ -50,16 +51,9 @@ function FadedMap({ style, ...props }: BaseMapProps) {
   );
 }
 
-/** Whether the page is in dark mode (it follows the system setting). */
+/** Whether the page is in dark mode: the theme switch's choice, else the system setting (lib/theme.ts). */
 function useDark(): boolean {
-  const [dark, setDark] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => setDark(q.matches);
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, []);
-  return dark;
+  return useTheme() === "dark";
 }
 
 const ViewSlot = MapView as unknown as React.ComponentType<{ id: string; children?: React.ReactNode }>;
@@ -108,13 +102,24 @@ function farmBearing(centres: Pt[]): number {
 }
 const LIFT = 40; // metres: the column height the fit leaves room for
 const MARGIN = { x: 0.05, top: 0.13, bottom: 0.1 }; // of the canvas: room for the pills above and the legend below
+// a small farm (3 to 10 acres) is framed as if it spanned at least this many metres, about a 25-acre square, so its
+// columns keep their scale and the field around it shows, instead of a few giant blocks filling the stage
+const MIN_SPAN_M = 320;
 
 /** A stable three-quarter (or top-down) camera that makes the ground points, and columns LIFT metres tall on them, fill
  * the canvas inside MARGIN. It projects with the real perspective and refines zoom and centre, so the fit holds for any
  * canvas shape, from the wide Overview stage to one pane of the compare split. */
-function fitView(pts: Pt[], w: number, h: number, mode: "tilt" | "top", bearing: number): MapViewState {
+function fitView(farmPts: Pt[], w: number, h: number, mode: "tilt" | "top", bearing: number): MapViewState {
   const width = Math.max(w, 120);
   const height = Math.max(h, 120);
+  const fx = farmPts.map((p) => p[0]);
+  const fy = farmPts.map((p) => p[1]);
+  const lon0 = (Math.min(...fx) + Math.max(...fx)) / 2;
+  const lat0 = (Math.min(...fy) + Math.max(...fy)) / 2;
+  const half = MIN_SPAN_M / 2;
+  const dLat = half / 111_320;
+  const dLon = half / (111_320 * Math.cos((lat0 * Math.PI) / 180));
+  const pts: Pt[] = [...farmPts, [lon0 - dLon, lat0 - dLat], [lon0 + dLon, lat0 + dLat], [lon0 - dLon, lat0 + dLat], [lon0 + dLon, lat0 - dLat]];
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   let v: MapViewState = {
@@ -178,6 +183,8 @@ function useFeatheredScene(snap: SnapshotV2): string | null {
     if (!imagery) return;
     let alive = true;
     const img = new Image();
+    // live mode serves the scene from the API's origin: request it with CORS so the canvas can read its pixels
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       if (!alive) return;
       const up = Math.max(1, Math.min(4, Math.floor(1024 / Math.max(img.width, img.height))));

@@ -7,12 +7,13 @@ import { scaleBand, scaleLinear } from "d3-scale";
 import { line } from "d3-shape";
 import { Pause, Play } from "lucide-react";
 import { useRef, useState } from "react";
-import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, barUp, spread, ticks3, useBox } from "../charts/kit";
+import { ChartFrame, ChartMenu, GridY, Hover, Label, MorphPath, Tip, TipRow, barUp, monthTicks, spread, ticks3, useBox } from "../charts/kit";
 import { FarmSlot } from "../farm/FarmStage";
 import { Term } from "../ui/Overlay";
 import { CSSV } from "@/lib/colors";
+import { cropId, cropWords } from "@/lib/crop";
 import { useData } from "@/lib/data-context";
-import { dateLabel, fmt, monthLabel } from "@/lib/format";
+import { dateLabel, dateYear, fmt, monthLabel } from "@/lib/format";
 import { localName, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 import type { Lang, SeasonSeries } from "@/lib/types";
@@ -20,22 +21,24 @@ import type { Lang, SeasonSeries } from "@/lib/types";
 export default function Season() {
   const { series } = useData();
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-x-6 gap-y-8">
-      <div className="col-span-8 min-h-0">{series && <SoilWater series={series} />}</div>
+    // under 1024 px: one column, soil water, the farm with its season slider, water per month, cost and CO2
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1.25fr)_minmax(0,0.75fr)] gap-x-6 gap-y-8 max-lg:flex max-lg:h-auto max-lg:flex-col">
+      <div className="col-span-8 min-h-0 max-lg:h-80">{series && <SoilWater series={series} />}</div>
       <div className="col-span-4 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="season" className="min-h-0 flex-1" />
+        <FarmSlot tab="season" className="min-h-0 flex-1 max-lg:h-64 max-lg:flex-none md:max-lg:h-96" />
         {series && <SeasonControls series={series} />}
       </div>
-      <div className="col-span-7 min-h-0">
+      <div className="col-span-7 min-h-0 max-lg:h-64">
         <MonthlyBars />
       </div>
-      <div className="col-span-5 min-h-0">{series && <DieselAndCo2 series={series} />}</div>
+      <div className="col-span-5 min-h-0 max-lg:h-72">{series && <DieselAndCo2 series={series} />}</div>
     </div>
   );
 }
 
 function SoilWater({ series }: { series: SeasonSeries }) {
   const { lang, seasonDay, setSeasonDay, setPlaying } = useUi();
+  const { snap } = useData();
   const [box, { w, h }] = useBox<HTMLDivElement>();
   const svg = useRef<SVGSVGElement | null>(null);
   const [hi, setHi] = useState<number | null>(null);
@@ -43,14 +46,14 @@ function SoilWater({ series }: { series: SeasonSeries }) {
   const b = series.policies.B5;
   const n = b.date.length;
   const lanes = 30;
-  const m = { l: 4, r: 168, t: 24, b: 34 + lanes };
+  const m = { l: 4, r: w < 480 ? 128 : 168, t: 24, b: 34 + lanes }; // the end labels need less room on a phone
   const x = scaleLinear().domain([0, n - 1]).range([m.l, Math.max(m.l + 10, w - m.r)]);
   const top = Math.max(...a.dr_mean, ...b.dr_mean, ...b.raw_mean) * 1.06;
   const y = scaleLinear().domain([0, top]).nice(3).range([Math.max(m.t + 10, h - m.b), m.t]);
   const path = (v: number[]) => line<number>().x((_, i) => x(i)).y((d) => y(d))(v) ?? "";
   const ex = x(n - 1);
   const ends = spread([y(a.dr_mean[n - 1]), y(b.dr_mean[n - 1]), y(b.raw_mean[n - 1])], 22, m.t, h - m.b);
-  const months = b.date.flatMap((d, i) => (i === 0 || d.slice(5, 7) !== b.date[i - 1].slice(5, 7) ? [{ i, m: d.slice(0, 7) }] : []));
+  const months = monthTicks(b.date, x);
   const cur = Math.min(seasonDay, n - 1);
   const laneY = (k: number) => h - 26 - lanes + 6 + k * 13;
   const title = t("soil_title", lang);
@@ -119,7 +122,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
         {w > 0 && (
           <div className={`absolute flex items-center gap-2 text-caption text-muted ${lang === "ur" ? "urdu" : ""}`} style={{ left: ex + 12, top: ends[2] - 9 }}>
             <span className="w-3 border-t-2 border-dashed border-gold" aria-hidden />
-            <Term label={t("more_about", lang, { term: t("stress_line", lang) })} about={t("stress_line_about", lang)}>
+            <Term label={t("more_about", lang, { term: t("stress_line", lang) })} about={t(cropId(snap) === "rice" ? "stress_line_about_rice" : "stress_line_about", lang, cropWords(snap, lang))}>
               {t("stress_line", lang)}
             </Term>
           </div>
@@ -127,7 +130,7 @@ function SoilWater({ series }: { series: SeasonSeries }) {
         <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
           {hi != null && (
             <>
-              <div className="mb-1 font-semibold text-ink">{dateLabel(b.date[hi], lang)}</div>
+              <div className="mb-1 font-semibold text-ink">{dateYear(b.date[hi], lang)}</div>
               <TipRow color={CSSV.water} label="EvenField" value={`${fmt.int(b.dr_mean[hi])} mm`} />
               <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={`${fmt.int(a.dr_mean[hi])} mm`} />
               <TipRow color={CSSV.gold} label={t("stress_line", lang)} value={`${fmt.int(b.raw_mean[hi])} mm`} />
@@ -195,6 +198,9 @@ function MonthlyBars() {
   const y = scaleLinear().domain([0, top]).nice(2).range([Math.max(m.t + 10, h - m.b), m.t]);
   const bw = Math.min(56, x.bandwidth() / 2 - 1);
   const off = (x.bandwidth() - (2 * bw + 2)) / 2; // the pair sits in the middle of its month
+  // a phone's months are narrow: each label goes on two lines, the amount over its words ("7,099 m³" over "saved")
+  const narrow = w > 0 && x.step() < 96;
+  const words = (s: number) => (s >= 0 ? t("month_saved", lang, { v: "" }) : t("month_more", lang, { v: "" })).trim();
   const title = t("per_month", lang);
   return (
     <ChartFrame
@@ -220,9 +226,20 @@ function MonthlyBars() {
                 <g key={r.m} onPointerEnter={() => setHi(i)} onPointerLeave={() => setHi(null)} opacity={hi != null && hi !== i ? 0.55 : 1}>
                   <path d={barUp(x0 + off, y(r.a), bw, y(0))} fill={CSSV.neutral} />
                   <path d={barUp(x0 + off + bw + 2, y(r.b), bw, y(0))} fill={CSSV.water} />
-                  <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
-                    {r.s >= 0 ? t("month_saved", lang, { v: fmt.m3(r.s) }) : t("month_more", lang, { v: fmt.m3(-r.s) })}
-                  </Label>
+                  {narrow ? (
+                    <>
+                      <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 22} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
+                        {fmt.m3(Math.abs(r.s))}
+                      </Label>
+                      <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone="muted">
+                        {words(r.s)}
+                      </Label>
+                    </>
+                  ) : (
+                    <Label x={x0 + x.bandwidth() / 2} y={Math.min(y(r.a), y(r.b)) - 8} anchor="middle" tone={r.s >= 0 ? "ink" : "muted"} weight={r.s >= 0 ? 600 : 400}>
+                      {r.s >= 0 ? t("month_saved", lang, { v: fmt.m3(r.s) }) : t("month_more", lang, { v: fmt.m3(-r.s) })}
+                    </Label>
+                  )}
                   <text x={x0 + x.bandwidth() / 2} y={h - 6} textAnchor="middle" className="fill-muted text-caption">
                     {monthLabel(r.m, lang)}
                   </text>
@@ -322,7 +339,7 @@ function DieselAndCo2({ series }: { series: SeasonSeries }) {
         <Tip show={hi != null} x={hi != null ? x(hi) : 0} y={8} w={w}>
           {hi != null && (
             <>
-              <div className="mb-1 font-semibold text-ink">{dateLabel(dates[hi], lang)}</div>
+              <div className="mb-1 font-semibold text-ink">{dateYear(dates[hi], lang)}</div>
               <TipRow color={CSSV.water} label="EvenField" value={`${fmt.pkr(B.cum_pkr[hi])}, ${fmt.kg(B.cum_co2_kg[hi])}`} />
               <TipRow color={CSSV.neutral} label={t("flooding_title", lang)} value={`${fmt.pkr(A.cum_pkr[hi])}, ${fmt.kg(A.cum_co2_kg[hi])}`} />
             </>

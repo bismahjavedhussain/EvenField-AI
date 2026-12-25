@@ -156,13 +156,37 @@ export function Sheet({ open, onClose, title, children, width = 560 }: { open: b
   );
 }
 
+/** A short fact about the farm or its figures (a replay, a simulated farm, rain-fed) as a pill that opens its
+ * explanation: the page says what kind of result it is before it shows one (QA of 25 Dec 2026). */
+export function PillTerm({ children, about, label, warn = false, urdu = false }: { children: ReactNode; about: ReactNode; label: string; warn?: boolean; urdu?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen((v) => !v)}
+        className={`h-7 rounded-pill px-3 text-caption font-semibold transition-colors ${warn ? "bg-badge-warn-bg text-badge-warn-text" : "bg-fill text-ink hover:bg-hairline"} ${urdu ? "urdu leading-none" : ""}`}
+      >
+        {children}
+      </button>
+      <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={label}>
+        <div className={`text-label text-ink ${urdu ? "urdu" : ""}`}>{about}</div>
+      </Popover>
+    </>
+  );
+}
+
 /** A term with an explanation: a dotted underline that opens a popover, never an icon. */
 export function Term({ children, about, label }: { children: ReactNode; about: ReactNode; label: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement | null>(null);
   return (
     <>
-      <button ref={ref} type="button" className="term" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
+      <button ref={ref} type="button" className="term text-start" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
         {children}
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchor={ref} label={label}>

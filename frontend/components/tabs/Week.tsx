@@ -5,7 +5,7 @@
 // panel with the next action, the energy and canal controls and the week's pump hours, diesel and cost; each unit's
 // chance of stress as a compact strip; the farmer's WhatsApp message in a sheet.
 import { scaleLinear } from "d3-scale";
-import { Pause, Play } from "lucide-react";
+import { MessageCircle, Pause, Play } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { ChartFrame, ChartMenu, Tip, TipRow, useBox } from "../charts/kit";
 import { FarmSlot } from "../farm/FarmStage";
@@ -14,26 +14,36 @@ import { Toggle, Tween } from "../ui/Bits";
 import { Term } from "../ui/Overlay";
 import Segmented from "../ui/Segmented";
 import { CSSV } from "@/lib/colors";
-import { useData } from "@/lib/data-context";
-import { dayLabel, fmt, hoursSince, timeLabel, weekdayLong, weekdayShort, whenLong } from "@/lib/format";
+import { assumption, useData } from "@/lib/data-context";
+import { NB, addDays, dayLabel, fmt, hoursSince, listLabel, timeLabel, weekdayLong, weekdayShort, whenDay, whenFull } from "@/lib/format";
 import { count, rtl, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 import type { ActionV2, Lang, Variant } from "@/lib/types";
 
 const H = 168; // the plan's window, in hours from the issue time
 
+/** A chance-of-stress cell's colour: the amber of mild stress, mixed into the fill by the chance. */
+const chanceColour = (p: number) => `color-mix(in oklab, var(--stress-mild) ${Math.round(Math.min(1, p * 1.2) * 100)}%, var(--fill))`;
+
+/** The farmer's message, ready to send from WhatsApp (wa.me opens the app on a phone, WhatsApp Web elsewhere). */
+const whatsappLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
 export default function Week() {
+  const { snap } = useData();
+  // on a phone the plan is as tall as its units need (title, a 30 px row per unit, day names, legend)
+  const planH = { "--plan-h": `${Math.max(176, 100 + 30 * snap.units.length)}px` } as React.CSSProperties;
   return (
-    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto] gap-x-6 gap-y-6">
+    // under 1024 px: one column, the farm and its days, "Tonight", the plan, the chance of stress
+    <div className="grid h-full grid-cols-12 grid-rows-[minmax(0,1fr)_auto] gap-x-6 gap-y-6 max-lg:flex max-lg:h-auto max-lg:flex-col">
       <div className="col-span-8 flex min-h-0 flex-col gap-3">
-        <FarmSlot tab="week" className="min-h-0 flex-1" />
+        <FarmSlot tab="week" className="min-h-0 flex-1 max-lg:h-72 max-lg:flex-none md:max-lg:h-96" />
         <DayScrubber />
       </div>
       {/* "Tonight" fills the row beside the farm; the chance strip sits beside the plan, both read per unit and day */}
-      <div className="col-span-4 min-h-0">
+      <div className="col-span-4 min-h-0 max-lg:order-first">
         <Tonight />
       </div>
-      <div className="col-span-8 h-48">
+      <div className="col-span-8 h-48 max-lg:h-(--plan-h)" style={planH}>
         <PlanTimeline />
       </div>
       <div className="col-span-4 flex min-h-0 flex-col justify-end">
@@ -49,8 +59,14 @@ function DayScrubber() {
   const ur = lang === "ur";
   const days = [snap.farm.t0, ...snap.farm.lead_dates];
   const on = playing === "week";
+  // the plan runs 168 hours from its issue time; the chance grid and these chips are its 7 forecast days (QA 8)
+  const issued = snap.farm.issued;
+  const end = `${addDays(snap.farm.t0, 7)}${issued.slice(10)}`;
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-col gap-2">
+    <p className={`text-caption text-muted ${ur ? "urdu" : ""}`}>{t("week_window", lang, { when: whenFull(issued, lang), end: whenFull(end, lang) })}</p>
+    {snap.farm.water === "rain-fed" && <p className={`text-caption font-semibold text-badge-warn-text ${ur ? "urdu" : ""}`}>{t("rainfed_week", lang)}</p>}
+    <div className="flex items-center gap-4 max-lg:flex-wrap max-lg:gap-3">
       <button
         type="button"
         onClick={() => setPlaying(on ? null : "week")}
@@ -59,7 +75,7 @@ function DayScrubber() {
         {on ? <Pause size={14} strokeWidth={2.5} /> : <Play size={14} strokeWidth={2.5} />}
         <span className={ur ? "urdu leading-none" : ""}>{on ? t("pause", lang) : t("play", lang)}</span>
       </button>
-      <div className="grid flex-1 grid-cols-8 gap-1" role="group" aria-label={t("tab_week", lang)} dir="ltr">
+      <div className="grid flex-1 grid-cols-8 gap-1 max-lg:basis-full" role="group" aria-label={t("tab_week", lang)} dir="ltr">
         {days.map((iso, i) => (
           <button
             key={iso}
@@ -69,19 +85,20 @@ function DayScrubber() {
               setPlaying(null);
               setDay(i);
             }}
-            className={`flex h-9 items-center justify-center gap-2 rounded-control text-label transition-colors ${day === i ? "bg-surface font-semibold text-ink shadow-float" : "text-muted hover:bg-fill hover:text-ink"}`}
+            className={`flex h-9 items-center justify-center gap-2 rounded-control text-label transition-colors max-md:h-12 max-md:flex-col max-md:gap-0 max-md:text-caption ${day === i ? "bg-surface font-semibold text-ink shadow-float" : "text-muted hover:bg-fill hover:text-ink"}`}
           >
-            <span className={ur ? "urdu leading-none" : ""}>{i === 0 ? t("today", lang) : weekdayShort(iso, lang)}</span>
-            <span className="font-semibold">{Number(iso.slice(8, 10))}</span>
+            <span className={ur ? "urdu leading-none" : ""}>{i === 0 ? t("now", lang) : weekdayShort(iso, lang)}</span>
+            {i > 0 && <span className="font-semibold">{Number(iso.slice(8, 10))}</span>}
           </button>
         ))}
       </div>
+    </div>
     </div>
   );
 }
 
 function Tonight() {
-  const { snap } = useData();
+  const { snap, assumptions } = useData();
   const { lang, energy, setEnergy, canal, setCanal, variant, setSheet } = useUi();
   const ur = lang === "ur";
   const plan = snap.plans[variant] ?? snap.plans.diesel;
@@ -93,40 +110,71 @@ function Tonight() {
   const tot = plan.totals;
   const onTime = snap.derived.week.units_on_time[variant]?.B5.value ?? 0;
   const nUnits = snap.derived.week.units.value;
-  const late = snap.units.filter((u) => (plan.served_before_stress[u.id] ?? 1) < 0.5);
+  // units not watered before they stress (the one served threshold, M05), in the order the plan starts them
+  const served = assumption(assumptions, "served_threshold") ?? 0.5;
+  const startOf = (id: string) => Date.parse(acts.find((x) => x.unit_id === id)?.start ?? "") || Infinity;
+  const late = snap.units.filter((u) => (plan.served_before_stress[u.id] ?? 1) < served).sort((a, b) => startOf(a.id) - startOf(b.id) || 0);
   const diesel = energy === "diesel";
   return (
     <section className="flex h-full min-h-0 flex-col justify-between gap-6 rounded-panel bg-surface p-6 shadow-float" aria-label={when}>
       {first && (
         <div>
           <div className={`text-ink ${ur ? "urdu text-stat" : "text-display"}`}>
-            {t("starts_at", lang, { unit: first.unit_id, time: today ? timeLabel(first.start) : whenLong(first.start, lang) })}
+            {t("starts_at", lang, { unit: first.unit_id, time: today ? timeLabel(first.start) : whenDay(first.start, lang) })}
           </div>
           <div className="mt-2 flex items-end justify-between gap-4">
             <div className="min-w-0">
               <div className={`text-body text-ink ${ur ? "urdu" : ""}`}>{t("per_killa", lang, { h: fmt.num(first.hours_per_killa, first.hours_per_killa % 1 ? 1 : 0) })}</div>
               <div className={`text-label text-muted ${ur ? "urdu" : ""}`}>{t("depth", lang, { mm: fmt.int(first.gross_mm), killas: first.killa_labels.length > 4 ? `${first.killa_labels.slice(0, 3).join(", ")} …` : first.killa_labels.join(", ") })}</div>
             </div>
-            <button
-              type="button"
-              data-shot="open-message"
-              onClick={() => setSheet("message")}
-              className="h-9 shrink-0 rounded-pill bg-fill px-4 text-label font-semibold text-ink transition-colors hover:bg-hairline"
-            >
-              <span className={ur ? "urdu leading-none" : ""}>{t("message", lang)}</span>
-            </button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <button
+                type="button"
+                data-shot="open-message"
+                onClick={() => setSheet("message")}
+                className="h-9 shrink-0 rounded-pill bg-fill px-4 text-label font-semibold text-ink transition-colors hover:bg-hairline"
+              >
+                <span className={ur ? "urdu leading-none" : ""}>{t("message", lang)}</span>
+              </button>
+              {snap.advisory[lang] && (
+                <a
+                  href={whatsappLink(snap.advisory[lang]!)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-shot="share-whatsapp"
+                  className="flex h-8 items-center gap-2 rounded-pill px-3 text-label font-semibold text-water-text transition-colors hover:bg-water-soft"
+                >
+                  <MessageCircle size={14} strokeWidth={2.25} aria-hidden />
+                  <span className={ur ? "urdu leading-none" : ""}>{t("share_whatsapp", lang)}</span>
+                </a>
+              )}
+            </div>
           </div>
           <p className={`mt-6 text-body text-ink ${ur ? "urdu" : ""}`}>
-            <Term label={t("tab_week", lang)} about={t("on_time_about", lang, { hours: fmt.int(snap.plans_usual.diesel.totals.pump_hours?.value ?? 0) })}>
-              {onTime >= nUnits ? t("all_on_time", lang, { n: count(nUnits, lang) }) : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
+            <Term label={t("tab_week", lang)} about={t("on_time_about", lang, { hours: fmt.int(snap.plans_usual.diesel.totals.pump_hours?.value ?? 0), share: fmt.pct(assumption(assumptions, "unit_stress_area_share") ?? 0.1, 0) })}>
+              {nUnits === 1
+                ? t(onTime >= 1 ? "one_on_time" : "one_late", lang)
+                : onTime >= nUnits
+                  ? nUnits === 2
+                    ? t("both_on_time", lang)
+                    : t("all_on_time", lang, { n: count(nUnits, lang) })
+                  : onTime === 1
+                    ? t("some_on_time_one", lang, { n: count(nUnits, lang) })
+                    : onTime === 0
+                      ? t("some_on_time_none", lang, { n: count(nUnits, lang) })
+                      : t("some_on_time", lang, { k: count(onTime, lang, true), n: count(nUnits, lang) })}
             </Term>{" "}
+            {late.length > 0 && nUnits > 1 && <span>{t("one_at_a_time", lang)} </span>}
             {late.map((u) => {
               const a = acts.find((x) => x.unit_id === u.id);
               if (!a) return null;
               const prev = [...new Set(acts.filter((x) => Date.parse(x.start) < Date.parse(a.start)).map((x) => x.unit_id))];
               return (
                 <span key={u.id}>
-                  {t("late_unit", lang, { unit: u.id, when: whenLong(a.start, lang), prev: prev.join(ur ? " اور " : " and ") })}{" "}
+                  {/* a late unit that starts first has no units before it to name */}
+                  {prev.length
+                    ? t("late_unit", lang, { unit: u.id, when: whenDay(a.start, lang), prev: listLabel(prev, lang) })
+                    : t("late_unit_first", lang, { unit: u.id, when: whenDay(a.start, lang) })}{" "}
                 </span>
               );
             })}
@@ -139,7 +187,7 @@ function Tonight() {
             label={t("energy_source", lang)}
             value={energy}
             onChange={(e) => setEnergy(e as Variant)}
-            options={(["diesel", "grid", "solar"] as Variant[]).map((e) => ({ value: e, label: t(e, lang), urdu: ur, shot: `energy-${e}` }))}
+            options={(["diesel", "grid", "solar"] as Variant[]).map((e) => ({ value: e, label: t(e, lang), urdu: ur, shot: `energy-${e}`, dot: `var(--energy-${e})` }))}
           />
           <label className="flex items-center gap-2">
             <Toggle checked={canal} onChange={setCanal} label={t("canal_turn", lang)} shot="canal-toggle" />
@@ -172,7 +220,7 @@ function ChanceStrip() {
   const [cell, setCell] = useState<{ u: string; d: number; p: number; x: number; y: number } | null>(null);
   const label = planLabel(variant, "B5");
   const get = (u: string, d: number) => {
-    const p = snap.probabilities.find((x) => x.name === "unit_average_stressed" && x.plan === label && x.unit_id === u && x.lead_day === d)?.value;
+    const p = snap.probabilities.find((x) => x.name === "unit_stressed" && x.plan === label && x.unit_id === u && x.lead_day === d)?.value;
     return typeof p === "number" ? p : NaN;
   };
   return (
@@ -181,8 +229,8 @@ function ChanceStrip() {
       <div className="mt-3 grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] gap-1" dir="ltr">
         <span />
         {snap.farm.lead_dates.map((d, i) => (
-          <span key={d} className={`text-center text-caption ${day === i + 1 ? "font-semibold text-ink" : "text-muted"} ${ur ? "urdu leading-tight" : ""}`}>
-            {weekdayShort(d, lang)}
+          <span key={d} className={`flex flex-col text-center text-caption ${day === i + 1 ? "font-semibold text-ink" : "text-muted"} ${ur ? "urdu leading-tight" : ""}`}>
+            {weekdayShort(d, lang)} <span className="tabular-nums">{Number(d.slice(8, 10))}</span>
           </span>
         ))}
         {snap.units.map((u) => (
@@ -194,7 +242,7 @@ function ChanceStrip() {
                 <span
                   key={d}
                   className="h-6 rounded-chip ring-1 ring-hairline ring-inset"
-                  style={{ background: Number.isFinite(p) ? `color-mix(in oklab, var(--gold) ${Math.round(Math.min(1, p * 1.2) * 100)}%, var(--fill))` : undefined }}
+                  style={{ background: Number.isFinite(p) ? chanceColour(p) : undefined }}
                   onPointerEnter={(e) => {
                     const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
                     const c = e.currentTarget.getBoundingClientRect();
@@ -206,6 +254,19 @@ function ChanceStrip() {
             })}
           </div>
         ))}
+      </div>
+      {/* the scale: the cells' colour from no chance to certain stress, as the cells are drawn */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted" dir="ltr">
+        <span className="tabular-nums">0{NB}%</span>
+        <span className="flex h-2 w-24 overflow-hidden rounded-pill ring-1 ring-hairline ring-inset" aria-hidden>
+          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((p) => (
+            <span key={p} className="flex-1" style={{ background: chanceColour(p) }} />
+          ))}
+        </span>
+        <span className="tabular-nums">100{NB}%</span>
+        <span className={`ms-2 max-md:ms-0 max-md:basis-full ${ur ? "urdu" : ""}`} dir={ur ? "rtl" : "ltr"}>
+          {t("chance_scale", lang)}
+        </span>
       </div>
       <Tip show={cell != null} x={cell?.x ?? 0} y={cell?.y ?? 0} w={360}>
         {cell && <div className="text-ink">{t("chance_cell", lang, { unit: cell.u, day: dayLabel(snap.farm.lead_dates[cell.d], lang), p: fmt.prob(cell.p) })}</div>}
@@ -239,7 +300,7 @@ function PlanTimeline() {
       const b = Math.min(H, hoursSince(`${d}T00:00+05:00`, issued) + 24);
       return { d, a, b };
     })
-    .filter(({ a, b }) => b > a && x(b) - x(a) >= 48);
+    .filter(({ a, b }) => b > a && x(b) - x(a) >= (w < 480 ? 36 : 48)); // a phone's days are narrower
   const nowH = day === 0 ? 0 : hoursSince(`${snap.farm.plan_days[day]}T00:00+05:00`, issued);
   const title = t("plan_title", lang);
   return (
@@ -260,7 +321,7 @@ function PlanTimeline() {
         {w > 0 && (
           <svg ref={svg} width={w} height={h} role="img" aria-label={title} direction="ltr">
             {nights.map(([a, b]) => (
-              <rect key={a} x={x(a)} y={m.t} width={x(b) - x(a)} height={order.length * rowH} fill={CSSV.fill} />
+              <rect key={a} x={x(a)} y={m.t} width={x(b) - x(a)} height={order.length * rowH} fill={CSSV["night-idle"]} fillOpacity={0.5} />
             ))}
             {ticks.map(({ d, hr }) => (
               <line key={d} x1={x(hr)} x2={x(hr)} y1={m.t} y2={m.t + order.length * rowH} stroke={CSSV.hairline} />
@@ -319,7 +380,7 @@ function PlanTimeline() {
               <div className="mb-1 font-semibold text-ink">
                 {tip.a.unit_id}, {tip.a.source === "canal" ? t("canal_turn", lang) : t("tube_well", lang)}
               </div>
-              <TipRow label={whenLong(tip.a.start, lang)} value={timeLabel(tip.a.end)} />
+              <TipRow label={whenDay(tip.a.start, lang)} value={timeLabel(tip.a.end)} />
               <TipRow label={t("per_killa", lang, { h: fmt.num(tip.a.hours_per_killa, 1) })} value={`${fmt.int(tip.a.gross_mm)} mm`} />
             </>
           )}
@@ -341,7 +402,7 @@ function Legend({ lang, canal }: { lang: Lang; canal: boolean }) {
     <div className="mt-2 flex items-center gap-4 text-caption text-muted">
       {item("bg-water", t("tube_well", lang))}
       {canal && item("bg-canal", t("canal_turn", lang))}
-      {item("bg-fill ring-1 ring-hairline", t("night", lang))}
+      {item("bg-night-idle/50", t("night", lang))}
     </div>
   );
 }

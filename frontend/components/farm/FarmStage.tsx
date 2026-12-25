@@ -75,6 +75,11 @@ export function FarmSlotProvider({ root, children }: { root: RefObject<HTMLEleme
     const ro = new ResizeObserver(measure);
     if (el) ro.observe(el);
     if (root.current) ro.observe(root.current);
+    // under 1024 px the tab is a column of natural heights: content above the slot that grows (a font arriving, a chart's
+    // data) moves the slot without resizing it, but it does resize the column
+    const column = el?.closest("[role=tabpanel]")?.firstElementChild;
+    if (column) ro.observe(column);
+    document.fonts?.ready.then(measure);
     return () => ro.disconnect();
   }, [tab, measure, root]);
   return <SlotCtx.Provider value={api}>{children(rect)}</SlotCtx.Provider>;

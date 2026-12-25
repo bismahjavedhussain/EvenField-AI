@@ -89,7 +89,7 @@ export function Label({ x, y, children, anchor = "start", tone = "muted", weight
       x={x}
       y={y}
       textAnchor={anchor}
-      className={`tabular-nums ${size === "label" ? "text-label" : "text-caption"} ${tone === "ink" ? "fill-ink" : tone === "water" ? "fill-water" : "fill-muted"}`}
+      className={`tabular-nums ${size === "label" ? "text-label" : "text-caption"} ${tone === "ink" ? "fill-ink" : tone === "water" ? "fill-water-text" : "fill-muted"}`}
       fontWeight={weight}
       stroke={CSSV.page}
       strokeWidth={4}
@@ -99,6 +99,14 @@ export function Label({ x, y, children, anchor = "start", tone = "muted", weight
       {typeof children === "string" ? rtl(children) : children}
     </text>
   );
+}
+
+/** Month labels on a daily axis: each month's first day, and the series' first day only when there is room before the
+ * next label (a season that starts on 26 November would otherwise print "Nov" over "Dec"). */
+export function monthTicks(dates: string[], x: (i: number) => number, minGap = 36): { i: number; m: string }[] {
+  const starts = dates.flatMap((d, i) => (i > 0 && d.slice(5, 7) !== dates[i - 1].slice(5, 7) ? [{ i, m: d.slice(0, 7) }] : []));
+  const lead = dates.length > 0 && (starts.length === 0 || x(starts[0].i) - x(0) >= minGap) ? [{ i: 0, m: dates[0].slice(0, 7) }] : [];
+  return [...lead, ...starts];
 }
 
 /** Spread end labels apart so none overlap (min gap in px), keeping their order. */

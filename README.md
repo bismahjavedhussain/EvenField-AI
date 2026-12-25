@@ -6,6 +6,8 @@
 - forecasts root-zone water stress 7 days ahead at 40 m, with calibrated uncertainty;
 - tells the farmer *when*, *how much* and *where* to irrigate, in Urdu or English over WhatsApp, with tube-well hours and the cost by well type.
 
+**Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and 29 simulated demonstration farms, each a replay of a past season. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
+
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
 > **Status:** all 5 phases are complete.
@@ -309,15 +311,15 @@ v2 turns the forecast into a plan a farmer can follow and measures what it is wo
 - **Joint probabilities.** Weather, soil state and soil properties are sampled together and coupled to the calibrated forecasts by ensemble copula coupling, so every named probability agrees with every other. In the two never-seen districts it beats independent and comonotone coupling on both proper scores.
 - **Killas and irrigation units.** The farm's 48 killas (one-acre canal-colony plots) form four contiguous units of 11.9, 12.9, 10.8 and 8.7 acres.
 - **An hour-by-hour plan.** A MILP (HiGHS) schedules one tube well and the weekly canal turn for diesel, grid and solar wells, and the full FAO-56 simulator picks the plan to issue. The farmer gets killas, hours per killa and clock times, in Urdu or English.
-- **A season replay.** Rabi 2025-26 is replayed for every policy, against both a usual-practice rule and the farmer's own radar-detected irrigation, with three scenarios, six sensitivity runs and repeated sampling seeds. Agronomic rules (a crown-root water, no water in the last two weeks) apply to every planning policy. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
+- **A season replay.** Rabi 2025-26 is replayed for every policy, against both a usual-practice rule and the farmer's own radar-detected irrigation, with five scenarios, sensitivity runs on five assumptions and repeated sampling seeds. Agronomic rules (a crown-root water, no water in the last two weeks) apply to every planning policy. Every number comes from `results/registry.jsonl`, and every default from `configs/assumptions.yaml`.
 
 **Season result** (pilot farm, diesel well, against usual practice):
 
 | Water saved | Diesel saved | CO₂ avoided | Days with no unit stressed | Wheat protected | Net value |
 |---|---|---|---|---|---|
-| 13,652 m³ (19.9 %) | 281 L (Rs 88,360) | 754 kg | 100 % (usual practice 99 %) | −0.020 maunds/acre | Rs 1,926 per acre |
+| 6,724 m³ (9.8 %) | 139 L (Rs 43,520) | 371 kg | 84 % (usual practice 93 %) | −0.009 maunds/acre | Rs 951 per acre |
 
-Across paired sampling seeds the net value ranges from Rs 1,926 to Rs 2,046 per acre. Against the farmer's observed practice (radar-detected dates), EvenField uses 13,357 m³ more water and protects 4.17 maunds/acre, an upper bound because radar can miss events. Every scenario and both ends of the six assumptions varied are in the paper. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
+Across paired sampling seeds the net value ranges from Rs 870 to Rs 992 per acre. Against the farmer's observed practice (radar-detected dates), EvenField uses 20,285 m³ more water and protects 4.18 maunds/acre, an upper bound because radar can miss events. Every scenario and both ends of the six assumptions varied are in the paper. In the pilot week (10 March 2026), EvenField's plan used the same water as usual practice; the gain was the order of the units.
 
 **Run it**
 
@@ -336,6 +338,43 @@ The API serves the same document at `GET /v1/fields/{id}/snapshot?schema=2`; sch
 
 **Restore v1.** v1 is the tag `v1-final` on `main`. To rebuild its command centre, see [docs/RESTORE_V1.md](docs/RESTORE_V1.md).
 <!-- v2:end -->
+
+## Many farms: pick a farm, run the model, read its dashboard
+
+The command centre is not tied to the pilot farm. Pick a farm in the farm panel (opened from the farm's name, with filters for crop and area) and an issue date in the top bar, and every tab shows that farm's own results:
+- its patches on the satellite grid;
+- its season, from its own NDVI;
+- its irrigation units, sized to the farm;
+- its season replay against every comparison;
+- its hour-by-hour plan from the chosen date.
+
+<p align="center"><img src="docs/assets/farms_list.png" width="49%" alt="The farm panel: every farm with its district, size, crop and status, filtered by crop and area"> <img src="docs/assets/farms_faisalabad.png" width="49%" alt="The Faisalabad demonstration farm's own Overview"></p>
+
+The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.vercel.app), ships the pilot and 29 demonstration farms:
+- ten wheat farms (Rabi 2025-26), one per district in the data;
+- four cotton farms (Bahawalnagar, Sahiwal, Vihari, Sanghar) and two autumn maize farms (Bahawalnagar, Vihari), in Kharif 2025, where those crops are common;
+- three rice farms (Hafizabad, Sheikhupura, Qambar Shahdadkot) in Kharif 2025, on a flooded-paddy water balance: usual practice keeps standing water, and EvenField plans safe alternate wetting and drying, which used 7 to 13 % less water with the same paddy ([C10](docs/crops/DECISIONS.md));
+- ten wheat farms on real field outlines from Fields of The World (2025, CC BY 4.0): small farms of 3 to 11 acres, a solar-pump and a grid-pump farm, two more in Sindh, and three outside the ten districts the model was trained and tested in (Dera Ismail Khan in KP, Nasirabad in Balochistan, and a rain-fed barani farm in Chakwal), whose data are downloaded per farm ([M26](docs/farms/DECISIONS.md)).
+
+Every demonstration farm is simulated: its satellite, weather and soil data are real, but its boundary is placed (or taken from a field outline), and its well and management are simulated. The dashboard labels each farm and says that every result is a replay of a past season. Four of the ten field-outline farms come out behind usual practice, and the results say so ([docs/farms/COVERAGE.md](docs/farms/COVERAGE.md)).
+
+Each farm is placed where the crop map shows its crop and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). Each crop's numbers (season, yield response, expected yield, price, calendar) are in `configs/crops.yaml`, each with its source. The Kharif replays use the network retrained on data before May 2025, so they are tested on a season the model never saw ([docs/crops](docs/crops/DECISIONS.md)).
+
+<p align="center"><img src="docs/assets/farms_cotton_panel.png" width="49%" alt="The farm panel filtered to cotton: four farms in Bahawalnagar, Sahiwal, Vihari and Sanghar"> <img src="docs/assets/farms_cotton.png" width="49%" alt="The Sahiwal cotton farm's Overview: 31 % less water than flooding on demand in Kharif 2025, 99.8 % of the expected seed cotton secured"></p> With the EvenField server you can also add a farm from the browser, by drawing its boundary corner by corner (or placing a square) on one of the 30 data sites (squares whose satellite, weather and soil data are already prepared), choose its crop, and run the model on it there. A background job reports each stage as it runs. A farm anywhere else is added with its boundary through the API or `python -m evenfield.farms add`, giving its district and province; its data is then downloaded. A farm you added can be removed from the panel, with its local data and results.
+
+```bash
+python -m evenfield.farms list                        # the farm catalogue and what has been run
+python -m evenfield.farms run hafizabad-demo --date auto           # season replay, and weeks from three dates in its season
+python -m evenfield.farms run hafizabad-demo --date 2026-03-10     # or a week from a date of your choice
+python -m evenfield.farms demo --crop cotton          # place the cotton demonstration farms (wheat, cotton, maize or rice)
+python -m evenfield.farms run sanghar-cotton-demo --date auto      # a cotton farm's Kharif 2025 season and weeks
+python -m evenfield.farms export                      # dashboard documents into frontend/public/farms
+python -m evenfield.farms report                      # the results table in docs/farms/COVERAGE.md
+uvicorn evenfield.api.main:app                        # live mode: /v1/farms, runs, documents
+cd frontend && NEXT_PUBLIC_EVENFIELD_API=http://localhost:8000 npm run dev
+```
+
+How many farms the system can and should cover, and why, with the season results of every farm by crop, is in [docs/farms/COVERAGE.md](docs/farms/COVERAGE.md). What changed and why, including the five fixes, is in [docs/farms/REPORT.md](docs/farms/REPORT.md); the decisions are in [docs/farms/DECISIONS.md](docs/farms/DECISIONS.md).
 
 ## Repository layout
 
@@ -371,6 +410,7 @@ All settings come from `EVENFIELD_*` environment variables or `.env`. They inclu
 - **Sentinel-1 RTC** (Microsoft Planetary Computer / Catalyst) is CC BY 4.0. Planetary Computer is a no-SLA preview, so the GRD fallback provides resilience. Signed URLs never leave the backend.
 - **Open-Meteo**: the free API is **non-commercial only**. Production use requires a subscription (API Professional includes the historical APIs). The weather client is a swappable provider interface. Data are CC BY 4.0.
 - **EOX Sentinel-2 cloudless basemap** (command centre) is CC BY-NC-SA 4.0, so **non-commercial only**. A commercial deployment needs a licensed imagery basemap; the field's own Sentinel-2 scene stays open.
+- **Field outlines** for ten demonstration farms: Fields of The World, Global Data 2nd Edition, 2025 (Taylor Geospatial and the Microsoft AI for Good Research Lab), CC BY 4.0. They are model predictions of field units, not cadastral parcels.
 - **Fonts**: Noto Nastaliq Urdu and Noto Sans, SIL Open Font License 1.1, bundled with their licences.
 
 See [ATTRIBUTION.md](ATTRIBUTION.md).

@@ -97,11 +97,12 @@ def score(
     extra_dp_m3 = (np.maximum(extra_dp, 0.0) * patch_area / 1000.0).sum(1)  # (M,)
     stored = np.clip(infiltrated - extra_dp_m3, 0.0, infiltrated)
 
-    unit_avg_no = ev.unit_average_exceeds(js.physics["none"], raw, fu.unit_of_patch)  # (M, 7, U)
-    first_stress = ev.first_stress_lead(unit_avg_no)  # (M, U), 8 = none within the horizon
-    d0_unit = np.stack([js.dr0[:, fu.unit_of_patch == u].mean(1) for u in range(fu.n_units)], 1)
-    raw0_unit = np.stack([raw[:, 0, fu.unit_of_patch == u].mean(1) for u in range(fu.n_units)], 1)
-    first_stress = np.where(d0_unit > raw0_unit, 0, first_stress)  # already above the line on the issue day
+    # a unit is stressed when at least theta of its area is past its stress line (M02), here and in the replay
+    theta = float(a["unit_stress_area_share"])
+    flag_no = ev.unit_flag_exceeds(js.physics["none"], raw, fu.unit_of_patch, theta, patch_area)  # (M, 7, U)
+    first_stress = ev.first_stress_lead(flag_no)  # (M, U), 8 = none within the horizon
+    flag0 = ev.unit_flag_exceeds(js.dr0[:, None, :], raw[:, :1, :], fu.unit_of_patch, theta, patch_area)[:, 0]
+    first_stress = np.where(flag0, 0, first_stress)  # already stressed on the issue day
     start = np.full(fu.n_units, 99)
     for ap in apps:
         u = int(fu.killa_unit[ap.killa])
@@ -116,8 +117,9 @@ def score(
         "wheat_loss_maunds_per_acre_p90": float(np.percentile(loss_field, 90)),
         "wheat_loss_pkr_per_acre": float(loss_field.mean() * price),
         "wheat_loss_maunds_farm": float(loss_field.mean() * field_acres),
-        "stress_days": float(ev.expected_stress_days(m, raw)),
+        "stress_days": float(ev.expected_unit_stress_days(m, raw, fu.unit_of_patch, theta, patch_area)),
         "share_stressed_by_day": ev.share_of_field_stressed(m, raw).tolist(),
+        "unit_stressed": ev.unit_stressed(m, raw, fu.unit_of_patch, theta, patch_area).tolist(),
         "unit_average_stressed": ev.unit_average_stressed(m, raw, fu.unit_of_patch).tolist(),
         "water_applied_m3": round(applied, 1),
         "water_infiltrated_m3": round(infiltrated, 1),

@@ -258,6 +258,26 @@ export interface SnapshotV2 {
     boundary: GeoJSON.Feature;
     lead_dates: string[];
     plan_days: string[];
+    // a farm of the catalogue (src/evenfield/farms); the pilot farm keeps the defaults
+    kind?: "pilot" | "demo" | "user";
+    province?: string | null;
+    name_ur?: string | null;
+    district_ur?: string | null;
+    energy?: "diesel" | "grid" | "solar";
+    water?: "well" | "rain-fed"; // rain-fed: a barani farm with no well or canal (its plans show what a well would change)
+    outside?: boolean; // outside the ten districts the model was trained and tested in
+    note?: string | null;
+    phenology?: {
+      sowing_date: string;
+      emergence_date: string;
+      peak_date: string;
+      maturity_date: string;
+      reliable: boolean;
+      crop_share?: number; // the share of the farm's patches the crop map gives the farm's crop
+      crop_like?: boolean | null; // the farm's NDVI has the crop's shape this season (null: a test window had no clear scene)
+      wheat_share?: number; // wheat farms, as before
+      wheat_like?: boolean | null;
+    } | null;
   };
   imagery: { url: string; bounds: [number, number, number, number]; date: string; attribution: string } | null;
   basemap: { tiles: string; attribution: string };
@@ -324,7 +344,8 @@ export interface SnapshotV2 {
     coverage: Record<string, KeyedValue>;
     coverage_by_district: Record<string, Record<string, KeyedValue>>;
     reliability: Record<string, { nominal: KeyedValue<number[]>; empirical: KeyedValue<number[]> }>;
-    by_lead: Record<string, { skill: KeyedValue<number[]>; coverage90: KeyedValue<number[]> }>;
+    /** by-lead skill, keyed by its reference: persistence (tomorrow equals today) and, for depletion, the FAO-56 rollout */
+    by_lead: Record<string, { skill_vs_persistence: KeyedValue<number[]>; skill_vs_fao56?: KeyedValue<number[]>; coverage90: KeyedValue<number[]> }>;
     ssm_skill: KeyedValue;
     dr_skill_vs_fao56: KeyedValue;
     holdout_time: Record<string, KeyedValue>;
@@ -346,7 +367,7 @@ export interface SnapshotV2 {
 export interface Derived {
   yield_secured: Record<string, KeyedValue>;
   vs: Record<"B2" | "F" | "B3", Record<string, KeyedValue>>;
-  value_per_acre: { range: { min: KeyedValue; max: KeyedValue; runs: KeyedValue } };
+  value_per_acre?: { range: { min: KeyedValue; max: KeyedValue; runs: KeyedValue } }; // only where assumption runs exist (the pilot)
   season: {
     monthly: {
       months: KeyedValue<string[]>;

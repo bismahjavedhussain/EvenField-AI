@@ -1,11 +1,17 @@
 "use client";
 
-// The side sheets: the farmer's WhatsApp message, the full results table for every plan, and a chart's data table.
+// The side sheets: the farmer's WhatsApp message, the full results table for every plan, a chart's data table,
+// adding a farm (live mode), what the data are, and the farm's printable report.
+import { MessageCircle } from "lucide-react";
+import { About, Report } from "./AboutReport";
+import AddFarm from "./AddFarm";
+import FarmPanel from "./FarmPanel";
 import { Sheet } from "./ui/Overlay";
-import { useData } from "@/lib/data-context";
+import { useOptionalData } from "@/lib/data-context";
 import { assetUrl } from "@/lib/data";
+import { cropWords } from "@/lib/crop";
 import { fmt } from "@/lib/format";
-import { POLICY_NAME, t } from "@/lib/i18n";
+import { POLICY_NAME, localName, t } from "@/lib/i18n";
 import { useUi } from "@/lib/store";
 
 const PLANS = ["B5", "B2", "F", "B3", "B4", "B1", "oracle", "B0"] as const;
@@ -20,6 +26,18 @@ export default function Sheets() {
       </Sheet>
       <Sheet open={sheet === "results"} onClose={close} title={t("results_title", lang)} width={980}>
         <Results />
+      </Sheet>
+      <Sheet open={sheet === "farms"} onClose={close} title={t("farms_title", lang)} width={520}>
+        {sheet === "farms" && <FarmPanel />}
+      </Sheet>
+      <Sheet open={sheet === "add-farm"} onClose={close} title={t("add_farm", lang)} width={480}>
+        {sheet === "add-farm" && <AddFarm />}
+      </Sheet>
+      <Sheet open={sheet === "about"} onClose={close} title={t("about_button", lang)} width={560}>
+        {sheet === "about" && <About />}
+      </Sheet>
+      <Sheet open={sheet === "report"} onClose={close} title={t("report_button", lang)} width={720}>
+        {sheet === "report" && <Report />}
       </Sheet>
       <Sheet open={typeof sheet === "object" && sheet != null} onClose={close} title={typeof sheet === "object" && sheet ? sheet.title : ""} width={640}>
         {typeof sheet === "object" && sheet && (
@@ -52,16 +70,19 @@ export default function Sheets() {
 }
 
 function Message() {
-  const { snap } = useData();
+  const data = useOptionalData();
   const { lang, setSheet, setTab, setFocusUnit } = useUi();
+  if (!data) return null;
+  const { snap } = data;
   const ur = lang === "ur";
   const lines = snap.advisory[lang].split("\n");
-  const first = [...snap.plans.diesel.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
+  const plan = snap.plans[snap.farm.energy ?? "diesel"] ?? snap.plans.diesel;
+  const first = [...plan.actions].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
   return (
     <div className="flex flex-col gap-4" dir={ur ? "rtl" : "ltr"}>
       <div className="rounded-panel bg-fill p-3">
         {/* the cards are 1080 x 1350 (WhatsApp portrait); the size reserves the space */}
-        <img src={assetUrl(snap.cards[lang])} alt={t("message_title", lang)} width={1080} height={1350} className="h-auto w-full rounded-group" />
+        {snap.cards[lang] && <img src={assetUrl(snap.cards[lang])} alt={t("message_title", lang)} width={1080} height={1350} className="h-auto w-full rounded-group" />}
         <div className={`mt-3 flex flex-col gap-1 px-1 text-body text-ink ${ur ? "urdu" : ""}`}>
           {lines.map((ln, i) => (
             <p key={i} className={i === 0 ? "font-semibold" : ""}>
@@ -70,6 +91,16 @@ function Message() {
           ))}
         </div>
       </div>
+      {/* the message, ready to send from WhatsApp (wa.me opens the app on a phone, WhatsApp Web elsewhere) */}
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(snap.advisory[lang])}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-9 items-center justify-center gap-2 rounded-pill bg-water-soft px-4 text-label font-semibold text-water-text transition-opacity hover:opacity-90"
+      >
+        <MessageCircle size={14} strokeWidth={2.25} aria-hidden />
+        <span className={ur ? "urdu leading-none" : ""}>{t("share_whatsapp", lang)}</span>
+      </a>
       <div className="grid grid-cols-3 gap-2">
         {t("replies", lang)
           .split("|")
@@ -97,8 +128,10 @@ function Message() {
 }
 
 function Results() {
-  const { snap } = useData();
+  const data = useOptionalData();
   const { lang } = useUi();
+  if (!data) return null;
+  const { snap } = data;
   const tot = snap.season.totals;
   const ys = snap.derived.yield_secured;
   const cols: [string, (p: string) => string][] = [
@@ -106,14 +139,14 @@ function Results() {
     [t("col_diesel", lang), (p) => fmt.int(tot[p].fuel_l.value)],
     [t("col_cost", lang), (p) => fmt.int(tot[p].energy_cost_pkr.value)],
     [t("col_co2", lang), (p) => fmt.int(tot[p].co2_kg.value)],
-    [t("col_risk", lang), (p) => fmt.num(tot[p].wheat_loss_maunds_per_acre.value, 3)],
+    [t("col_risk", lang, cropWords(snap, lang)), (p) => fmt.num(tot[p].wheat_loss_maunds_per_acre.value, 3)],
     [t("yield_secured", lang), (p) => fmt.pct(ys[p].value, 2)],
     [t("col_stress", lang), (p) => fmt.two(tot[p].stress_days.value)],
     [t("col_unstressed", lang), (p) => fmt.pct(tot[p].days_all_units_served.value, 1)],
   ];
   return (
     <div className="flex flex-col gap-4">
-      <p className={`text-label text-muted ${lang === "ur" ? "urdu" : ""}`}>{t("results_note", lang)}</p>
+      <p className={`text-label text-muted ${lang === "ur" ? "urdu" : ""}`}>{t("results_note", lang, { season: localName(snap.farm.season, lang) })}</p>
       <table className="w-full text-label">
         <thead className="text-muted">
           <tr>

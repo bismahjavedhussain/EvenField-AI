@@ -12,7 +12,7 @@
 | WP3 | joint samples (analog weather with Schaake shuffle, Gaussian copula, FAO-56 physics, ECC), named probabilities in English and Urdu, property tests, held-out comparison |
 | WP4 | {{units.killas.n|int}} killas and contiguous irrigation units for k = 1 to 4 |
 | WP5 | hourly supply, the MILP scheduler, policies B0 to B5 and the oracle, full-simulator accounting, the pilot week in six supply variants |
-| WP6 | the Rabi 2025-26 replay ({{season.n_days|int}} days), scenarios S04, S08 and S10, six-way sensitivity |
+| WP6 | the Rabi 2025-26 replay ({{season.n_days|int}} days), scenarios S04, S08, S10, S11 and S12, sensitivity on five assumptions |
 | WP7 | `evenfield.snapshot/2`, `GET /v1/fields/{id}/snapshot?schema=2`, advisories and map cards in hours per killa |
 | WP8-WP9 | the command centre: units on the map, compare view, plan Gantt, season playback, KPI strip, cards, six analytics charts, Urdu |
 | WP10 | this paper, README section and model-card addendum, all rendered from the registry (`scripts/render_docs.py`) |
@@ -33,8 +33,8 @@
 | Against the farmer's observed practice (F) | {{season.b5_vs_f.water_m3|abs_int}} m³ {{season.b5_vs_f.water_m3|lessmore}} water, {{season.b5_vs_f.wheat_maunds_per_acre|f2}} maunds/acre protected, {{season.b5_vs_f.rupees_per_acre|pkr}} per acre (an upper bound: radar can miss events) | `season.b5_vs_f.*` |
 | EvenField against the deterministic plan (B4) | {{season.b5_vs_b4.rupees_per_acre|pkr}} per acre | `season.b5_vs_b4.rupees_per_acre` |
 | EvenField against the oracle bound | {{season.b5_vs_oracle.rupees_per_acre|pkr}} per acre | `season.b5_vs_oracle.rupees_per_acre` |
-| Scenario value range | {{scenario.S08.b5_vs_b2.rupees_per_acre|pkr}} (S08) to {{scenario.S04.b5_vs_b2.rupees_per_acre|pkr}} (S04) per acre | `scenario.S0x.b5_vs_b2.rupees_per_acre` |
-| Sensitivity base and widest range | {{sensitivity.base.rupees_per_acre|pkr}}; canal turn {{sensitivity.canal_turn_hours.low.rupees_per_acre|pkr}} to {{sensitivity.canal_turn_hours.high.rupees_per_acre|pkr}} | `sensitivity.*` |
+| Scenario value range | {{scenario.S08.b5_vs_b2.rupees_per_acre|pkr}} (S08) to {{scenario.S12.b5_vs_b2.rupees_per_acre|pkr}} (S12) per acre | `scenario.S*.b5_vs_b2.rupees_per_acre` |
+| Sensitivity: main run and widest range | {{sensitivity.base.rupees_per_acre|pkr}}; storage efficiency {{sensitivity.application_efficiency.low.rupees_per_acre|pkr}} to {{sensitivity.application_efficiency.high.rupees_per_acre|pkr}} | `sensitivity.*` |
 | Pilot week, diesel: expected wheat loss, EvenField and usual practice | {{pilot.diesel.B5.wheat_loss_maunds_per_acre|f3}} and {{pilot.diesel.B2.wheat_loss_maunds_per_acre|f3}} maunds/acre, same water | `pilot.diesel.B5.*`, `pilot.diesel.B2.*` |
 | Pilot week, grid: water and energy | {{pilot.grid.B5.water_applied_m3|int}} against {{pilot.grid.B2.water_applied_m3|int}} m³; {{pilot.grid.B5.energy_cost_pkr|pkr}} against {{pilot.grid.B2.energy_cost_pkr|pkr}} | `pilot.grid.B5.*`, `pilot.grid.B2.*` |
 | EVPI, pilot week (upper bound) | {{pilot.evpi_pkr|pkr}} for the farm-week | `pilot.evpi_pkr` |

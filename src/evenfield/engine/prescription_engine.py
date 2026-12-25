@@ -38,7 +38,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from evenfield.models.st_fusion_net import QUANTILES
+from evenfield.models.channels import QUANTILES
 
 # ----------------------------------------------------------------------------------- units and constants
 ACRE_M2 = 4046.8564224  # international acre

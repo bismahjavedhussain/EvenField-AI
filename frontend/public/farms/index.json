@@ -1,0 +1,1093 @@
+{
+ "generated": "2026-12-25T20:11:32",
+ "farms": [
+  {
+   "id": "jaranwala-pilot",
+   "name": "Jaranwala pilot farm",
+   "district": "Faisalabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "pilot",
+    "field_id": "jaranwala-pilot-farm-0618b68018"
+   },
+   "kind": "pilot",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "",
+   "note": "The v2 pilot farm: hourly plans for 10 March 2026 with six supply options, the season replay with scenarios and sensitivity runs.",
+   "name_ur": "جڑانوالہ پائلٹ فارم",
+   "district_ur": "فیصل آباد",
+   "acres": 44.39,
+   "center": [
+    73.47085327999075,
+    31.224016672801508
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-03-10"
+   ],
+   "season": [
+    "2025-12-07",
+    "2026-03-27"
+   ],
+   "default_date": "2026-03-10",
+   "snapshot": "demo/snapshot.json"
+  },
+  {
+   "id": "nasirabad-demo",
+   "name": "Nasirabad demonstration farm",
+   "district": "Nasirabad",
+   "province": "Balochistan",
+   "source": {
+    "kind": "field",
+    "field_id": "nasirabad-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "نصیر آباد نمائشی فارم",
+   "district_ur": "نصیر آباد",
+   "acres": 12.46,
+   "center": [
+    68.12784168296054,
+    28.51391428157857
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-11-24",
+    "2026-01-22",
+    "2026-03-23"
+   ],
+   "season": [
+    "2025-11-03",
+    "2026-03-23"
+   ],
+   "default_date": "2026-03-23",
+   "snapshot": "farms/nasirabad-demo/{date}.json"
+  },
+  {
+   "id": "dera-ismail-khan-demo",
+   "name": "Dera Ismail Khan demonstration farm",
+   "district": "Dera Ismail Khan",
+   "province": "Khyber Pakhtunkhwa",
+   "source": {
+    "kind": "field",
+    "field_id": "dera-ismail-khan-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "ڈیرہ اسماعیل خان نمائشی فارم",
+   "district_ur": "ڈیرہ اسماعیل خان",
+   "acres": 6.53,
+   "center": [
+    70.9227084940275,
+    31.90779463789741
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-04",
+    "2026-02-28",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-14",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/dera-ismail-khan-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-cotton-demo",
+   "name": "Bahawalnagar cotton demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "بہاولنگر کپاس نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 24.99,
+   "center": [
+    73.64156202825494,
+    30.13244262852624
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-23",
+    "2025-08-15",
+    "2025-10-07"
+   ],
+   "season": [
+    "2025-06-02",
+    "2025-10-07"
+   ],
+   "default_date": "2025-10-07",
+   "snapshot": "farms/bahawalnagar-cotton-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-demo",
+   "name": "Bahawalnagar demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "بہاولنگر نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 24.99,
+   "center": [
+    73.64276802776641,
+    30.135342513925576
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-29",
+    "2026-02-04",
+    "2026-03-14"
+   ],
+   "season": [
+    "2025-12-08",
+    "2026-03-14"
+   ],
+   "default_date": "2026-03-14",
+   "snapshot": "farms/bahawalnagar-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-maize-demo",
+   "name": "Bahawalnagar maize demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "maize",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
+   "name_ur": "بہاولنگر مکئی نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 24.99,
+   "center": [
+    73.6386063214716,
+    30.136021272461825
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-13",
+    "2025-09-08",
+    "2025-10-05"
+   ],
+   "season": [
+    "2025-07-23",
+    "2025-10-05"
+   ],
+   "default_date": "2025-10-05",
+   "snapshot": "farms/bahawalnagar-maize-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-small-demo",
+   "name": "Bahawalnagar small demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "BAHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "بہاولنگر چھوٹا نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "acres": 10.79,
+   "center": [
+    73.69287371021773,
+    30.182217386031315
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-24",
+    "2026-02-02",
+    "2026-03-15"
+   ],
+   "season": [
+    "2025-12-03",
+    "2026-03-15"
+   ],
+   "default_date": "2026-03-15",
+   "snapshot": "farms/bahawalnagar-small-demo/{date}.json"
+  },
+  {
+   "id": "chakwal-barani-demo",
+   "name": "Chakwal barani demonstration farm",
+   "district": "Chakwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "chakwal-barani-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "rain-fed"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
+   "name_ur": "چکوال بارانی نمائشی فارم",
+   "district_ur": "چکوال",
+   "acres": 4.06,
+   "center": [
+    72.71719885296439,
+    32.92742352177991
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-07",
+    "2026-03-01",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-17",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/chakwal-barani-demo/{date}.json"
+  },
+  {
+   "id": "faisalabad-demo",
+   "name": "Faisalabad demonstration farm",
+   "district": "Faisalabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "FAIS-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "فیصل آباد نمائشی فارم",
+   "district_ur": "فیصل آباد",
+   "acres": 50.13,
+   "center": [
+    73.360410995091,
+    31.1253462085566
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-24",
+    "2026-02-03",
+    "2026-03-16"
+   ],
+   "season": [
+    "2025-12-03",
+    "2026-03-16"
+   ],
+   "default_date": "2026-03-16",
+   "snapshot": "farms/faisalabad-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-demo",
+   "name": "Hafizabad demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "حافظ آباد نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 24.99,
+   "center": [
+    73.73791303066139,
+    32.0039551690146
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-30",
+    "2026-02-10",
+    "2026-03-24"
+   ],
+   "season": [
+    "2025-12-09",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/hafizabad-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-rice-demo",
+   "name": "Hafizabad rice demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "حافظ آباد دھان نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 18.7,
+   "center": [
+    73.61299367627274,
+    31.94780505459855
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-07-31",
+    "2025-09-07",
+    "2025-10-16"
+   ],
+   "season": [
+    "2025-07-10",
+    "2025-10-16"
+   ],
+   "default_date": "2025-10-16",
+   "snapshot": "farms/hafizabad-rice-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-small-demo",
+   "name": "Hafizabad small demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "حافظ آباد چھوٹا نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 5.1,
+   "center": [
+    73.61966304775991,
+    31.943779709398207
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-04",
+    "2026-02-10",
+    "2026-03-19"
+   ],
+   "season": [
+    "2025-12-14",
+    "2026-03-19"
+   ],
+   "default_date": "2026-03-19",
+   "snapshot": "farms/hafizabad-small-demo/{date}.json"
+  },
+  {
+   "id": "hafizabad-solar-demo",
+   "name": "Hafizabad solar-pump demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "HAFI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "solar",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "حافظ آباد سولر پمپ نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "acres": 11.78,
+   "center": [
+    73.51692594476599,
+    32.19412707403197
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-25",
+    "2026-02-04",
+    "2026-03-17"
+   ],
+   "season": [
+    "2025-12-04",
+    "2026-03-17"
+   ],
+   "default_date": "2026-03-17",
+   "snapshot": "farms/hafizabad-solar-demo/{date}.json"
+  },
+  {
+   "id": "okara-demo",
+   "name": "Okara demonstration farm",
+   "district": "Okara",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "OKAR-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "اوکاڑہ نمائشی فارم",
+   "district_ur": "اوکاڑہ",
+   "acres": 50.13,
+   "center": [
+    73.74506310370357,
+    30.78213050274696
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-25",
+    "2026-02-01",
+    "2026-03-11"
+   ],
+   "season": [
+    "2025-12-04",
+    "2026-03-11"
+   ],
+   "default_date": "2026-03-11",
+   "snapshot": "farms/okara-demo/{date}.json"
+  },
+  {
+   "id": "sahiwal-cotton-demo",
+   "name": "Sahiwal cotton demonstration farm",
+   "district": "Sahiwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SAHI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "ساہیوال کپاس نمائشی فارم",
+   "district_ur": "ساہیوال",
+   "acres": 18.7,
+   "center": [
+    72.50717719846759,
+    30.389379988709916
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-15",
+    "2025-08-15",
+    "2025-10-16"
+   ],
+   "season": [
+    "2025-05-25",
+    "2025-10-16"
+   ],
+   "default_date": "2025-10-16",
+   "snapshot": "farms/sahiwal-cotton-demo/{date}.json"
+  },
+  {
+   "id": "sahiwal-demo",
+   "name": "Sahiwal demonstration farm",
+   "district": "Sahiwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SAHI-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "ساہیوال نمائشی فارم",
+   "district_ur": "ساہیوال",
+   "acres": 24.99,
+   "center": [
+    73.09283782770186,
+    30.510032561707064
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-13",
+    "2026-01-28",
+    "2026-03-16"
+   ],
+   "season": [
+    "2025-11-22",
+    "2026-03-16"
+   ],
+   "default_date": "2026-03-16",
+   "snapshot": "farms/sahiwal-demo/{date}.json"
+  },
+  {
+   "id": "sargodha-demo",
+   "name": "Sargodha demonstration farm",
+   "district": "Sargodha",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SARG-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "سرگودھا نمائشی فارم",
+   "district_ur": "سرگودھا",
+   "acres": 50.13,
+   "center": [
+    72.37126313035851,
+    31.794342643076664
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-03",
+    "2026-02-07",
+    "2026-03-14"
+   ],
+   "season": [
+    "2025-12-13",
+    "2026-03-14"
+   ],
+   "default_date": "2026-03-14",
+   "snapshot": "farms/sargodha-demo/{date}.json"
+  },
+  {
+   "id": "sheikhupura-demo",
+   "name": "Sheikhupura demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SHEI-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "شیخوپورہ نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "acres": 24.99,
+   "center": [
+    74.60451447560499,
+    31.989769234922257
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-06",
+    "2026-02-13",
+    "2026-03-24"
+   ],
+   "season": [
+    "2025-12-16",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/sheikhupura-demo/{date}.json"
+  },
+  {
+   "id": "sheikhupura-grid-demo",
+   "name": "Sheikhupura grid-pump demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SHEI-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "grid",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "شیخوپورہ بجلی پمپ نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "acres": 19.51,
+   "center": [
+    74.20059804014517,
+    31.736787125836806
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-18",
+    "2026-03-07",
+    "2026-03-24"
+   ],
+   "season": [
+    "2026-01-28",
+    "2026-03-24"
+   ],
+   "default_date": "2026-03-24",
+   "snapshot": "farms/sheikhupura-grid-demo/{date}.json"
+  },
+  {
+   "id": "sheikhupura-rice-demo",
+   "name": "Sheikhupura rice demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "SHEI-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "شیخوپورہ دھان نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "acres": 24.99,
+   "center": [
+    74.60622358547553,
+    31.986165855161065
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-10",
+    "2025-09-18",
+    "2025-10-28"
+   ],
+   "season": [
+    "2025-07-20",
+    "2025-10-28"
+   ],
+   "default_date": "2025-10-28",
+   "snapshot": "farms/sheikhupura-rice-demo/{date}.json"
+  },
+  {
+   "id": "vihari-cotton-demo",
+   "name": "Vihari cotton demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-23",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "وہاڑی کپاس نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 18.7,
+   "center": [
+    71.98521908598693,
+    29.99415049504489
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-26",
+    "2025-08-12",
+    "2025-09-29"
+   ],
+   "season": [
+    "2025-06-05",
+    "2025-09-29"
+   ],
+   "default_date": "2025-09-29",
+   "snapshot": "farms/vihari-cotton-demo/{date}.json"
+  },
+  {
+   "id": "vihari-demo",
+   "name": "Vihari demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "وہاڑی نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 50.13,
+   "center": [
+    72.79182432983455,
+    30.260995780870093
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-31",
+    "2026-02-07",
+    "2026-03-17"
+   ],
+   "season": [
+    "2025-12-10",
+    "2026-03-17"
+   ],
+   "default_date": "2026-03-17",
+   "snapshot": "farms/vihari-demo/{date}.json"
+  },
+  {
+   "id": "vihari-maize-demo",
+   "name": "Vihari maize demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "maize",
+   "created": "2026-12-23",
+   "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
+   "name_ur": "وہاڑی مکئی نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 24.99,
+   "center": [
+    71.99040827439258,
+    29.987539365720007
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-30",
+    "2025-09-14",
+    "2025-09-29"
+   ],
+   "season": [
+    "2025-08-09",
+    "2025-09-29"
+   ],
+   "default_date": "2025-09-29",
+   "snapshot": "farms/vihari-maize-demo/{date}.json"
+  },
+  {
+   "id": "vihari-small-demo",
+   "name": "Vihari small demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "site",
+    "site_id": "VIHA-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "وہاڑی چھوٹا نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "acres": 8.53,
+   "center": [
+    72.15915159968753,
+    29.88049657660491
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-05",
+    "2026-01-29",
+    "2026-02-22"
+   ],
+   "season": [
+    "2025-12-15",
+    "2026-02-22"
+   ],
+   "default_date": "2026-02-22",
+   "snapshot": "farms/vihari-small-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-demo",
+   "name": "Qambar Shahdadkot demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "قمبر شہدادکوٹ نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 24.99,
+   "center": [
+    67.83458878947933,
+    27.254217136595695
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-16",
+    "2026-02-09",
+    "2026-03-06"
+   ],
+   "season": [
+    "2025-12-26",
+    "2026-03-06"
+   ],
+   "default_date": "2026-03-06",
+   "snapshot": "farms/qambar-shahdadkot-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-rice-demo",
+   "name": "Qambar Shahdadkot rice demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "rice",
+   "created": "2026-12-25",
+   "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
+   "name_ur": "قمبر شہدادکوٹ دھان نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 24.99,
+   "center": [
+    67.92732132434301,
+    27.442363694107584
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-28",
+    "2025-10-03",
+    "2025-11-09"
+   ],
+   "season": [
+    "2025-08-07",
+    "2025-11-09"
+   ],
+   "default_date": "2025-11-09",
+   "snapshot": "farms/qambar-shahdadkot-rice-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-small-demo",
+   "name": "Qambar Shahdadkot small demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "قمبر شہدادکوٹ چھوٹا نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 3.33,
+   "center": [
+    67.92328141075866,
+    27.441966430584532
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-08",
+    "2026-02-02",
+    "2026-02-27"
+   ],
+   "season": [
+    "2025-12-18",
+    "2026-02-27"
+   ],
+   "default_date": "2026-02-27",
+   "snapshot": "farms/qambar-shahdadkot-small-demo/{date}.json"
+  },
+  {
+   "id": "qambar-shahdadkot-solar-demo",
+   "name": "Qambar Shahdadkot solar-pump demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "QAMB-01"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "solar",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-24",
+   "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
+   "name_ur": "قمبر شہدادکوٹ سولر پمپ نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "acres": 3.35,
+   "center": [
+    67.83896636796572,
+    27.253155333432574
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-02-03",
+    "2026-02-22",
+    "2026-03-13"
+   ],
+   "season": [
+    "2026-01-13",
+    "2026-03-13"
+   ],
+   "default_date": "2026-03-13",
+   "snapshot": "farms/qambar-shahdadkot-solar-demo/{date}.json"
+  },
+  {
+   "id": "sanghar-cotton-demo",
+   "name": "Sanghar cotton demonstration farm",
+   "district": "Sanghar",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "SANG-03"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "cotton",
+   "created": "2026-12-22",
+   "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
+   "name_ur": "سانگھڑ کپاس نمائشی فارم",
+   "district_ur": "سانگھڑ",
+   "acres": 24.99,
+   "center": [
+    68.70185418853117,
+    26.10991087374566
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-21",
+    "2025-08-12",
+    "2025-10-04"
+   ],
+   "season": [
+    "2025-05-31",
+    "2025-10-04"
+   ],
+   "default_date": "2025-10-04",
+   "snapshot": "farms/sanghar-cotton-demo/{date}.json"
+  },
+  {
+   "id": "sanghar-demo",
+   "name": "Sanghar demonstration farm",
+   "district": "Sanghar",
+   "province": "Sindh",
+   "source": {
+    "kind": "site",
+    "site_id": "SANG-02"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel"
+   },
+   "crop": "wheat",
+   "created": "2026-12-21",
+   "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
+   "name_ur": "سانگھڑ نمائشی فارم",
+   "district_ur": "سانگھڑ",
+   "acres": 50.13,
+   "center": [
+    68.5256169989827,
+    26.088129037188835
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-09",
+    "2026-01-16",
+    "2026-02-23"
+   ],
+   "season": [
+    "2025-11-18",
+    "2026-02-23"
+   ],
+   "default_date": "2026-02-23",
+   "snapshot": "farms/sanghar-demo/{date}.json"
+  }
+ ]
+}

@@ -33,6 +33,20 @@ def test_grid_conserves_area_and_merges_slivers() -> None:
     assert [k.head_rank for k in grid] == list(range(len(grid)))
 
 
+def test_a_square_farm_takes_its_north_west_corner_as_the_inlet() -> None:
+    """Two corners of an axis-aligned farm tie for north; rounding must not decide which is the inlet (M24)."""
+    for eps in (1e-9, -1e-9, 0.0):  # the north-east corner a hair above, below, or level with the north-west one
+        farm = Polygon([(0.0, 0.0), (320.0, 0.0), (320.0, 320.0 + eps), (0.0, 320.0)])
+        o, _, _ = kl.grid_frame(farm, "north")
+        assert tuple(np.round(o, 6)) == (0.0, 320.0)
+        o, _, _ = kl.grid_frame(farm, "east")
+        assert tuple(np.round(o, 3)) == (320.0, 320.0)
+    tilted = affinity.rotate(box(0, 0, 320, 160), 20, origin=(0, 0))  # one clear northern corner: unchanged
+    c = np.asarray(tilted.minimum_rotated_rectangle.exterior.coords)[:4]
+    o, _, _ = kl.grid_frame(tilted, "north")
+    assert np.allclose(o, c[np.argmax(c[:, 1])])
+
+
 def test_units_contiguous_balanced_and_cover_every_killa() -> None:
     farm = synthetic_farm()
     grid = kl.killa_grid(farm)

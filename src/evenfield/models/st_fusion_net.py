@@ -56,9 +56,9 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from evenfield.models.channels import QUANTILES
 from evenfield.models.tensor_store import DC, FC, OC, SC, WC, Normalizer
 
-QUANTILES = (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)
 EVENT_DEPTH_MM = 75.0  # Phase 2 assumption for one SAR-detected basin irrigation (Ahmad & Choi 2021)
 P_TABLE_BY_CODE = (0.50, 0.55, 0.65, 0.20, 0.55, 0.50)  # FAO-56 Table 22 p via the Phase 2 crop mapping
 WCM_A_PRIOR, WCM_B_PRIOR = 0.0950, 0.5513  # Baghdadi et al. 2017, VV
