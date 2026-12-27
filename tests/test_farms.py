@@ -200,7 +200,11 @@ def test_every_crop_s_demonstration_farms_look_like_their_crop() -> None:
             pytest.skip("no local site data")
         ph = ctx.phenology()
         assert ph["crop"] == f.crop and ph["season"] == ctx.crop.season_name
-        assert ph["reliable"] and ph["crop_like"] is True and ph["crop_share"] >= 0.75
+        assert ph["reliable"] and ph["crop_like"] is True
+        # a farm placed on the crop map needs most of its patches classed as the crop; a surveyed field rests on the
+        # survey and its own NDVI test instead, and the rule-based crop map can disagree on one field (M28)
+        if not f.survey:
+            assert ph["crop_share"] >= 0.75
         dates = [pd.Timestamp(ph[k]) for k in ("sowing_date", "emergence_date", "peak_date", "maturity_date")]
         # transplanted rice is in the field from its transplanting: sowing and emergence are the same day (C11)
         assert ctx.crop.start <= dates[0] <= dates[1] < dates[2] < dates[3] <= ctx.crop.end
@@ -250,6 +254,31 @@ def test_a_moved_boundary_sets_earlier_results_aside(tmp_path, monkeypatch) -> N
     assert not (ctx2.root / "phenology.json").exists()
     assert not ctx2.registry_path.exists()
     assert len(list(ctx2.registry_path.parent.glob("registry.before-*.jsonl"))) == 1
+
+
+def test_a_moved_field_farm_downloads_its_record_again(tmp_path, monkeypatch) -> None:
+    """A farm outside the data sites keeps a record downloaded for its boundary's box: when the boundary moves, the
+    record is of the wrong place (a replaced surveyed-field farm read 0 patches inside its new boundary), so it goes."""
+    from evenfield.farms import context as fc
+    from evenfield.farms.catalogue import Farm
+
+    g = {"type": "Polygon", "coordinates": [[[73.0, 31.0], [73.003, 31.0], [73.003, 31.003], [73.0, 31.0]]]}
+    farm = Farm(
+        id="f", name="f", district="d", province="Punjab", boundary=g, source={"kind": "field", "field_id": "f"}
+    )
+    monkeypatch.setattr(fc, "FARMS_DIR", tmp_path / "farms")
+    monkeypatch.setattr(fc, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(fc, "FIELDS_DIR", tmp_path / "fields")
+    monkeypatch.setattr(fc, "PROJECT_ROOT", tmp_path)
+    record = tmp_path / "fields" / "f"
+    record.mkdir(parents=True)
+    (record / "manifest.json").write_text("{}", encoding="utf-8")
+    assert not fc.FarmContext(farm).ensure_fresh()  # first sight: the record is the farm's own, kept
+    assert record.exists()
+    assert not fc.FarmContext(farm).ensure_fresh()  # same boundary: kept
+    moved = dict(g, coordinates=[[[73.01, 31.0], [73.013, 31.0], [73.013, 31.003], [73.01, 31.0]]])
+    assert fc.FarmContext(Farm(**{**farm.__dict__, "boundary": moved})).ensure_fresh()
+    assert not record.exists()
 
 
 def test_a_demonstration_farm_has_its_patches_season_and_units() -> None:
@@ -410,7 +439,11 @@ def test_the_field_outline_farms_sit_on_their_outlines() -> None:
     from evenfield.farms.catalogue import DEMO_FARMS
     from evenfield.farms.fields import FTW_FIELDS
 
-    feats = [f for f in json.loads(DEMO_FARMS.read_text(encoding="utf-8"))["features"] if "outline" in f["properties"]]
+    feats = [
+        f
+        for f in json.loads(DEMO_FARMS.read_text(encoding="utf-8"))["features"]
+        if "outline" in f["properties"] and "survey" not in f["properties"]  # surveyed farms: the next test
+    ]
     if not feats:
         pytest.skip("no field-outline farms (python -m evenfield.farms demo --fields)")
     outlines = {
@@ -423,3 +456,55 @@ def test_the_field_outline_farms_sit_on_their_outlines() -> None:
         # every outline is inside the farm, but for the corners the 1 m simplification trims
         assert parts.difference(farm).area <= 0.02 * parts.area
         assert farm.area <= parts.area * 1.35  # the closed gaps add little
+
+
+def test_the_surveyed_field_farms_start_from_the_surveyed_field() -> None:
+    """Each surveyed-field farm (M28) covers the outlines it was grown from, the survey's point lies in it or within
+    20 m, its crop is the one the survey recorded, it is inside the ten tested districts, and its note names the survey
+    and the outline model."""
+    from shapely.geometry import Point, shape
+    from shapely.ops import unary_union
+
+    from evenfield.core.projection import reproject
+    from evenfield.farms.catalogue import DEMO_FARMS
+    from evenfield.farms.export import outside_tested_districts
+    from evenfield.farms.surveyed import SPECS, SURVEY_FIELDS
+
+    feats = [f for f in json.loads(DEMO_FARMS.read_text(encoding="utf-8"))["features"] if "survey" in f["properties"]]
+    if not feats:
+        pytest.skip("no surveyed-field farms (python -m evenfield.farms demo --survey)")
+    fields = {
+        f["properties"]["field_id"]: shape(f["geometry"])
+        for f in json.loads(SURVEY_FIELDS.read_text(encoding="utf-8"))["features"]
+        if f["properties"]["role"] == "field"
+    }
+    crop_of = {"Wheat": "wheat", "Cotton": "cotton", "Rice": "rice", "Maize (Corn)": "maize"}
+    ids = {s.id for s in SPECS}
+    for f in feats:
+        p = f["properties"]
+        s = p["survey"]
+        assert p["id"] in ids
+        assert crop_of[s["crop"]] == p["crop"]
+        assert not outside_tested_districts(p["district"])
+        assert "Crop Reporting Service" in p["note"] and "Fields of The World" in p["note"]
+        farm = shape(f["geometry"])
+        lon, lat = s["point"]
+        epsg = 32600 + int((lon + 180) // 6) + 1
+        farm_m = reproject(farm, 4326, epsg)
+        assert farm_m.distance(reproject(Point(lon, lat), 4326, epsg)) <= 21.0
+        assert 3.0 * 4046.86 <= farm_m.area <= 15.5 * 4046.86
+        parts = unary_union([fields[i] for i in p["outline"]["ftw_ids"]])
+        assert parts.difference(farm).area <= 0.02 * parts.area
+        assert farm.area <= parts.area * 1.35
+
+
+def test_only_the_surveyed_farms_carry_a_survey_record() -> None:
+    """The farm list marks a farm "surveyed field" from its survey record: every other farm has none (null), not an
+    empty record, which the dashboard would read as one (it once labelled all 39 demonstration farms surveyed)."""
+    index = STATIC / "index.json"
+    if not index.exists():
+        pytest.skip("no static farm list (python -m evenfield.farms export)")
+    farms = json.loads(index.read_text(encoding="utf-8"))["farms"]
+    surveyed = [f for f in farms if f.get("survey")]
+    assert all(f["id"].endswith("-survey-demo") and f["survey"]["season"] for f in surveyed)
+    assert all(f.get("survey") is None for f in farms if not f["id"].endswith("-survey-demo"))

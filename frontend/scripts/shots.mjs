@@ -213,6 +213,9 @@ function plan() {
     // what the data are, and the farm's printable report (QA of 25 Dec 2026)
     state("about_sheet", "/?tab=accuracy", [{ click: "[data-shot=open-about]" }]),
     state("report_sheet", "/?farm=bahawalnagar-cotton-demo&tab=accuracy", [{ click: "[data-shot=open-report]" }]),
+    // a farm on a field the crop survey visited: what the survey recorded, in English and Urdu (M28, U14)
+    state("survey_pill", "/?farm=sanghar-survey-demo&tab=overview", [{ click: "text=Surveyed field" }]),
+    { ...state("survey_pill_ur", "/?farm=sanghar-survey-demo&tab=overview&lang=ur", [{ click: "text=سروے شدہ کھیت" }]), lang: "ur" },
     // the farm panel on a phone: every row's name in full, its badges below it
     { ...state("phone_farm_panel", "/?farm=sanghar-cotton-demo&tab=overview", [{ click: "[data-shot=farm-switcher]" }]), w: 390, h: 844, mobile: true },
   );

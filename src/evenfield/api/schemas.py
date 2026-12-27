@@ -176,6 +176,9 @@ class FarmV2(BaseModel):
     water: str = "well"  # "rain-fed": a barani farm with no well or canal (its plans show what a well would change)
     outside: bool = False  # outside the ten districts the model was trained and tested in
     note: str | None = None
+    # a farm on a field the crop survey visited (evenfield.farms.surveyed): source, record id, season, month, crop,
+    # growth stage, the point and its distance from the farm's surveyed outline
+    survey: dict[str, Any] | None = None
     phenology: dict[str, Any] | None = None
 
 

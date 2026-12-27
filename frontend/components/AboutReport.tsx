@@ -40,7 +40,11 @@ export function About() {
       </p>
       <p className="text-caption text-muted" dir="ltr">
         {snap.attribution}
-        {isFieldOutlineFarm(snap) ? ". Field outlines: Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0" : ""}
+        {snap.farm.survey?.season
+          ? ". Surveyed field: Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022–Kharif 2023), Asian Development Bank, CC BY 4.0. Field outlines: the Fields of The World model (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0"
+          : isFieldOutlineFarm(snap)
+            ? ". Field outlines: Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0"
+            : ""}
       </p>
     </div>
   );

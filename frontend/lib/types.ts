@@ -267,6 +267,17 @@ export interface SnapshotV2 {
     water?: "well" | "rain-fed"; // rain-fed: a barani farm with no well or canal (its plans show what a well would change)
     outside?: boolean; // outside the ten districts the model was trained and tested in
     note?: string | null;
+    // a farm on a field the crop survey visited (src/evenfield/farms/surveyed.py): what the survey recorded there, and when
+    survey?: {
+      source: string;
+      record_id: string;
+      season: string; // "Kharif 2023", "Rabi 2022-23"
+      month: string; // "2023-08"
+      crop: string; // as the survey wrote it: "Cotton", "Rice", "Wheat", "Maize (Corn)"
+      stage?: string | null;
+      point: [number, number];
+      distance_m: number;
+    } | null;
     phenology?: {
       sowing_date: string;
       emergence_date: string;

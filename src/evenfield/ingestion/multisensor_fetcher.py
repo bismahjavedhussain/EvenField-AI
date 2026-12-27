@@ -253,6 +253,21 @@ def _is_access_denied(exc: BaseException) -> bool:
     return any(s in text for s in ("403", "401", "forbidden", "unauthorized", "authenticationfailed"))
 
 
+def _unsign(items: list[pystac.Item]) -> None:
+    """Drop the SAS token each blob asset was signed with at search time, so the load signs it afresh.
+
+    ``planetary_computer.sign`` returns a URL that already carries a token unchanged, so without this every chunk of a
+    long load reused the search's token. Tokens last about 45 minutes, and a farm's download sharing the connection
+    with other jobs took longer: every read after the expiry was refused with HTTP 403. With the token gone,
+    ``patch_url`` signs each chunk with a current one (``_refresh_tokens_if_short`` keeps it fresh).
+    """
+    for item in items:
+        for asset in item.assets.values():
+            href = asset.href
+            if ".blob.core.windows.net" in href and "?" in href and "sig=" in href:
+                asset.href = href.split("?", 1)[0]
+
+
 def _retryable_load(exc: BaseException) -> bool:
     if _is_access_denied(exc):
         return False
@@ -271,6 +286,12 @@ def _retryable_load(exc: BaseException) -> bool:
             "curl",
             "unavailable",
             "failed to load",
+            # a truncated range response from blob storage ("TIFFFillTile: ... got 158858 bytes, expected 451577"),
+            # which rasterio reports as "Read failed"; a later attempt reads the tile whole
+            "read failed",
+            "tifffilltile",
+            "tiffreadencodedtile",
+            "ireadblock",
         )
     )
 
@@ -499,6 +520,7 @@ class MultiSensorFetcher:
         self, items: list[pystac.Item], bands: tuple[str, ...], geobox: GeoBox, **kw: Any
     ) -> xr.Dataset:
         self._refresh_tokens_if_short()
+        _unsign(items)
         try:
             return odc.stac.load(
                 items,
@@ -516,6 +538,7 @@ class MultiSensorFetcher:
                 from planetary_computer import sas
 
                 sas.TOKEN_CACHE.clear()
+                _unsign(items)
                 self._resigned = True
                 try:
                     return odc.stac.load(

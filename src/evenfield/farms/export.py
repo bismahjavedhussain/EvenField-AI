@@ -219,6 +219,8 @@ def build_farm_snapshot(ctx: FarmContext, t0: str, base: str) -> tuple[dict[str,
             # outside the ten districts the model was trained and tested in: its accuracy there is unmeasured
             "outside": outside_tested_districts(farm.district),
             "note": farm.note or None,
+            # a farm on a field the crop survey visited: what the survey recorded there, and when
+            "survey": farm.survey or None,
             "phenology": {
                 x: ph[x]
                 for x in (

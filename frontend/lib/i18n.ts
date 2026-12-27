@@ -41,6 +41,7 @@ const S = {
   filter_clear: { en: "Clear the filters", ur: "فلٹر ہٹائیں" },
   farm_line: { en: "{district}, {acres} acres", ur: "{district}، {acres} ایکڑ" },
   farm_line_sim: { en: "{district}, {acres} acres, simulated", ur: "{district}، {acres} ایکڑ، فرضی" },
+  farm_line_survey: { en: "{district}, {acres} acres, surveyed field, simulated", ur: "{district}، {acres} ایکڑ، سروے شدہ کھیت، فرضی" },
   farm_ready: { en: "{n} weeks planned", ur: "{n} ہفتوں کا منصوبہ" },
   farm_ready_one: { en: "1 week planned", ur: "1 ہفتے کا منصوبہ" },
   farm_not_run: { en: "Not run yet", ur: "ابھی نہیں چلایا" },
@@ -311,6 +312,10 @@ const S = {
   f_peak_green: { en: "Crop peak (greenest canopy)", ur: "فصل کا عروج (سب سے زیادہ سبزہ)" },
   f_maturity: { en: "Maturity", ur: "پکنا" },
   f_wheat: { en: "{Crop} in the crop map", ur: "فصلی نقشے میں {crop}" },
+  f_note_survey: {
+    en: "The crop is the one the survey recorded on this field, and the field's greenness this season passes the {crop} test. The crop map, labelled by rules from greenness and radar, can disagree on a single field.",
+    ur: "فصل وہی ہے جو سروے نے اس کھیت پر درج کی، اور اس موسم میں کھیت کی ہریالی {crop} کے معیار پر پوری اترتی ہے۔ فصلی نقشہ، جو ہریالی اور ریڈار سے اصولوں کے تحت بنا ہے، کسی ایک کھیت پر مختلف ہو سکتا ہے۔",
+  },
   f_note_demo: {
     en: "A demonstration farm: its boundary is placed on {crop} inside a data site, not a surveyed holding. The data under it are real.",
     ur: "نمائشی فارم: اس کی حد ڈیٹا سائٹ کے اندر {crop} پر رکھی گئی ہے، کسی ناپے ہوئے رقبے پر نہیں۔ اس کے نیچے کا ڈیٹا اصلی ہے۔",
@@ -376,6 +381,11 @@ const S = {
   sim_about_fields: {
     en: "A simulated farm on real field outlines, predicted from Sentinel-2 by Fields of The World (CC BY 4.0). Its data are real; its well and management are simulated.",
     ur: "اصل کھیتوں کی حدود پر فرضی فارم، جو فیلڈز آف دی ورلڈ (CC BY 4.0) نے سینٹینل-2 سے اخذ کیں۔ اس کا ڈیٹا اصل ہے؛ اس کا ٹیوب ویل اور انتظام فرضی ہیں۔",
+  },
+  survey_pill: { en: "Surveyed field", ur: "سروے شدہ کھیت" },
+  survey_about: {
+    en: "Surveyors of the provincial Crop Reporting Service visited this field in {month} and recorded {crop} (the ground-truthing survey published by the Asian Development Bank, CC BY 4.0). The farm is that field and its neighbours that grow the same crop this season; their outlines were mapped from Sentinel-2 by the Fields of The World model (CC BY 4.0). The well and its management are simulated.",
+    ur: "صوبائی کراپ رپورٹنگ سروس کے سروے کاروں نے {month} میں اس کھیت کا دورہ کیا اور یہاں کی فصل {crop} درج کی (ایشیائی ترقیاتی بینک کا شائع کردہ زمینی تصدیقی سروے، CC BY 4.0)۔ یہ فارم وہی کھیت اور اس کے ساتھ کے وہ کھیت ہیں جن میں اس موسم میں یہی فصل ہے؛ ان کی حدود فیلڈز آف دی ورلڈ ماڈل (CC BY 4.0) نے سینٹینل-2 سے بنائیں۔ ٹیوب ویل اور اس کا انتظام فرضی ہیں۔",
   },
   pilot_pill: { en: "Pilot farm", ur: "پائلٹ فارم" },
   pilot_about: {
@@ -463,8 +473,8 @@ const S = {
   },
   about_data_t: { en: "The data", ur: "ڈیٹا" },
   about_data: {
-    en: "Sentinel-2 optical and Sentinel-1 radar images (Copernicus, through Microsoft Planetary Computer); weather from Open-Meteo (ECMWF forecasts and reanalysis); soil texture from SoilGrids; a crop map labelled from each field's own greenness and radar flood signal; the satellite basemap from EOX (Sentinel-2 cloudless). The ten newest demonstration farms sit on field outlines from Fields of The World (CC BY 4.0).",
-    ur: "سینٹینل-2 آپٹیکل اور سینٹینل-1 ریڈار تصاویر (کوپرنیکس، مائیکروسافٹ پلینیٹری کمپیوٹر کے ذریعے)؛ اوپن میٹیو سے موسم (ECMWF پیشگوئیاں اور ری اینالیسس)؛ سوائل گرڈز سے مٹی کی ساخت؛ ہر کھیت کی اپنی ہریالی اور ریڈار پر پانی کے نشان سے بنا فصلوں کا نقشہ؛ EOX سے سیٹلائٹ نقشہ (سینٹینل-2 کلاؤڈ لیس)۔ دس نئے نمائشی فارم فیلڈز آف دی ورلڈ (CC BY 4.0) کی کھیتوں کی حدود پر ہیں۔",
+    en: "Sentinel-2 optical and Sentinel-1 radar images (Copernicus, through Microsoft Planetary Computer); weather from Open-Meteo (ECMWF forecasts and reanalysis); soil texture from SoilGrids; a crop map labelled from each field's own greenness and radar flood signal; the satellite basemap from EOX (Sentinel-2 cloudless). Twenty demonstration farms sit on field outlines from Fields of The World (CC BY 4.0), ten of them on fields that the provincial Crop Reporting Services surveyed in 2022-23 (the ground-truthing survey published by the Asian Development Bank, CC BY 4.0).",
+    ur: "سینٹینل-2 آپٹیکل اور سینٹینل-1 ریڈار تصاویر (کوپرنیکس، مائیکروسافٹ پلینیٹری کمپیوٹر کے ذریعے)؛ اوپن میٹیو سے موسم (ECMWF پیشگوئیاں اور ری اینالیسس)؛ سوائل گرڈز سے مٹی کی ساخت؛ ہر کھیت کی اپنی ہریالی اور ریڈار پر پانی کے نشان سے بنا فصلوں کا نقشہ؛ EOX سے سیٹلائٹ نقشہ (سینٹینل-2 کلاؤڈ لیس)۔ بیس نمائشی فارم فیلڈز آف دی ورلڈ (CC BY 4.0) کی کھیتوں کی حدود پر ہیں، جن میں سے دس ان کھیتوں پر ہیں جن کا صوبائی کراپ رپورٹنگ سروس نے 2022-23 میں سروے کیا (ایشیائی ترقیاتی بینک کا شائع کردہ زمینی تصدیقی سروے، CC BY 4.0)۔",
   },
   about_model_t: { en: "The model", ur: "ماڈل" },
   about_model: {

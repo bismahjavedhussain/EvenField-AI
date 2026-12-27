@@ -366,7 +366,13 @@ function FarmInputs() {
       {/* a farm on real field outlines (and the outside ones) is not "placed on the crop inside a data site" */}
       {snap.farm.note && (
         <p className={`mt-3 text-caption text-muted ${ur ? "urdu" : ""}`}>
-          {snap.farm.kind === "demo" ? (isFieldOutlineFarm(snap) ? t("sim_about_fields", lang) : t("f_note_demo", lang, cw)) : t("f_note_user", lang, cw)}
+          {snap.farm.kind === "demo"
+            ? snap.farm.survey?.season
+              ? t("f_note_survey", lang, cw)
+              : isFieldOutlineFarm(snap)
+                ? t("sim_about_fields", lang)
+                : t("f_note_demo", lang, cw)
+            : t("f_note_user", lang, cw)}
         </p>
       )}
     </section>
