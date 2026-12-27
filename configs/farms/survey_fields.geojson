@@ -1,0 +1,2232 @@
+{
+ "type": "FeatureCollection",
+ "description": "Demonstration farms on fields the provincial Crop Reporting Services surveyed (evenfield.farms.surveyed, docs/farms/DECISIONS.md M28)",
+ "attribution": [
+  "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+  "Field outlines: Fields of The World model prue-ccby-b7 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0, run on Sentinel-2 L2A of 2025 (Copernicus)"
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2123524,
+       31.2197201
+      ],
+      [
+       73.2122407,
+       31.2200794
+      ],
+      [
+       73.2136895,
+       31.221182
+      ],
+      [
+       73.2141161,
+       31.2208271
+      ],
+      [
+       73.2137687,
+       31.2206091
+      ],
+      [
+       73.2128462,
+       31.2200301
+      ],
+      [
+       73.2130519,
+       31.219774
+      ],
+      [
+       73.2135998,
+       31.2203689
+      ],
+      [
+       73.2141347,
+       31.2198351
+      ],
+      [
+       73.2127858,
+       31.2190045
+      ],
+      [
+       73.212674,
+       31.2193637
+      ],
+      [
+       73.2127118,
+       31.2194048
+      ],
+      [
+       73.212423,
+       31.2197644
+      ],
+      [
+       73.2123524,
+       31.2197201
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "faisalabad-survey-demo",
+    "acres": 4.89,
+    "fields": [
+     "faisalabad-survey-demo-1",
+     "faisalabad-survey-demo-2",
+     "faisalabad-survey-demo-3"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "1-106-1-1-16032023-2-2272",
+     "season": "Rabi 2022-23",
+     "month": "2023-03",
+     "crop": "Wheat",
+     "stage": "Reproductive",
+     "point": [
+      73.212915,
+      31.220205
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250608T054639_R048_T43RCQ_20250608T074909",
+      "S2B_MSIL2A_20251115T055019_R048_T43RCQ_20251115T075423"
+     ],
+     "fields_in_box": 380,
+     "crop_like_share_in_box": 0.887,
+     "ndvi_scenes": 12,
+     "candidates_tried": 2
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2136895,
+       31.221182
+      ],
+      [
+       73.2122407,
+       31.2200794
+      ],
+      [
+       73.2123524,
+       31.2197201
+      ],
+      [
+       73.2141161,
+       31.2208271
+      ],
+      [
+       73.2136895,
+       31.221182
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "faisalabad-survey-demo",
+    "field_id": "faisalabad-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.212872,
+       31.219998
+      ],
+      [
+       73.2124574,
+       31.2197216
+      ],
+      [
+       73.2126723,
+       31.2194539
+      ],
+      [
+       73.213087,
+       31.2197303
+      ],
+      [
+       73.212872,
+       31.219998
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "faisalabad-survey-demo",
+    "field_id": "faisalabad-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2135998,
+       31.2203689
+      ],
+      [
+       73.212674,
+       31.2193637
+      ],
+      [
+       73.2127858,
+       31.2190045
+      ],
+      [
+       73.2141347,
+       31.2198351
+      ],
+      [
+       73.2135998,
+       31.2203689
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "faisalabad-survey-demo",
+    "field_id": "faisalabad-survey-demo-3",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.212915,
+     31.220205
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "faisalabad-survey-demo",
+    "record_id": "1-106-1-1-16032023-2-2272"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.9430646,
+       27.7844238
+      ],
+      [
+       67.9435729,
+       27.7843374
+      ],
+      [
+       67.9439875,
+       27.7834379
+      ],
+      [
+       67.942467,
+       27.7832457
+      ],
+      [
+       67.9427845,
+       27.7818941
+      ],
+      [
+       67.9430907,
+       27.7817159
+      ],
+      [
+       67.9442036,
+       27.7820855
+      ],
+      [
+       67.944515,
+       27.7813658
+      ],
+      [
+       67.9420846,
+       27.7808056
+      ],
+      [
+       67.9409491,
+       27.7827828
+      ],
+      [
+       67.9425632,
+       27.7837881
+      ],
+      [
+       67.9430646,
+       27.7844238
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "qambar-shahdadkot-survey-demo",
+    "acres": 14.74,
+    "fields": [
+     "qambar-shahdadkot-survey-demo-1"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "2-211-12-1-11032023-1-1363",
+     "season": "Rabi 2022-23",
+     "month": "2023-03",
+     "crop": "Wheat",
+     "stage": "Mature",
+     "point": [
+      67.942168,
+      27.782042
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2A_MSIL2A_20250608T060301_R091_T42RUR_20250608T085813",
+      "S2B_MSIL2A_20251022T060819_R134_T42RUR_20251022T072708"
+     ],
+     "fields_in_box": 104,
+     "crop_like_share_in_box": 0.971,
+     "ndvi_scenes": 28,
+     "candidates_tried": 2
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       67.9430646,
+       27.7844238
+      ],
+      [
+       67.9425632,
+       27.7837881
+      ],
+      [
+       67.9409491,
+       27.7827828
+      ],
+      [
+       67.9420846,
+       27.7808056
+      ],
+      [
+       67.944515,
+       27.7813658
+      ],
+      [
+       67.9442036,
+       27.7820855
+      ],
+      [
+       67.9430907,
+       27.7817159
+      ],
+      [
+       67.9427845,
+       27.7818941
+      ],
+      [
+       67.942467,
+       27.7832457
+      ],
+      [
+       67.9439875,
+       27.7834379
+      ],
+      [
+       67.9435729,
+       27.7843374
+      ],
+      [
+       67.9430646,
+       27.7844238
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "qambar-shahdadkot-survey-demo",
+    "field_id": "qambar-shahdadkot-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     67.942168,
+     27.782042
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "qambar-shahdadkot-survey-demo",
+    "record_id": "2-211-12-1-11032023-1-1363"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       71.7702933,
+       29.9480733
+      ],
+      [
+       71.7702608,
+       29.9469015
+      ],
+      [
+       71.7697382,
+       29.9467321
+      ],
+      [
+       71.7683951,
+       29.9468505
+      ],
+      [
+       71.7682866,
+       29.9466724
+      ],
+      [
+       71.7680846,
+       29.9468571
+      ],
+      [
+       71.7670496,
+       29.9468788
+      ],
+      [
+       71.7668575,
+       29.947424
+      ],
+      [
+       71.767072,
+       29.9476901
+      ],
+      [
+       71.7674861,
+       29.9476814
+      ],
+      [
+       71.7674986,
+       29.9481321
+      ],
+      [
+       71.7702933,
+       29.9480733
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "vihari-survey-demo",
+    "acres": 10.69,
+    "fields": [
+     "vihari-survey-demo-1"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-436-3-2-20082023-1-101",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Cotton",
+     "stage": "Peak Growth",
+     "point": [
+      71.767186,
+      29.947318
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250608T054639_R048_T42RYU_20250608T074909",
+      "S2C_MSIL2A_20251110T055101_R048_T42RYU_20251110T092209"
+     ],
+     "fields_in_box": 219,
+     "crop_like_share_in_box": 0.658,
+     "ndvi_scenes": 34,
+     "candidates_tried": 4
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       71.7702933,
+       29.9480733
+      ],
+      [
+       71.7674986,
+       29.9481321
+      ],
+      [
+       71.7674861,
+       29.9476814
+      ],
+      [
+       71.767072,
+       29.9476901
+      ],
+      [
+       71.7668575,
+       29.947424
+      ],
+      [
+       71.7670496,
+       29.9468788
+      ],
+      [
+       71.7680846,
+       29.9468571
+      ],
+      [
+       71.7682866,
+       29.9466724
+      ],
+      [
+       71.7683951,
+       29.9468505
+      ],
+      [
+       71.7697382,
+       29.9467321
+      ],
+      [
+       71.7702608,
+       29.9469015
+      ],
+      [
+       71.7702933,
+       29.9480733
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "vihari-survey-demo",
+    "field_id": "vihari-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     71.767186,
+     29.947318
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "vihari-survey-demo",
+    "record_id": "4-436-3-2-20082023-1-101"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2482652,
+       29.7655283
+      ],
+      [
+       73.2505398,
+       29.7655584
+      ],
+      [
+       73.250955,
+       29.7654737
+      ],
+      [
+       73.2509628,
+       29.7650226
+      ],
+      [
+       73.248895,
+       29.7649953
+      ],
+      [
+       73.2489044,
+       29.764454
+      ],
+      [
+       73.2496281,
+       29.7644636
+      ],
+      [
+       73.2495342,
+       29.763921
+      ],
+      [
+       73.2487055,
+       29.7640002
+      ],
+      [
+       73.2489044,
+       29.764454
+      ],
+      [
+       73.248284,
+       29.7644458
+      ],
+      [
+       73.248378,
+       29.7649884
+      ],
+      [
+       73.2482746,
+       29.764987
+      ],
+      [
+       73.2482652,
+       29.7655283
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "bahawalnagar-survey-demo",
+    "acres": 5.66,
+    "fields": [
+     "bahawalnagar-survey-demo-1",
+     "bahawalnagar-survey-demo-2",
+     "bahawalnagar-survey-demo-3"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-402-13-2-20082023-1-115",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Cotton",
+     "stage": "Peak Growth",
+     "point": [
+      73.248978,
+      29.764265
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250519T054639_R048_T43RCN_20250519T075434",
+      "S2B_MSIL2A_20251115T055019_R048_T43RCP_20251115T075423"
+     ],
+     "fields_in_box": 299,
+     "crop_like_share_in_box": 0.739,
+     "ndvi_scenes": 64,
+     "candidates_tried": 6
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2489044,
+       29.764454
+      ],
+      [
+       73.2487055,
+       29.7640002
+      ],
+      [
+       73.2495342,
+       29.763921
+      ],
+      [
+       73.2496281,
+       29.7644636
+      ],
+      [
+       73.2489044,
+       29.764454
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "bahawalnagar-survey-demo",
+    "field_id": "bahawalnagar-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.248378,
+       29.7649884
+      ],
+      [
+       73.248284,
+       29.7644458
+      ],
+      [
+       73.2489044,
+       29.764454
+      ],
+      [
+       73.2488966,
+       29.764905
+      ],
+      [
+       73.248378,
+       29.7649884
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "bahawalnagar-survey-demo",
+    "field_id": "bahawalnagar-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.2482652,
+       29.7655283
+      ],
+      [
+       73.2482746,
+       29.764987
+      ],
+      [
+       73.2509628,
+       29.7650226
+      ],
+      [
+       73.250955,
+       29.7654737
+      ],
+      [
+       73.2505398,
+       29.7655584
+      ],
+      [
+       73.2482652,
+       29.7655283
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "bahawalnagar-survey-demo",
+    "field_id": "bahawalnagar-survey-demo-3",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.248978,
+     29.764265
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "bahawalnagar-survey-demo",
+    "record_id": "4-402-13-2-20082023-1-115"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.7280801,
+       26.1436282
+      ],
+      [
+       68.728079,
+       26.1440948
+      ],
+      [
+       68.7285794,
+       26.1440054
+      ],
+      [
+       68.7285076,
+       26.1437437
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.7298814,
+       26.1433758
+      ],
+      [
+       68.7298833,
+       26.1425631
+      ],
+      [
+       68.729283,
+       26.142562
+      ],
+      [
+       68.729283,
+       26.14258
+      ],
+      [
+       68.728683,
+       26.1424706
+      ],
+      [
+       68.7286015,
+       26.1434712
+      ],
+      [
+       68.7280809,
+       26.1432821
+      ],
+      [
+       68.72798,
+       26.1436431
+      ],
+      [
+       68.7280801,
+       26.1436282
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "sanghar-survey-demo",
+    "acres": 4.58,
+    "fields": [
+     "sanghar-survey-demo-1",
+     "sanghar-survey-demo-2",
+     "sanghar-survey-demo-3",
+     "sanghar-survey-demo-4"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "5-514-2-2-27082023-1-1578",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Cotton",
+     "stage": "Harvested",
+     "point": [
+      68.729454,
+      26.143372
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250522T055639_R091_T42RVQ_20250522T080149",
+      "S2C_MSIL2A_20251113T060121_R091_T42RVQ_20251113T094515"
+     ],
+     "fields_in_box": 236,
+     "crop_like_share_in_box": 0.458,
+     "ndvi_scenes": 38,
+     "candidates_tried": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.729283,
+       26.142562
+      ],
+      [
+       68.7298833,
+       26.1425631
+      ],
+      [
+       68.7298814,
+       26.1433758
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sanghar-survey-demo",
+    "field_id": "sanghar-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.7292805,
+       26.1436455
+      ],
+      [
+       68.72858,
+       26.1437345
+      ],
+      [
+       68.728683,
+       26.1424706
+      ],
+      [
+       68.729183,
+       26.1425618
+      ],
+      [
+       68.7292805,
+       26.1436455
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sanghar-survey-demo",
+    "field_id": "sanghar-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.72798,
+       26.1436431
+      ],
+      [
+       68.7280809,
+       26.1432821
+      ],
+      [
+       68.7285807,
+       26.1434636
+      ],
+      [
+       68.7285804,
+       26.1435539
+      ],
+      [
+       68.72798,
+       26.1436431
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sanghar-survey-demo",
+    "field_id": "sanghar-survey-demo-3",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       68.728079,
+       26.1440948
+      ],
+      [
+       68.7280798,
+       26.1437336
+      ],
+      [
+       68.7284802,
+       26.143644
+      ],
+      [
+       68.7285794,
+       26.1440054
+      ],
+      [
+       68.728079,
+       26.1440948
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sanghar-survey-demo",
+    "field_id": "sanghar-survey-demo-4",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     68.729454,
+     26.143372
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "sanghar-survey-demo",
+    "record_id": "5-514-2-2-27082023-1-1578"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6401479,
+       32.243432
+      ],
+      [
+       73.6407806,
+       32.2437094
+      ],
+      [
+       73.6411997,
+       32.2440747
+      ],
+      [
+       73.6418405,
+       32.243811
+      ],
+      [
+       73.6418445,
+       32.2435405
+      ],
+      [
+       73.641424,
+       32.2432653
+      ],
+      [
+       73.6410266,
+       32.2435396
+      ],
+      [
+       73.6409817,
+       32.2435013
+      ],
+      [
+       73.6412118,
+       32.243263
+      ],
+      [
+       73.6407927,
+       32.2428977
+      ],
+      [
+       73.6403628,
+       32.2432539
+      ],
+      [
+       73.6405818,
+       32.2428052
+      ],
+      [
+       73.6394225,
+       32.2422515
+      ],
+      [
+       73.6389873,
+       32.2429685
+      ],
+      [
+       73.6398295,
+       32.2434286
+      ],
+      [
+       73.6403628,
+       32.2432539
+      ],
+      [
+       73.6401479,
+       32.243432
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "hafizabad-survey-demo",
+    "acres": 5.19,
+    "fields": [
+     "hafizabad-survey-demo-1",
+     "hafizabad-survey-demo-2",
+     "hafizabad-survey-demo-3"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-411-3-2-31082023-1-2605",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Rice",
+     "stage": "Harvested",
+     "point": [
+      73.639817,
+      32.242862
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250608T054639_R048_T43SCR_20250608T074909",
+      "S2B_MSIL2A_20251115T055019_R048_T43SCR_20251115T075423"
+     ],
+     "fields_in_box": 331,
+     "crop_like_share_in_box": 0.459,
+     "ndvi_scenes": 27,
+     "candidates_tried": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6398295,
+       32.2434286
+      ],
+      [
+       73.6389873,
+       32.2429685
+      ],
+      [
+       73.6394225,
+       32.2422515
+      ],
+      [
+       73.6405818,
+       32.2428052
+      ],
+      [
+       73.6403628,
+       32.2432539
+      ],
+      [
+       73.6398295,
+       32.2434286
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "hafizabad-survey-demo",
+    "field_id": "hafizabad-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6407806,
+       32.2437094
+      ],
+      [
+       73.6401479,
+       32.243432
+      ],
+      [
+       73.6407927,
+       32.2428977
+      ],
+      [
+       73.6412118,
+       32.243263
+      ],
+      [
+       73.6407806,
+       32.2437094
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "hafizabad-survey-demo",
+    "field_id": "hafizabad-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.6411997,
+       32.2440747
+      ],
+      [
+       73.6407806,
+       32.2437094
+      ],
+      [
+       73.641424,
+       32.2432653
+      ],
+      [
+       73.6418445,
+       32.2435405
+      ],
+      [
+       73.6418405,
+       32.243811
+      ],
+      [
+       73.6411997,
+       32.2440747
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "hafizabad-survey-demo",
+    "field_id": "hafizabad-survey-demo-3",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.639817,
+     32.242862
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "hafizabad-survey-demo",
+    "record_id": "4-411-3-2-31082023-1-2605"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.4642025,
+       31.9075177
+      ],
+      [
+       74.4640946,
+       31.9078781
+      ],
+      [
+       74.4645177,
+       31.9078799
+      ],
+      [
+       74.4645161,
+       31.9081505
+      ],
+      [
+       74.4653591,
+       31.9086954
+      ],
+      [
+       74.4657826,
+       31.9086069
+      ],
+      [
+       74.4657894,
+       31.9074341
+      ],
+      [
+       74.4661077,
+       31.907255
+      ],
+      [
+       74.4661134,
+       31.9062627
+      ],
+      [
+       74.4650559,
+       31.9062582
+      ],
+      [
+       74.4646266,
+       31.907339
+      ],
+      [
+       74.4652994,
+       31.9073941
+      ],
+      [
+       74.4652981,
+       31.90746
+      ],
+      [
+       74.4642025,
+       31.9075177
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "sheikhupura-survey-demo",
+    "acres": 7.48,
+    "fields": [
+     "sheikhupura-survey-demo-1",
+     "sheikhupura-survey-demo-2"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-433-3-2-29082023-1-2178",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Rice",
+     "stage": "Sowing",
+     "point": [
+      74.464803,
+      31.907884
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250516T053639_R005_T43SDR_20250516T074822",
+      "S2B_MSIL2A_20251112T053959_R005_T43SDR_20251112T074332"
+     ],
+     "fields_in_box": 178,
+     "crop_like_share_in_box": 0.713,
+     "ndvi_scenes": 27,
+     "candidates_tried": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.4653591,
+       31.9086954
+      ],
+      [
+       74.4645161,
+       31.9081505
+      ],
+      [
+       74.4645177,
+       31.9078799
+      ],
+      [
+       74.4640946,
+       31.9078781
+      ],
+      [
+       74.4642025,
+       31.9075177
+      ],
+      [
+       74.4657894,
+       31.9074341
+      ],
+      [
+       74.4657826,
+       31.9086069
+      ],
+      [
+       74.4653591,
+       31.9086954
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sheikhupura-survey-demo",
+    "field_id": "sheikhupura-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       74.4657894,
+       31.9074341
+      ],
+      [
+       74.4646266,
+       31.907339
+      ],
+      [
+       74.4650559,
+       31.9062582
+      ],
+      [
+       74.4661134,
+       31.9062627
+      ],
+      [
+       74.4661077,
+       31.907255
+      ],
+      [
+       74.4657894,
+       31.9074341
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sheikhupura-survey-demo",
+    "field_id": "sheikhupura-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     74.464803,
+     31.907884
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "sheikhupura-survey-demo",
+    "record_id": "4-433-3-2-29082023-1-2178"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.05059,
+       31.9889406
+      ],
+      [
+       73.050896,
+       31.9894865
+      ],
+      [
+       73.0518346,
+       31.9888871
+      ],
+      [
+       73.0518437,
+       31.9888943
+      ],
+      [
+       73.0515345,
+       31.9893159
+      ],
+      [
+       73.0519601,
+       31.9897674
+      ],
+      [
+       73.0514135,
+       31.9900356
+      ],
+      [
+       73.0517143,
+       31.9903906
+      ],
+      [
+       73.0517103,
+       31.9903943
+      ],
+      [
+       73.0512,
+       31.9901225
+      ],
+      [
+       73.0509979,
+       31.9896685
+      ],
+      [
+       73.0503574,
+       31.9899292
+      ],
+      [
+       73.0506653,
+       31.9903849
+      ],
+      [
+       73.0509827,
+       31.9903898
+      ],
+      [
+       73.0510732,
+       31.9902784
+      ],
+      [
+       73.0512963,
+       31.990575
+      ],
+      [
+       73.051766,
+       31.9903838
+      ],
+      [
+       73.0520311,
+       31.9908569
+      ],
+      [
+       73.0525677,
+       31.9905043
+      ],
+      [
+       73.0523619,
+       31.9902306
+      ],
+      [
+       73.052054,
+       31.9903816
+      ],
+      [
+       73.0519775,
+       31.9899417
+      ],
+      [
+       73.0524848,
+       31.9894207
+      ],
+      [
+       73.0518615,
+       31.98887
+      ],
+      [
+       73.0516594,
+       31.9884159
+      ],
+      [
+       73.05059,
+       31.9889406
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "sargodha-survey-demo",
+    "acres": 5.52,
+    "fields": [
+     "sargodha-survey-demo-1",
+     "sargodha-survey-demo-2",
+     "sargodha-survey-demo-3",
+     "sargodha-survey-demo-4",
+     "sargodha-survey-demo-5",
+     "sargodha-survey-demo-6"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-432-11-2-26082023-1-865",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Rice",
+     "stage": "Peak Growth",
+     "point": [
+      73.052024,
+      31.99083
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250608T054639_R048_T43SCR_20250608T074909",
+      "S2B_MSIL2A_20251115T055019_R048_T43SCR_20251115T075423"
+     ],
+     "fields_in_box": 349,
+     "crop_like_share_in_box": 0.249,
+     "ndvi_scenes": 26,
+     "candidates_tried": 5
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0520311,
+       31.9908569
+      ],
+      [
+       73.0518272,
+       31.990493
+      ],
+      [
+       73.0523619,
+       31.9902306
+      ],
+      [
+       73.0525677,
+       31.9905043
+      ],
+      [
+       73.0520311,
+       31.9908569
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0517233,
+       31.9904012
+      ],
+      [
+       73.0514135,
+       31.9900356
+      ],
+      [
+       73.0519482,
+       31.9897733
+      ],
+      [
+       73.0520426,
+       31.9903159
+      ],
+      [
+       73.0517233,
+       31.9904012
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0512963,
+       31.990575
+      ],
+      [
+       73.0510904,
+       31.9903012
+      ],
+      [
+       73.0512,
+       31.9901225
+      ],
+      [
+       73.0517233,
+       31.9904012
+      ],
+      [
+       73.0512963,
+       31.990575
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-3",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0506653,
+       31.9903849
+      ],
+      [
+       73.0503574,
+       31.9899292
+      ],
+      [
+       73.0509979,
+       31.9896685
+      ],
+      [
+       73.0512,
+       31.9901225
+      ],
+      [
+       73.0509827,
+       31.9903898
+      ],
+      [
+       73.0506653,
+       31.9903849
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-4",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.0520521,
+       31.989865
+      ],
+      [
+       73.0515345,
+       31.9893159
+      ],
+      [
+       73.0518615,
+       31.98887
+      ],
+      [
+       73.0524848,
+       31.9894207
+      ],
+      [
+       73.0520521,
+       31.989865
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-5",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.050896,
+       31.9894865
+      ],
+      [
+       73.05059,
+       31.9889406
+      ],
+      [
+       73.0516594,
+       31.9884159
+      ],
+      [
+       73.0518615,
+       31.98887
+      ],
+      [
+       73.050896,
+       31.9894865
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sargodha-survey-demo",
+    "field_id": "sargodha-survey-demo-6",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.052024,
+     31.99083
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "sargodha-survey-demo",
+    "record_id": "4-432-11-2-26082023-1-865"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.5065058,
+       30.9298176
+      ],
+      [
+       73.5062867,
+       30.9304466
+      ],
+      [
+       73.5075424,
+       30.9304611
+      ],
+      [
+       73.5075494,
+       30.93001
+      ],
+      [
+       73.5082832,
+       30.9299283
+      ],
+      [
+       73.5083949,
+       30.9294785
+      ],
+      [
+       73.5087102,
+       30.9293919
+      ],
+      [
+       73.5069328,
+       30.9292812
+      ],
+      [
+       73.5066118,
+       30.9297286
+      ],
+      [
+       73.5068903,
+       30.9298122
+      ],
+      [
+       73.5068669,
+       30.9298842
+      ],
+      [
+       73.5065058,
+       30.9298176
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "okara-survey-demo",
+    "acres": 4.29,
+    "fields": [
+     "okara-survey-demo-1",
+     "okara-survey-demo-2"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-426-7-2-25082023-1-904",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Maize (Corn)",
+     "stage": "Sowing",
+     "point": [
+      73.507008,
+      30.929836
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2B_MSIL2A_20250608T054639_R048_T43RCQ_20250608T074909",
+      "S2B_MSIL2A_20251115T055019_R048_T43RCQ_20251115T075423"
+     ],
+     "fields_in_box": 357,
+     "crop_like_share_in_box": 0.437,
+     "ndvi_scenes": 52,
+     "candidates_tried": 4
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.5075494,
+       30.93001
+      ],
+      [
+       73.5066118,
+       30.9297286
+      ],
+      [
+       73.5069328,
+       30.9292812
+      ],
+      [
+       73.5087102,
+       30.9293919
+      ],
+      [
+       73.5083949,
+       30.9294785
+      ],
+      [
+       73.5082832,
+       30.9299283
+      ],
+      [
+       73.5075494,
+       30.93001
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "okara-survey-demo",
+    "field_id": "okara-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.5075424,
+       30.9304611
+      ],
+      [
+       73.5062867,
+       30.9304466
+      ],
+      [
+       73.5065058,
+       30.9298176
+      ],
+      [
+       73.5075494,
+       30.93001
+      ],
+      [
+       73.5075424,
+       30.9304611
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "okara-survey-demo",
+    "field_id": "okara-survey-demo-2",
+    "surveyed": false
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     73.507008,
+     30.929836
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "okara-survey-demo",
+    "record_id": "4-426-7-2-25082023-1-904"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.9131238,
+       30.5825127
+      ],
+      [
+       72.9136469,
+       30.5824309
+      ],
+      [
+       72.9137646,
+       30.5818013
+      ],
+      [
+       72.9141873,
+       30.5815375
+      ],
+      [
+       72.9145348,
+       30.5799193
+      ],
+      [
+       72.9143225,
+       30.5800963
+      ],
+      [
+       72.9133844,
+       30.5800812
+      ],
+      [
+       72.9133361,
+       30.5823357
+      ],
+      [
+       72.9131238,
+       30.5825127
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "farm",
+    "farm_id": "sahiwal-survey-demo",
+    "acres": 4.84,
+    "fields": [
+     "sahiwal-survey-demo-1"
+    ],
+    "survey": {
+     "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+     "record_id": "4-431-7-2-29082023-1-1878",
+     "season": "Kharif 2023",
+     "month": "2023-08",
+     "crop": "Rice",
+     "stage": "Peak Growth",
+     "point": [
+      72.913705,
+      30.580696
+     ],
+     "distance_m": 0.0
+    },
+    "outlines": {
+     "model": "prue-ccby-b7",
+     "scenes": [
+      "S2C_MSIL2A_20250524T054701_R048_T43RBP_20250524T092857",
+      "S2C_MSIL2A_20251110T055101_R048_T43RBP_20251110T092209"
+     ],
+     "fields_in_box": 191,
+     "crop_like_share_in_box": 0.408,
+     "ndvi_scenes": 30,
+     "candidates_tried": 10
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       72.9131238,
+       30.5825127
+      ],
+      [
+       72.9133361,
+       30.5823357
+      ],
+      [
+       72.9133844,
+       30.5800812
+      ],
+      [
+       72.9143225,
+       30.5800963
+      ],
+      [
+       72.9145348,
+       30.5799193
+      ],
+      [
+       72.9141873,
+       30.5815375
+      ],
+      [
+       72.9137646,
+       30.5818013
+      ],
+      [
+       72.9136469,
+       30.5824309
+      ],
+      [
+       72.9131238,
+       30.5825127
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "role": "field",
+    "farm_id": "sahiwal-survey-demo",
+    "field_id": "sahiwal-survey-demo-1",
+    "surveyed": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     72.913705,
+     30.580696
+    ]
+   },
+   "properties": {
+    "role": "survey_point",
+    "farm_id": "sahiwal-survey-demo",
+    "record_id": "4-431-7-2-29082023-1-1878"
+   }
+  }
+ ]
+}

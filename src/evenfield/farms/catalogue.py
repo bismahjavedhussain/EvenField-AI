@@ -52,6 +52,8 @@ class Farm:
     note: str = ""
     name_ur: str = ""
     district_ur: str = ""
+    # a farm on a field the crop survey visited (evenfield.farms.surveyed): the survey's record of it
+    survey: dict[str, Any] = field(default_factory=dict)
 
     @property
     def utm_epsg(self) -> int:
@@ -166,7 +168,13 @@ class Catalogue:
                         note=p.get("note", ""),
                         name_ur=p.get("name_ur", ""),
                         district_ur=p.get("district_ur", ""),
+                        survey=p.get("survey", {}),
                     )
+                    changed = True
+                elif cur.kind == "demo" and (cur.survey != p.get("survey", {}) or cur.note != p.get("note", "")):
+                    # the survey's record and the note are facts about the farm, not inputs: they change nothing derived
+                    cur.survey = p.get("survey", {})
+                    cur.note = p.get("note", "")
                     changed = True
         if changed:
             self.save()

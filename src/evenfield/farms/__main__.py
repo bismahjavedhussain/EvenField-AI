@@ -2,6 +2,7 @@
 
 python -m evenfield.farms list
 python -m evenfield.farms demo                              # place the demonstration farms
+python -m evenfield.farms demo --survey                     # the farms on fields the crop survey visited
 python -m evenfield.farms add --name "My farm" --boundary farm.geojson [--district D --province P] [--energy grid]
 python -m evenfield.farms remove FARM                       # a farm you added, with its local data and results
 python -m evenfield.farms run FARM [FARM ...] [--date 2026-03-10 ... | --date auto] [--no-season] [--no-export] [--workers 3]
@@ -26,6 +27,11 @@ def main() -> int:
     demo.add_argument("--crop", default="wheat", choices=["wheat", "cotton", "maize", "rice"])
     demo.add_argument(
         "--fields", action="store_true", help="place the farms on real field outlines (evenfield.farms.fields)"
+    )
+    demo.add_argument(
+        "--survey",
+        action="store_true",
+        help="place the farms on fields the crop survey visited (evenfield.farms.surveyed)",
     )
     add = sub.add_parser("add")
     add.add_argument("--name", required=True)
@@ -60,7 +66,11 @@ def main() -> int:
                 f"{f['id']:28s} {f['kind']:5s} {f['district']:18s} {f['acres']:6.1f} ac  {f['status']:12s} {', '.join(f['dates'])}"
             )
     elif args.cmd == "demo":
-        if args.fields:
+        if args.survey:
+            from evenfield.farms.surveyed import main as surveyed_main
+
+            surveyed_main()
+        elif args.fields:
             from evenfield.farms.fields import main as fields_main
 
             fields_main()

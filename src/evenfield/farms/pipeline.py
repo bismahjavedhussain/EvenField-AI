@@ -146,6 +146,8 @@ def index() -> dict[str, Any]:
             f.to_json()
             | s
             | {
+                # a farm on a field the crop survey visited carries the survey's record; every other farm, none
+                "survey": f.survey or None,
                 "default_date": (s["dates"][-1] if s["dates"] else None) if f.id != PILOT_ID else "2026-03-10",
                 "snapshot": "demo/snapshot.json" if f.id == PILOT_ID else f"farms/{f.id}/{{date}}.json",
             }

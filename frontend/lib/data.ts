@@ -42,6 +42,7 @@ export interface FarmEntry {
   kind: "pilot" | "demo" | "user";
   crop?: string; // "wheat", "cotton", "maize" or "rice" (configs/crops.yaml); the farm panel filters by it
   note?: string;
+  survey?: { season: string; crop: string } | null; // a farm on a field the crop survey visited
   center: [number, number];
   status: string; // "ready" | "season only" | "not run" | "needs data"
   dates: string[]; // issue dates with a week plan

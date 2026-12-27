@@ -165,3 +165,20 @@ def test_footprint_incidence_follows_right_looking_geometry():
     assert grd.footprint_incidence_deg(asc, 72.0, 31.5) == pytest.approx(near)
     assert grd.footprint_incidence_deg(desc, 72.0, 31.5) == pytest.approx(far)
     assert grd.footprint_incidence_deg(asc, 73.5, 31.5) == pytest.approx((near + far) / 2)
+
+
+def test_signed_assets_lose_their_search_time_token():
+    """A long load re-signs every chunk: planetary_computer.sign leaves a signed URL as it is, so the search's token
+    is dropped first (an expired token refused every read with HTTP 403)."""
+    dt = datetime(2026, 1, 1, tzinfo=UTC)
+    geom = {"type": "Polygon", "coordinates": [[[72, 30], [73, 30], [73, 31], [72, 31], [72, 30]]]}
+    item = _item("s2", dt, {}, geom)
+    blob = "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/43/R/CN/B04_10m.tif"
+    item.add_asset("B04", pystac.Asset(href=f"{blob}?st=2026-12-25T11%3A10Z&se=2026-12-26T11%3A55Z&sp=rl&sig=abc"))
+    item.add_asset("meta", pystac.Asset(href="https://example.org/metadata.xml?x=1"))
+    mf._unsign([item])
+    assert item.assets["B04"].href == blob
+    assert item.assets["meta"].href == "https://example.org/metadata.xml?x=1"  # not blob storage: untouched
+    assert mf._retryable_load(RuntimeError("Read failed. See previous exception for details."))
+    assert mf._retryable_load(RuntimeError("TIFFFillTile:Read error at row 1, col 1, tile 36"))
+    assert not mf._retryable_load(RuntimeError("HTTP response code: 403"))

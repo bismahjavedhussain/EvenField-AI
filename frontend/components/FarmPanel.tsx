@@ -137,7 +137,7 @@ export default function FarmPanel() {
                     <span className="min-w-0 max-md:w-full">
                       <span className={`block truncate text-label font-semibold text-ink ${ur ? "urdu" : ""}`}>{farmName(f, lang)}</span>
                       {/* a demonstration farm is simulated, and the list says so (QA of 25 Dec 2026) */}
-                      <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>{t(f.kind === "demo" ? "farm_line_sim" : "farm_line", lang, { district: districtName(f), acres: fmt.one(f.acres) })}</span>
+                      <span className={`block text-caption text-muted ${ur ? "urdu" : ""}`}>{t(f.kind === "demo" ? (f.survey?.season ? "farm_line_survey" : "farm_line_sim") : "farm_line", lang, { district: districtName(f), acres: fmt.one(f.acres) })}</span>
                     </span>
                     {asking !== f.id && (
                       <span className="flex shrink-0 items-center gap-2">

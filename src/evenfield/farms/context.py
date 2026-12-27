@@ -104,14 +104,21 @@ class FarmContext:
         """Clear what was derived from an earlier boundary of this farm; True when something was cleared.
 
         The farm's folder (phenology, units, replays, weeks) is removed, its dashboard files too, and its registry is
-        set aside under a dated name, so no figure from the old boundary can reach the new dashboard. The site-level
-        model states (``data/farms/sources/``) do not depend on the boundary and are kept.
+        set aside under a dated name, so no figure from the old boundary can reach the new dashboard. A farm outside the
+        data sites also loses the record downloaded for its old boundary. The site-level model states
+        (``data/farms/sources/``) do not depend on the boundary and are kept.
         """
         stamp = self.root / "boundary.json"
         now = json.dumps(self.farm.boundary, sort_keys=True)
         if stamp.exists() and stamp.read_text(encoding="utf-8") == now:
             return False
         cleared = self.root.exists() or self.registry_path.exists()
+        # a farm outside the data sites downloaded its own record for the old boundary's box: with the boundary moved
+        # (a stamp from an earlier boundary), that record is of the wrong place and is downloaded again
+        record = FIELDS_DIR / self.data_id
+        if stamp.exists() and self.kind != "site" and record.exists():
+            shutil.rmtree(record)
+            cleared = True
         if self.root.exists():
             shutil.rmtree(self.root)
         static = PROJECT_ROOT / "frontend" / "public" / "farms" / self.farm.id

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T20:11:32",
+ "generated": "2026-12-27T13:07:51",
  "farms": [
   {
    "id": "jaranwala-pilot",
@@ -19,6 +19,7 @@
    "note": "The v2 pilot farm: hourly plans for 10 March 2026 with six supply options, the season replay with scenarios and sensitivity runs.",
    "name_ur": "جڑانوالہ پائلٹ فارم",
    "district_ur": "فیصل آباد",
+   "survey": null,
    "acres": 44.39,
    "center": [
     73.47085327999075,
@@ -54,6 +55,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
    "name_ur": "نصیر آباد نمائشی فارم",
    "district_ur": "نصیر آباد",
+   "survey": null,
    "acres": 12.46,
    "center": [
     68.12784168296054,
@@ -91,6 +93,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
    "name_ur": "ڈیرہ اسماعیل خان نمائشی فارم",
    "district_ur": "ڈیرہ اسماعیل خان",
+   "survey": null,
    "acres": 6.53,
    "center": [
     70.9227084940275,
@@ -127,6 +130,7 @@
    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
    "name_ur": "بہاولنگر کپاس نمائشی فارم",
    "district_ur": "بہاولنگر",
+   "survey": null,
    "acres": 24.99,
    "center": [
     73.64156202825494,
@@ -163,6 +167,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "بہاولنگر نمائشی فارم",
    "district_ur": "بہاولنگر",
+   "survey": null,
    "acres": 24.99,
    "center": [
     73.64276802776641,
@@ -199,6 +204,7 @@
    "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
    "name_ur": "بہاولنگر مکئی نمائشی فارم",
    "district_ur": "بہاولنگر",
+   "survey": null,
    "acres": 24.99,
    "center": [
     73.6386063214716,
@@ -236,6 +242,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "بہاولنگر چھوٹا نمائشی فارم",
    "district_ur": "بہاولنگر",
+   "survey": null,
    "acres": 10.79,
    "center": [
     73.69287371021773,
@@ -253,6 +260,56 @@
    ],
    "default_date": "2026-03-15",
    "snapshot": "farms/bahawalnagar-small-demo/{date}.json"
+  },
+  {
+   "id": "bahawalnagar-survey-demo",
+   "name": "Bahawalnagar surveyed-field demonstration farm",
+   "district": "Bahawalnagar",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "bahawalnagar-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "cotton",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (cotton, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "بہاولنگر سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "بہاولنگر",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-402-13-2-20082023-1-115",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Cotton",
+    "stage": "Peak Growth",
+    "point": [
+     73.248978,
+     29.764265
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 5.66,
+   "center": [
+    73.24938390524478,
+    29.764995300514133
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-28",
+    "2025-08-14",
+    "2025-10-01"
+   ],
+   "season": [
+    "2025-06-07",
+    "2025-10-01"
+   ],
+   "default_date": "2025-10-01",
+   "snapshot": "farms/bahawalnagar-survey-demo/{date}.json"
   },
   {
    "id": "chakwal-barani-demo",
@@ -273,6 +330,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0), outside the ten districts the model was trained and tested in; its well and management are simulated.",
    "name_ur": "چکوال بارانی نمائشی فارم",
    "district_ur": "چکوال",
+   "survey": null,
    "acres": 4.06,
    "center": [
     72.71719885296439,
@@ -309,6 +367,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "فیصل آباد نمائشی فارم",
    "district_ur": "فیصل آباد",
+   "survey": null,
    "acres": 50.13,
    "center": [
     73.360410995091,
@@ -328,6 +387,56 @@
    "snapshot": "farms/faisalabad-demo/{date}.json"
   },
   {
+   "id": "faisalabad-survey-demo",
+   "name": "Faisalabad surveyed-field demonstration farm",
+   "district": "Faisalabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "faisalabad-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (wheat, Rabi 2022-23; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "فیصل آباد سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "فیصل آباد",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "1-106-1-1-16032023-2-2272",
+    "season": "Rabi 2022-23",
+    "month": "2023-03",
+    "crop": "Wheat",
+    "stage": "Reproductive",
+    "point": [
+     73.212915,
+     31.220205
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 4.89,
+   "center": [
+    73.21320567701966,
+    31.220065445247545
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-12-05",
+    "2026-01-20",
+    "2026-03-07"
+   ],
+   "season": [
+    "2025-11-14",
+    "2026-03-07"
+   ],
+   "default_date": "2026-03-07",
+   "snapshot": "farms/faisalabad-survey-demo/{date}.json"
+  },
+  {
    "id": "hafizabad-demo",
    "name": "Hafizabad demonstration farm",
    "district": "Hafizabad",
@@ -345,6 +454,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "حافظ آباد نمائشی فارم",
    "district_ur": "حافظ آباد",
+   "survey": null,
    "acres": 24.99,
    "center": [
     73.73791303066139,
@@ -381,6 +491,7 @@
    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
    "name_ur": "حافظ آباد دھان نمائشی فارم",
    "district_ur": "حافظ آباد",
+   "survey": null,
    "acres": 18.7,
    "center": [
     73.61299367627274,
@@ -418,6 +529,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "حافظ آباد چھوٹا نمائشی فارم",
    "district_ur": "حافظ آباد",
+   "survey": null,
    "acres": 5.1,
    "center": [
     73.61966304775991,
@@ -455,6 +567,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "حافظ آباد سولر پمپ نمائشی فارم",
    "district_ur": "حافظ آباد",
+   "survey": null,
    "acres": 11.78,
    "center": [
     73.51692594476599,
@@ -474,6 +587,56 @@
    "snapshot": "farms/hafizabad-solar-demo/{date}.json"
   },
   {
+   "id": "hafizabad-survey-demo",
+   "name": "Hafizabad surveyed-field demonstration farm",
+   "district": "Hafizabad",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "hafizabad-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "rice",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (rice, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "حافظ آباد سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "حافظ آباد",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-411-3-2-31082023-1-2605",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Rice",
+    "stage": "Harvested",
+    "point": [
+     73.639817,
+     32.242862
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 5.19,
+   "center": [
+    73.64037489082205,
+    32.24317694740175
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-07-04",
+    "2025-08-25",
+    "2025-10-17"
+   ],
+   "season": [
+    "2025-06-13",
+    "2025-10-17"
+   ],
+   "default_date": "2025-10-17",
+   "snapshot": "farms/hafizabad-survey-demo/{date}.json"
+  },
+  {
    "id": "okara-demo",
    "name": "Okara demonstration farm",
    "district": "Okara",
@@ -491,6 +654,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "اوکاڑہ نمائشی فارم",
    "district_ur": "اوکاڑہ",
+   "survey": null,
    "acres": 50.13,
    "center": [
     73.74506310370357,
@@ -510,6 +674,56 @@
    "snapshot": "farms/okara-demo/{date}.json"
   },
   {
+   "id": "okara-survey-demo",
+   "name": "Okara surveyed-field demonstration farm",
+   "district": "Okara",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "okara-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "maize",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (maize, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "اوکاڑہ سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "اوکاڑہ",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-426-7-2-25082023-1-904",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Maize (Corn)",
+    "stage": "Sowing",
+    "point": [
+     73.507008,
+     30.929836
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 4.29,
+   "center": [
+    73.50732512393128,
+    30.92984748736571
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-09-08",
+    "2025-09-29",
+    "2025-10-20"
+   ],
+   "season": [
+    "2025-08-18",
+    "2025-10-20"
+   ],
+   "default_date": "2025-10-20",
+   "snapshot": "farms/okara-survey-demo/{date}.json"
+  },
+  {
    "id": "sahiwal-cotton-demo",
    "name": "Sahiwal cotton demonstration farm",
    "district": "Sahiwal",
@@ -527,6 +741,7 @@
    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
    "name_ur": "ساہیوال کپاس نمائشی فارم",
    "district_ur": "ساہیوال",
+   "survey": null,
    "acres": 18.7,
    "center": [
     72.50717719846759,
@@ -563,6 +778,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "ساہیوال نمائشی فارم",
    "district_ur": "ساہیوال",
+   "survey": null,
    "acres": 24.99,
    "center": [
     73.09283782770186,
@@ -582,6 +798,56 @@
    "snapshot": "farms/sahiwal-demo/{date}.json"
   },
   {
+   "id": "sahiwal-survey-demo",
+   "name": "Sahiwal surveyed-field demonstration farm",
+   "district": "Sahiwal",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "sahiwal-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "rice",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (rice, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "ساہیوال سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "ساہیوال",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-431-7-2-29082023-1-1878",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Rice",
+    "stage": "Peak Growth",
+    "point": [
+     72.913705,
+     30.580696
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 4.84,
+   "center": [
+    72.91379889832794,
+    30.581036621513956
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-08-05",
+    "2025-09-06",
+    "2025-10-09"
+   ],
+   "season": [
+    "2025-07-15",
+    "2025-10-09"
+   ],
+   "default_date": "2025-10-09",
+   "snapshot": "farms/sahiwal-survey-demo/{date}.json"
+  },
+  {
    "id": "sargodha-demo",
    "name": "Sargodha demonstration farm",
    "district": "Sargodha",
@@ -599,6 +865,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "سرگودھا نمائشی فارم",
    "district_ur": "سرگودھا",
+   "survey": null,
    "acres": 50.13,
    "center": [
     72.37126313035851,
@@ -618,6 +885,56 @@
    "snapshot": "farms/sargodha-demo/{date}.json"
   },
   {
+   "id": "sargodha-survey-demo",
+   "name": "Sargodha surveyed-field demonstration farm",
+   "district": "Sargodha",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "sargodha-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "rice",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (rice, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "سرگودھا سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "سرگودھا",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-432-11-2-26082023-1-865",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Rice",
+    "stage": "Peak Growth",
+    "point": [
+     73.052024,
+     31.99083
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 5.52,
+   "center": [
+    73.0515055457711,
+    31.989643625088032
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-07-06",
+    "2025-08-29",
+    "2025-10-22"
+   ],
+   "season": [
+    "2025-06-15",
+    "2025-10-22"
+   ],
+   "default_date": "2025-10-22",
+   "snapshot": "farms/sargodha-survey-demo/{date}.json"
+  },
+  {
    "id": "sheikhupura-demo",
    "name": "Sheikhupura demonstration farm",
    "district": "Sheikhupura",
@@ -635,6 +952,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "شیخوپورہ نمائشی فارم",
    "district_ur": "شیخوپورہ",
+   "survey": null,
    "acres": 24.99,
    "center": [
     74.60451447560499,
@@ -672,6 +990,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "شیخوپورہ بجلی پمپ نمائشی فارم",
    "district_ur": "شیخوپورہ",
+   "survey": null,
    "acres": 19.51,
    "center": [
     74.20059804014517,
@@ -708,6 +1027,7 @@
    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
    "name_ur": "شیخوپورہ دھان نمائشی فارم",
    "district_ur": "شیخوپورہ",
+   "survey": null,
    "acres": 24.99,
    "center": [
     74.60622358547553,
@@ -727,6 +1047,56 @@
    "snapshot": "farms/sheikhupura-rice-demo/{date}.json"
   },
   {
+   "id": "sheikhupura-survey-demo",
+   "name": "Sheikhupura surveyed-field demonstration farm",
+   "district": "Sheikhupura",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "sheikhupura-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "rice",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (rice, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "شیخوپورہ سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "شیخوپورہ",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-433-3-2-29082023-1-2178",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Rice",
+    "stage": "Sowing",
+    "point": [
+     74.464803,
+     31.907884
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 7.48,
+   "center": [
+    74.46529810115553,
+    31.907414132435278
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-07-01",
+    "2025-08-24",
+    "2025-10-18"
+   ],
+   "season": [
+    "2025-06-10",
+    "2025-10-18"
+   ],
+   "default_date": "2025-10-18",
+   "snapshot": "farms/sheikhupura-survey-demo/{date}.json"
+  },
+  {
    "id": "vihari-cotton-demo",
    "name": "Vihari cotton demonstration farm",
    "district": "Vihari",
@@ -744,6 +1114,7 @@
    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
    "name_ur": "وہاڑی کپاس نمائشی فارم",
    "district_ur": "وہاڑی",
+   "survey": null,
    "acres": 18.7,
    "center": [
     71.98521908598693,
@@ -780,6 +1151,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "وہاڑی نمائشی فارم",
    "district_ur": "وہاڑی",
+   "survey": null,
    "acres": 50.13,
    "center": [
     72.79182432983455,
@@ -816,6 +1188,7 @@
    "note": "Demonstration farm: boundary placed on maize inside the data site, not a surveyed holding.",
    "name_ur": "وہاڑی مکئی نمائشی فارم",
    "district_ur": "وہاڑی",
+   "survey": null,
    "acres": 24.99,
    "center": [
     71.99040827439258,
@@ -853,6 +1226,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "وہاڑی چھوٹا نمائشی فارم",
    "district_ur": "وہاڑی",
+   "survey": null,
    "acres": 8.53,
    "center": [
     72.15915159968753,
@@ -872,6 +1246,56 @@
    "snapshot": "farms/vihari-small-demo/{date}.json"
   },
   {
+   "id": "vihari-survey-demo",
+   "name": "Vihari surveyed-field demonstration farm",
+   "district": "Vihari",
+   "province": "Punjab",
+   "source": {
+    "kind": "field",
+    "field_id": "vihari-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "cotton",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (cotton, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "وہاڑی سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "وہاڑی",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "4-436-3-2-20082023-1-101",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Cotton",
+    "stage": "Peak Growth",
+    "point": [
+     71.767186,
+     29.947318
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 10.69,
+   "center": [
+    71.76870601615744,
+    29.947437910053665
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-26",
+    "2025-08-03",
+    "2025-09-10"
+   ],
+   "season": [
+    "2025-06-05",
+    "2025-09-10"
+   ],
+   "default_date": "2025-09-10",
+   "snapshot": "farms/vihari-survey-demo/{date}.json"
+  },
+  {
    "id": "qambar-shahdadkot-demo",
    "name": "Qambar Shahdadkot demonstration farm",
    "district": "Qambar Shahdadkot",
@@ -889,6 +1313,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "قمبر شہدادکوٹ نمائشی فارم",
    "district_ur": "قمبر شہدادکوٹ",
+   "survey": null,
    "acres": 24.99,
    "center": [
     67.83458878947933,
@@ -925,6 +1350,7 @@
    "note": "Demonstration farm: boundary placed on rice inside the data site, not a surveyed holding.",
    "name_ur": "قمبر شہدادکوٹ دھان نمائشی فارم",
    "district_ur": "قمبر شہدادکوٹ",
+   "survey": null,
    "acres": 24.99,
    "center": [
     67.92732132434301,
@@ -962,6 +1388,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "قمبر شہدادکوٹ چھوٹا نمائشی فارم",
    "district_ur": "قمبر شہدادکوٹ",
+   "survey": null,
    "acres": 3.33,
    "center": [
     67.92328141075866,
@@ -999,6 +1426,7 @@
    "note": "Simulated farm on real field outlines (Fields of The World 2025 (Taylor Geospatial, Microsoft AI for Good), CC BY 4.0) inside a data site; its well and management are simulated.",
    "name_ur": "قمبر شہدادکوٹ سولر پمپ نمائشی فارم",
    "district_ur": "قمبر شہدادکوٹ",
+   "survey": null,
    "acres": 3.35,
    "center": [
     67.83896636796572,
@@ -1018,6 +1446,56 @@
    "snapshot": "farms/qambar-shahdadkot-solar-demo/{date}.json"
   },
   {
+   "id": "qambar-shahdadkot-survey-demo",
+   "name": "Qambar Shahdadkot surveyed-field demonstration farm",
+   "district": "Qambar Shahdadkot",
+   "province": "Sindh",
+   "source": {
+    "kind": "field",
+    "field_id": "qambar-shahdadkot-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "wheat",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (wheat, Rabi 2022-23; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "قمبر شہدادکوٹ سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "قمبر شہدادکوٹ",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "2-211-12-1-11032023-1-1363",
+    "season": "Rabi 2022-23",
+    "month": "2023-03",
+    "crop": "Wheat",
+    "stage": "Mature",
+    "point": [
+     67.942168,
+     27.782042
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 14.74,
+   "center": [
+    67.94262656155607,
+    27.782402505960512
+   ],
+   "status": "ready",
+   "dates": [
+    "2026-01-09",
+    "2026-02-07",
+    "2026-03-08"
+   ],
+   "season": [
+    "2025-12-19",
+    "2026-03-08"
+   ],
+   "default_date": "2026-03-08",
+   "snapshot": "farms/qambar-shahdadkot-survey-demo/{date}.json"
+  },
+  {
    "id": "sanghar-cotton-demo",
    "name": "Sanghar cotton demonstration farm",
    "district": "Sanghar",
@@ -1035,6 +1513,7 @@
    "note": "Demonstration farm: boundary placed on cotton inside the data site, not a surveyed holding.",
    "name_ur": "سانگھڑ کپاس نمائشی فارم",
    "district_ur": "سانگھڑ",
+   "survey": null,
    "acres": 24.99,
    "center": [
     68.70185418853117,
@@ -1071,6 +1550,7 @@
    "note": "Demonstration farm: boundary placed on wheat inside the data site, not a surveyed holding.",
    "name_ur": "سانگھڑ نمائشی فارم",
    "district_ur": "سانگھڑ",
+   "survey": null,
    "acres": 50.13,
    "center": [
     68.5256169989827,
@@ -1088,6 +1568,56 @@
    ],
    "default_date": "2026-02-23",
    "snapshot": "farms/sanghar-demo/{date}.json"
+  },
+  {
+   "id": "sanghar-survey-demo",
+   "name": "Sanghar surveyed-field demonstration farm",
+   "district": "Sanghar",
+   "province": "Sindh",
+   "source": {
+    "kind": "field",
+    "field_id": "sanghar-survey-demo"
+   },
+   "kind": "demo",
+   "profile": {
+    "energy": "diesel",
+    "water": "well"
+   },
+   "crop": "cotton",
+   "created": "2026-12-26",
+   "note": "Simulated farm on a field the Crop Reporting Service surveyed (cotton, Kharif 2023; Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562), grown through the neighbouring fields of the same crop, with outlines from the Fields of The World model prue-ccby-b7 (CC BY 4.0), run on Sentinel-2 of 2025; its well and management are simulated.",
+   "name_ur": "سانگھڑ سروے شدہ کھیت نمائشی فارم",
+   "district_ur": "سانگھڑ",
+   "survey": {
+    "source": "Ground Truthing Survey Data of Crop Type in Pakistan (Rabi 2022-Kharif 2023), Asian Development Bank, CC BY 4.0, doi:10.5281/zenodo.11047562",
+    "record_id": "5-514-2-2-27082023-1-1578",
+    "season": "Kharif 2023",
+    "month": "2023-08",
+    "crop": "Cotton",
+    "stage": "Harvested",
+    "point": [
+     68.729454,
+     26.143372
+    ],
+    "distance_m": 0.0
+   },
+   "acres": 4.58,
+   "center": [
+    68.72902197381097,
+    26.143213222194188
+   ],
+   "status": "ready",
+   "dates": [
+    "2025-06-04",
+    "2025-07-23",
+    "2025-09-11"
+   ],
+   "season": [
+    "2025-05-14",
+    "2025-09-11"
+   ],
+   "default_date": "2025-09-11",
+   "snapshot": "farms/sanghar-survey-demo/{date}.json"
   }
  ]
 }

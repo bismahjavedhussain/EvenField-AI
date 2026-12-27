@@ -144,6 +144,30 @@ Rice stands under water, so it needed a balance of its own (docs/crops/DECISIONS
   - Rice's Ky (1) has no FAO value. The yield model counts a loss only past FAO-56's line, while field trials of severe drying lose about 23 %, so plans that let a paddy dry look better than they would be. On Qambar Shahdadkot the weekly calendar comes out ahead of EvenField for that reason, at 18 stress-days.
   - The optimiser's daily balance does not count the extra soil evaporation its own waterings cause. The full simulator, which chooses the plan, does. Counting it in the optimiser is the next step (docs/crops/PLAN.md).
 
+## Farms on surveyed fields (27 December 2026)
+
+No open source gives real farm boundaries for Pakistan. The closest open evidence of real fields is the ground-truthing survey that the provincial Crop Reporting Services ran in 2022-23 and that the Asian Development Bank published under CC BY 4.0: 136,822 GPS points where surveyors recorded the crop. Ten new demonstration farms each start from one of those fields, one per district ([M28](DECISIONS.md)).
+- **How each farm was placed.** The survey point's field is outlined with the Fields of The World model, run on Sentinel-2 of 2025, since the published outline map holds only 14 % of these fields. Its 2025 satellite record must still look like the surveyed crop under the project's own crop rule. The farm grows from it through neighbouring fields of the same crop to 3-15 acres.
+- **What is real.** The survey's record of the field and its crop (in 2023), the outlines (a model's prediction, not land records) and every satellite, weather and soil input. The well and its management are simulated, and the dashboard says so: a "Surveyed field" pill opens what the survey recorded and when.
+- **Results against usual practice** (a replay of the season):
+
+| Farm | Crop | Acres | Water saved | Value per acre | Crop difference (maunds/acre) |
+|---|---|---|---|---|---|
+| Sanghar | cotton | 4.6 | 33.1 % | Rs 24,230 | +0.41 |
+| Okara | maize | 4.3 | 45.4 % | Rs 11,535 | +0.58 |
+| Bahawalnagar | cotton | 5.7 | 40.8 % | Rs 10,126 | +0.16 |
+| Vihari | cotton | 10.7 | 23.5 % | Rs 8,731 | +0.36 |
+| Hafizabad | rice | 5.2 | 17.6 % | Rs 5,750 | 0.00 |
+| Sargodha | rice | 5.5 | 12.7 % | Rs 5,688 | 0.00 |
+| Sheikhupura | rice | 7.5 | 15.6 % | Rs 4,458 | −0.01 |
+| Sahiwal | rice | 4.8 | 4.4 % | Rs 1,191 | 0.00 |
+| Qambar Shahdadkot | wheat | 14.7 | 7.1 % | −Rs 804 | −0.57 |
+| Faisalabad | wheat | 4.9 | −12.4 % | −Rs 2,050 | −0.07 |
+
+- **The two wheat farms are behind,** and the owner decided to show them as they are. On Faisalabad the plan split the water into 22 light waterings against usual practice's 7 floods, and the optimiser does not count the extra evaporation that causes (the next fix). On both farms perfect foresight is also behind usual practice.
+- **Caveats.** Sanghar's large value comes from usual practice draining 666 mm below the roots. Okara's maize is short of water under every plan (about 40 stress-days), so it is the least certain. Sahiwal's first farm, maize, was replaced after the pipeline found its season was not maize.
+- **Fixed on the way.** Long Sentinel-2 downloads are signed afresh for each chunk: a search-time token expired after about 45 minutes and every later read was refused. Truncated blob reads are retried. A downloaded farm whose boundary moves loses its old record.
+
 ## What the farms changed in the method
 
 Running many farms exposed four problems that one farm had hidden. Each is fixed for every farm, the pilot included:
