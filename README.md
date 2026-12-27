@@ -8,6 +8,8 @@
 
 **Try the dashboard:** [even-field-ai.vercel.app](https://even-field-ai.vercel.app), on a computer, a tablet or a phone. It shows the pilot farm and 39 simulated demonstration farms, each a replay of a past season, ten of them on fields that the government's crop survey visited. Adding a farm and running the model need the EvenField server, which runs locally ([live mode](#many-farms-pick-a-farm-run-the-model-read-its-dashboard)).
 
+**Results so far (replays of the 2025-26 seasons on 40 farms, not field trials):** against flooding on demand, EvenField used a median 7 % less water on wheat (22 farms), 32 % on cotton (7), 45 % on maize (3) and 13 % on rice (7). On the pilot farm it saved 6,724 m³ of water (9.8 %) and 139 litres of diesel, and secured 99.9 % of the expected wheat. Some farms come out behind usual practice; [docs/farms/COVERAGE.md](docs/farms/COVERAGE.md) has every farm.
+
 The evidence behind every claim (problem statistics, sensor facts, methods, licences) is in [docs/PROBLEM_AND_CLAIMS.md](docs/PROBLEM_AND_CLAIMS.md), with link-checked sources.
 
 > **Status:** all 5 phases are complete.
@@ -18,6 +20,16 @@ The evidence behind every claim (problem statistics, sensor facts, methods, lice
 > - Phase 5: a dark command-centre interface (Next.js, deck.gl, MapLibre) and the [technical whitepaper](docs/TECHNICAL_PAPER.md).
 
 ![Phase 1 diagnostic](docs/assets/phase1_diagnostic.png)
+
+## In brief: data, model, plans and evaluation
+
+- **Data.** Sentinel-2 optical imagery reads canopy greenness and canopy water. Sentinel-1 C-band radar senses surface soil moisture, through cloud. ECMWF weather forecasts, SoilGrids soil texture and FAO-56 crop-water physics are fused with them on one 10 m grid. The training set has 30 sites of 1.28 km in 10 districts of Punjab and Sindh, about 266,000 samples. It is built leakage-free: every feature is taken as of its date, the radar references come from a separate calibration year, and the forecasts were issued before the day they forecast ([dataset card](docs/DATASET_CARD.md)).
+- **Model.** ST-FusionNet (319,549 parameters) is a physics-informed spatiotemporal fusion transformer. For every 40 m patch and each of the next 7 days it forecasts seven quantiles of surface soil moisture, canopy water and root-zone depletion ([model card](docs/MODEL_CARD.md)).
+- **Why physics-informed.** A model used to compare irrigation plans must not create or destroy water when asked what an extra flood would do. Physical consistency is therefore a requirement rather than a refinement. The FAO-56 water-balance term in the loss cuts the median forecast's imbalance from 5.41 to 0.15 mm a day, and a +75 mm counterfactual conserves water to 1.2 mm, against 6.0 mm without the term.
+- **Calibrated uncertainty.** Conformalized quantile regression, cross-conformal over 8 districts with a 4-model ensemble. It is tested in Hafizabad and Sanghar, two districts never used for training, calibration or model selection, where the 90 % intervals cover 0.919 of surface-moisture outcomes, 0.885 of canopy-water outcomes and 0.914 of root-zone outcomes.
+- **Plans.** A mixed-integer optimiser (HiGHS) turns the probabilities into an hour-by-hour pumping schedule within each farm's limits: one tube well watering one unit at a time, the weekly canal turn, a diesel, grid or solar pump, and at most 75 mm per watering. The full FAO-56 simulator chooses the plan to issue. The farmer gets the killas, the hours and the clock times, in Urdu or English.
+- **Evaluation.** Season-long replays of 2025-26 on 40 farms compare every plan against flooding on demand (the usual practice), a fixed calendar, a deterministic plan and perfect foresight ([results by crop](#many-farms-pick-a-farm-run-the-model-read-its-dashboard), [every farm](docs/farms/COVERAGE.md)).
+- **Where it falls short.** Two of the ten surveyed-field farms, both wheat, come out behind usual practice. On Faisalabad the plan split the water into 22 light waterings against 7 floods. The optimiser does not yet count the extra soil evaporation that its own light, frequent waterings cause, although the simulator that chooses the plan does. On Qambar Shahdadkot it used 7 % less water but gave up 0.57 maunds of wheat an acre. On both farms perfect foresight is behind usual practice too. Every result here is a simulation of a past season, not a measured saving.
 
 ---
 
@@ -357,6 +369,16 @@ The static build, deployed at [even-field-ai.vercel.app](https://even-field-ai.v
 - ten wheat farms on real field outlines from Fields of The World (2025, CC BY 4.0): small farms of 3 to 11 acres, a solar-pump and a grid-pump farm, two more in Sindh, and three outside the ten districts the model was trained and tested in (Dera Ismail Khan in KP, Nasirabad in Balochistan, and a rain-fed barani farm in Chakwal), whose data are downloaded per farm ([M26](docs/farms/DECISIONS.md));
 - ten farms on fields that the provincial Crop Reporting Services surveyed in 2022-23, one per district: wheat, cotton, rice and maize. Each starts from a field where surveyors recorded the crop (the ground-truthing survey published by the Asian Development Bank, CC BY 4.0), still grows that crop in 2025, and is outlined with the Fields of The World model from Sentinel-2. Their data are downloaded per farm. Against usual practice EvenField is ahead on the eight cotton, rice and maize farms and behind on the two wheat farms ([M28](docs/farms/DECISIONS.md)).
 
+Results by crop, against flooding on demand (medians over the demonstration farms; the pilot is listed on its own):
+
+| Crop and season | Farms | Water saved, median (range) | Value per acre, median (range) |
+|---|---|---|---|
+| Wheat, Rabi 2025-26 | 22 | 6.7 % (140 % more to 38.5 % less) | Rs 1,186 (−Rs 3,113 to Rs 7,888) |
+| Cotton, Kharif 2025 | 7 | 31.5 % (6.9 % more to 66.4 % less) | Rs 10,126 (Rs 1,521 to Rs 31,258) |
+| Maize, Kharif 2025 | 3 | 45.4 % (29.3 % to 58.8 %) | Rs 11,535 (Rs 5,015 to Rs 14,391) |
+| Rice, Kharif 2025 | 7 | 12.7 % (4.4 % to 17.6 %) | Rs 2,724 (Rs 1,191 to Rs 5,750) |
+| Pilot farm (wheat, 44 acres) | 1 | 9.8 % (6,724 m³) | Rs 951 |
+
 Every demonstration farm is simulated: its satellite, weather and soil data are real, but its boundary is placed (or taken from a field outline, or grown from a surveyed field), and its well and management are simulated. The dashboard labels each farm and says that every result is a replay of a past season. Four of the ten field-outline farms come out behind usual practice, and the results say so ([docs/farms/COVERAGE.md](docs/farms/COVERAGE.md)).
 
 Each farm is placed where the crop map shows its crop and the farm's own NDVI agrees. In 2025-26 the crop map alone lets potato followed by spring maize pass as wheat ([M14](docs/farms/DECISIONS.md)). Each crop's numbers (season, yield response, expected yield, price, calendar) are in `configs/crops.yaml`, each with its source. The Kharif replays use the network retrained on data before May 2025, so they are tested on a season the model never saw ([docs/crops](docs/crops/DECISIONS.md)).
@@ -438,3 +460,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md).
 | 3 ✅ | Physics-informed spatiotemporal fusion transformer (water-balance residual loss, frozen Clay v1.5 embeddings), conformalised quantile regression, ablations |
 | 4 ✅ | Prescription engine (per-zone depth and timing, tube-well hours, energy-source-specific PKR economics), FastAPI, WhatsApp Urdu/English advisories |
 | 5 ✅ | Command-centre UI (Next.js + deck.gl + MapLibre) and a technical whitepaper |
+| Next | Count the extra soil evaporation a watering causes in the optimiser, then rerun every farm |
+| Next | A field season with instruments: a few farmers who follow the plan, hour meters on their pumps, comparison farms nearby, and measured crop water use from eddy-covariance flux towers |
+| Next | Weekly plans on smallholders' phones: voice notes in Urdu and Punjabi and WhatsApp messages, through advisory channels farmers already use |
+| Next | Rice fields that dry safely between floods (alternate wetting and drying) on more farms, with the paddy model planning the drying and radar checking it |
